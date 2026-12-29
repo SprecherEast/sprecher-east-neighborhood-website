@@ -52,6 +52,20 @@ TAN = "#d9b27c"; YEL = "#f2b632"; GLASS = "#bcd9e8"; BROWN = "#a8714f"
 # Skin tones for people, lightest first. A crowd mixes the lighter and the darker ones about evenly.
 SKIN_LIGHTEST = "#f0d6b0"; SKIN_LIGHT = "#d09a73"; SKIN_MID = "#b9825c"; SKIN_DARK = "#a8714f"; SKIN_DARKEST = "#8d5a3b"
 
+# Colours more than one scene uses, named by what they look like
+# Hair, and browns near it
+ESPRESSO = "#2a1d17"; CHESTNUT = "#5a3524"; UMBER = "#6b4b3a"; HAZEL = "#8a5a2b"; SANDY = "#c98f4a"; ASH = "#8d9099"; FROST = "#cfd2d8"
+# Clothes
+PINE = "#3f7f6b"; DENIM = "#4f6fb0"; BERRY = "#8a3f6e"; MOSS = "#5d7a4a"; MUSTARD = "#e0a030"; VIOLET = "#7d5ba6"; CARROT = "#e8772e"; FERN = "#3a9a5c"; JEANS = "#2b3556"
+# Trees and leaves, light to dark; a golden yellow, a strong red and a copper brown; dark shoes
+TREE_PALE = "#7fb877"; TREE_GREEN = "#6fae6c"; TREE_DARK = "#4f8e56"; GOLDEN = "#e8b83b"; CRIMSON = "#c0392b"; COPPER = "#b5652a"; SHOE = "#2b2b36"
+# Things: metal, cloth and its folds, paper, cut wood, a wooden handle
+SILVER = "#c9d0dc"; LINEN = "#f7f1e6"; LINEN_FOLD = "#dccfb8"; PAPER = "#fffaf0"; CUT_WOOD = "#f0d9b0"; HANDLE = "#c9a06a"
+# Rooms: a grey floor, the library's wall, light wood with its seams and its edge
+FLOOR_GREY = "#8f949c"; LIBRARY_WALL = "#e9e3d6"; LIGHT_WOOD = "#d9ae74"; LIGHT_WOOD2 = "#c39255"; LIGHT_WOOD3 = "#b98554"
+# Food: mashed potatoes, green vegetables, pie crust and biscuits, roast meat
+MASHED = "#f7e9bd"; GREENS = "#5f8f4a"; PIE_CRUST = "#dba45c"; ROAST = "#c9782f"
+
 # Rules the build checks by itself (checks.py). Parts register what they draw (parts.place), and
 # these named values decide what fails. Change one here, never in a scene.
 #

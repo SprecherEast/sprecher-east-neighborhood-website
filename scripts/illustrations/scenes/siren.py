@@ -50,6 +50,6 @@ def scene_siren():
     b+=siren_tall(772,806,.8,300)
     b+=arcs(772-108,236,-1,2,22)+arcs(772+108,236,1,2,22)
     b+=flags((738,848),774)+park_sign(40,852,.82)
-    b+=person(640,834,.78,shirt=RED,pants=NAVY,skin="#8d5a3b",hat="beanie",cap="#2f7a3f",arm="wave")+person(696,836,.44,shirt="#e8b83b",pants="#3d4f7a",skin="#b9825c",hat="beanie",cap=RED,hr=17)
+    b+=person(640,834,.78,shirt=RED,pants=NAVY,skin="#8d5a3b",hat="beanie",cap="#2f7a3f",arm="wave")+person(696,836,.44,shirt=GOLDEN,pants="#3d4f7a",skin="#b9825c",hat="beanie",cap=RED,hr=17)
     b+=panel(["New siren,","Door Creek Park"],["Approved in Sept.","Winter or spring","Spot not set yet"])
     return b

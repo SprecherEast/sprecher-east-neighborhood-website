@@ -40,7 +40,7 @@ def near_side(x, floor, ppm, shirt, skin, hair, reach, long=False, frame=WOOD, s
     top = seat - 112 * s                                     # the crown of the head
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
     g = arm(((x - 20 * s, top + 54 * s), (x - elbow[0] * s, top + elbow[1] * s), reach), shirt, skin, s)
-    g += "".join(f'<rect x="{x + d * 26 - 12:g}" y="{seat:g}" width="24" height="{floor - seat - 8:g}" fill="#2b3556" {O}/><ellipse cx="{x + d * 26:g}" cy="{floor - 8:g}" rx="17" ry="8" fill="#2b2b36" {O}/>' for d in (-1, 1))
+    g += "".join(f'<rect x="{x + d * 26 - 12:g}" y="{seat:g}" width="24" height="{floor - seat - 8:g}" fill="{JEANS}" {O}/><ellipse cx="{x + d * 26:g}" cy="{floor - 8:g}" rx="17" ry="8" fill="{SHOE}" {O}/>' for d in (-1, 1))
     g += f'<g transform="translate({x},{top + 206 * s:.1f}) scale({s:.3f})">' + person_back(shirt, skin, hair, o, long=long) + '</g>'
     g += f'<rect x="{x - 60}" y="{seat - 6:g}" width="120" height="18" rx="6" fill="{frame}" {O}/>' + "".join(outlined(f"M{x + d * 50},{seat + 10:g} L{x + d * 56},{floor}", frame, 10) for d in (-1, 1))
     g += chair_back(x, seat - 4, 112, .5 * ppm, frame, slats)
@@ -60,9 +60,15 @@ def pumpkin_pie(x, y, w, cream=True):
     above, with a spoon of `cream`."""
     r = w / 2
     g = f'<path d="M{x - r:g},{y} L{x - r * .8:g},{y + w * .2:g} Q{x},{y + w * .27:g} {x + r * .8:g},{y + w * .2:g} L{x + r:g},{y} Z" fill="#e8edf2" {O}/>'
-    g += f'<ellipse cx="{x}" cy="{y}" rx="{r:g}" ry="{w * .19:g}" fill="#dba45c" {O}/><ellipse cx="{x}" cy="{y}" rx="{r * .8:g}" ry="{w * .135:g}" fill="#cf6f22" stroke="#a9551a" stroke-width="2.5"/>'
+    g += f'<ellipse cx="{x}" cy="{y}" rx="{r:g}" ry="{w * .19:g}" fill="{PIE_CRUST}" {O}/><ellipse cx="{x}" cy="{y}" rx="{r * .8:g}" ry="{w * .135:g}" fill="#cf6f22" stroke="#a9551a" stroke-width="2.5"/>'
     if not cream: return g
-    return g + f'<path d="M{x - 41},{y + 3} q-3,-13 9,-13 q8,-12 16,0 q12,0 9,13 q-17,7 -34,0 Z" fill="#fffaf0" {O}/>'
+    return g + f'<path d="M{x - 41},{y + 3} q-3,-13 9,-13 q8,-12 16,0 q12,0 9,13 q-17,7 -34,0 Z" fill="{PAPER}" {O}/>'
+
+
+def table_top(x0, x1, far, near, skew, fill):
+    """The top of a long table seen a little from above: its far edge from x0 to x1 at `far`, its near edge at
+    `near`, `skew` wider at each end."""
+    return f'<path d="M{x0},{far} H{x1} L{x1 + skew},{near} H{x0 - skew} Z" fill="{fill}" {O}/>'
 
 
 def plate(x, y, w=92):

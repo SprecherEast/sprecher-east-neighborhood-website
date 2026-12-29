@@ -110,6 +110,18 @@ def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True, outline=O, 
             g += f'<path d="M{m(a)},{m(mid)} L{m(a + w)},{m(mid)}" stroke="{TRIM}" stroke-width="9"/>'
     return g
 
+def indoor_floor(floor, fill):
+    """The floor of a room from `floor` down, across the whole canvas."""
+    return f'<rect x="-10" y="{floor:g}" width="{W + 20}" height="{H - floor + 10:g}" fill="{fill}" {O}/>'
+
+def indoor_wall(floor, fill):
+    """The back wall of a room, down to `floor`."""
+    return f'<rect width="{W}" height="{floor:g}" fill="{fill}"/>'
+
+def clipped(name, x0, y0, x1, y1, content):
+    """`content` shown only inside a box: what is outside a window, a mural on its wall. `name` is unique in a scene."""
+    return f'<clipPath id="{name}"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath><g clip-path="url(#{name})">{content}</g>'
+
 def person_torso(shirt,o,hem=-96,shade=True):
     """The shirt of a person facing us, in person() units; hem is where it ends at the waist."""
     g=f'<path d="M-23,-166 Q0,-175 23,-166 L20,{hem} Q0,{hem+6} -20,{hem} Z" fill="{shirt}" {o}/>'
@@ -175,7 +187,7 @@ def person_back(shirt,skin,hair,o,hem=-98,long=False):
     g+=f'<circle cx="-13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="0" cy="-191" r="13" fill="{hair}" {o}/>'
     return g
 
-def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None,back=False):
+def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair=ESPRESSO,hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None,back=False):
     """A standing person at (x, y). arm: "down", "wave", "pad", "reach" (one arm forward at chest height), or "none" when the scene draws the arms itself.
     child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M).
     back: True, or "long" for long hair, shows them from behind; the scene then draws the arms (arm="none").
@@ -190,7 +202,7 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
     g=[f'<g transform="translate({x},{y}) scale({sx},{s})">']
     g.append(f'<ellipse cx="0" cy="1" rx="34" ry="6" fill="#000" opacity=".12"/>')
     g.append(f'<rect x="-17" y="-104" width="15" height="98" rx="5" fill="{pants}" {o}/><rect x="2" y="-104" width="15" height="98" rx="5" fill="{pants}" {o}/>')
-    g.append(f'<ellipse cx="-11" cy="-4" rx="12" ry="5.5" fill="#2b2b36" {o}/><ellipse cx="11" cy="-4" rx="12" ry="5.5" fill="#2b2b36" {o}/>')
+    g.append(f'<ellipse cx="-11" cy="-4" rx="12" ry="5.5" fill="{SHOE}" {o}/><ellipse cx="11" cy="-4" rx="12" ry="5.5" fill="{SHOE}" {o}/>')
     if arm=="wave":
         g.append(f'<path d="M-24,-160 L-30,-104" stroke="{shirt}" stroke-width="12" stroke-linecap="round"/><circle cx="-30" cy="-98" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
@@ -207,7 +219,7 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
     g.append(person_back(shirt,skin,hair,o,hem=-96,long=back=="long") if back else person_head(skin,hair,hr,o,hat,cap))
     g.append('</g>'); return "".join(g)
 
-def tree(x,y,h=300,c="#6fae6c",d="#4f8e56",trunk="#6b4b3a"):
+def tree(x,y,h=300,c=TREE_GREEN,d=TREE_DARK,trunk=UMBER):
     h=sc(h)
     place("tree",x-.4*h,y-.9*h,x+.4*h,y+10,size=.9*h,bleed="sides")
     r=h*.22
@@ -339,9 +351,9 @@ def car(x,y,body=BLUE,w=250,police=False,flip=False,suv=False,hatch=False):
         g.append(f'<rect data-part="cargo-bay" x="8" y="{bt}" width="48" height="{-50-bt}" fill="#2b3040" {o}/>')
         g.append(f'<rect x="6" y="{bt-6}" width="46" height="6" rx="2" fill="{body}" {o}/>')
         g.append(f'<g data-part="hatch-door" transform="translate({hx},{hy}) rotate(-103)"><path d="M0,-5 L60,-9 L60,9 L0,6 Z" fill="{body}" {o}/><path d="M8,-3 L52,-5.5 L52,4.5 L8,3 Z" fill="{GLASS}" {o}/></g>')
-        g.append(f'<circle cx="{hx}" cy="{hy}" r="4.5" fill="#c9d0dc" {o}/>')
+        g.append(f'<circle cx="{hx}" cy="{hy}" r="4.5" fill="{SILVER}" {o}/>')
     for cx in (58,196):
-        g.append(f'<circle cx="{cx}" cy="-16" r="27" fill="#1a2033" {o}/><circle cx="{cx}" cy="-16" r="13" fill="#c9d0dc" {o}/><circle cx="{cx}" cy="-16" r="4" fill="{NAVY}"/>')
+        g.append(f'<circle cx="{cx}" cy="-16" r="27" fill="#1a2033" {o}/><circle cx="{cx}" cy="-16" r="13" fill="{SILVER}" {o}/><circle cx="{cx}" cy="-16" r="4" fill="{NAVY}"/>')
     g.append('</g>'); return "".join(g)
 
 def dog(x,y,s=1,flip=False):
@@ -397,7 +409,7 @@ def bike(x,y,s=1,flip=False,shirt=RED,helmet=YEL,skin=SKIN_DARK):
     g.append(f'<path d="M-42,-30 L-8,-30 L8,-72 L-18,-72 Z M-8,-30 L8,-72 M8,-72 L42,-30 M8,-72 L16,-84" fill="none" {o} stroke-width="4.5"/>')
     g.append(f'<path d="M-20,-72 L-30,-72" {o} stroke-width="6"/>')
     g.append(f'<path d="M-14,-76 L2,-120 L16,-88" fill="none" stroke="{shirt}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>')
-    g.append(f'<path d="M-14,-76 L0,-48 L-8,-30" fill="none" stroke="#2b3556" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>')
+    g.append(f'<path d="M-14,-76 L0,-48 L-8,-30" fill="none" stroke="{JEANS}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>')
     g.append(f'<path d="M6,-112 L22,-92" stroke="{shirt}" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="-90" r="5" fill="{skin}"/>')
     g.append(f'<circle cx="8" cy="-134" r="13" fill="{skin}" {o} stroke-width="3"/><path d="M-5,-136 Q8,-156 22,-136 Z" fill="{helmet}" {o} stroke-width="3"/>')
     g.append('</g>')
@@ -424,10 +436,10 @@ def roast_turkey(x,y,s=1,full=False):
     if full:
         o=f'stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round" stroke-linecap="round"'
         g=f'<g transform="translate({x:g},{y:g}) scale({s:g})"><ellipse cx="0" cy="6" rx="128" ry="24" fill="#fff" {o}/>'
-        g+="".join(f'<circle cx="{cx}" cy="{cy}" r="13" fill="#4f8e56" {o}/>' for cx,cy in ((-94,-2),(-76,8),(-52,13),(-26,15),(0,16),(28,15),(54,13),(78,7),(95,-3)))
-        g+=f'<path d="M-88,-8 Q-96,-52 -48,-76 Q6,-98 52,-70 Q86,-48 84,-8 Q40,12 -8,10 Q-60,10 -88,-8 Z" fill="#c9782f" {o}/>'
+        g+="".join(f'<circle cx="{cx}" cy="{cy}" r="13" fill="{TREE_DARK}" {o}/>' for cx,cy in ((-94,-2),(-76,8),(-52,13),(-26,15),(0,16),(28,15),(54,13),(78,7),(95,-3)))
+        g+=f'<path d="M-88,-8 Q-96,-52 -48,-76 Q6,-98 52,-70 Q86,-48 84,-8 Q40,12 -8,10 Q-60,10 -88,-8 Z" fill="{ROAST}" {o}/>'
         g+='<path d="M-66,-44 Q-34,-76 22,-72 Q-14,-60 -34,-36 Q-48,-24 -66,-44 Z" fill="#e6a24e" opacity=".9"/>'
-        g+=f'<path d="M-46,-14 Q-34,-40 -4,-32 Q8,-20 -8,-10 Q-26,0 -46,-14 Z" fill="#b5652a" {o}/>'
+        g+=f'<path d="M-46,-14 Q-34,-40 -4,-32 Q8,-20 -8,-10 Q-26,0 -46,-14 Z" fill="{COPPER}" {o}/>'
         g+=outlined("M88,-46 L112,-60",CREAM,10)+f'<circle cx="114" cy="-64" r="7" fill="#f5ede1" {o}/><circle cx="118" cy="-55" r="7" fill="#f5ede1" {o}/>'
         return g+f'<path d="M28,-6 Q16,-44 50,-52 Q78,-56 96,-50 Q100,-42 88,-32 Q70,2 28,-6 Z" fill="#d98a3c" {o}/></g>'
     s=f"{s:g}".removeprefix("0")

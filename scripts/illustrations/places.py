@@ -70,7 +70,7 @@ def real_shelter(X,Y,s,snow=False,smoke=False):
     g.append(f'<rect x="1497" y="640" width="32" height="260" fill="#23272f" {o}/>')
     g.append(f'<path d="M575,366 L1606,626 L1606,658 L575,396 Z" fill="#eef1f6" {o}/>')
     # small young tree in front
-    g.append(f'<rect x="1226" y="760" width="9" height="180" fill="#6b4b3a"/><circle cx="1232" cy="690" r="30" fill="#7fb877" {o}/><circle cx="1262" cy="720" r="26" fill="#6aa86a" {o}/><circle cx="1204" cy="730" r="24" fill="#7fb877" {o}/><circle cx="1240" cy="740" r="22" fill="#6aa86a"/>')
+    g.append(f'<rect x="1226" y="760" width="9" height="180" fill="#6b4b3a"/><circle cx="1232" cy="690" r="30" fill="{TREE_PALE}" {o}/><circle cx="1262" cy="720" r="26" fill="#6aa86a" {o}/><circle cx="1204" cy="730" r="24" fill="{TREE_PALE}" {o}/><circle cx="1240" cy="740" r="22" fill="#6aa86a"/>')
     if snow:
         g.append('<path d="M575,360 L1606,620 L1606,640 L575,378 Z" fill="#fff"/><path d="M130,616 L668,516 L668,532 L130,632 Z" fill="#fff"/><rect x="374" y="378" width="122" height="10" fill="#fff"/>')
     g.append('</g>'); return "".join(g)
@@ -253,7 +253,7 @@ def garver_hall(floor_y, windows=(165, 475, 785)):
         snow = "".join(flake(cx + dx, dy, 6, edge=None) for dx, dy in ((-68, 232), (-22, 262), (24, 226), (68, 268), (-66, 318), (-20, 352), (22, 312), (66, 372), (-66, 412), (20, 432)))
         snow += f'<path d="M{cx - 100},{sill} v-34 q50,-24 100,-6 t100,-8 v48 Z" fill="#fff"/>'
         g += _garver_window(cx, 185, sill, 180, 4, 6, 26, "#c3dfea", view=snow)
-    g += f'<rect x="-10" y="{floor_y:g}" width="{W + 20}" height="{H - floor_y + 10:g}" fill="#d9d2c4" {O}/>'
+    g += indoor_floor(floor_y, "#d9d2c4")
     g += f'<path d="M-10,{floor_y + 70:g} L{W + 10},{floor_y + 70:g}" stroke="#c4bba9" stroke-width="3"/>'
     chord, step = 86, 155                                    # the truss: lower chord, posts and diagonals
     for k in range(-1, 11):
@@ -310,5 +310,5 @@ def garver_end(ground, ppm, x):
     del PLACED[first:]
     place("building", x, ground - 9.8 * ppm, PANEL_X - SAFE_MARGIN, ground, size=9.8 * ppm, label="Garver Feed Mill")
     top = ground - 8.6 * ppm
-    return (f'<clipPath id="mill-end"><rect x="{x}" y="0" width="{W}" height="{H}"/></clipPath><g clip-path="url(#mill-end)"><g transform="translate({x - 6},0)">{front}</g></g>'
-            f'<path d="M{x},{top - 8:g} V{ground}" stroke="{NAVY}" stroke-width="{SW + 1}"/>')
+    return (clipped("mill-end", x, 0, x + W, H, f'<g transform="translate({x - 6},0)">{front}</g>')
+            + f'<path d="M{x},{top - 8:g} V{ground}" stroke="{NAVY}" stroke-width="{SW + 1}"/>')

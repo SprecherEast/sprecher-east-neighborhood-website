@@ -145,7 +145,7 @@ def player(cam,base,facing,heads,lean=.06,spread=.34,skin=SKIN_DARKEST,shirt=GRE
     for s in (-1,1):
         hip=at(0,s*.11,.9); foot=at(.02,s*spread/2,.06)
         svg=stroke(cam,[hip,foot],pants,.16*k)
-        tip=at(.12,s*spread/2,.03); svg+=stroke(cam,[at(-.02,s*spread/2,.03),tip],"#2b2b36",.07*k)
+        tip=at(.12,s*spread/2,.03); svg+=stroke(cam,[at(-.02,s*spread/2,.03),tip],SHOE,.07*k)
         if split: legs+=svg
         else: parts.append((cam.depth(at(0,s*.11,.45)),svg))
     # torso: a block leaning forward from the hips

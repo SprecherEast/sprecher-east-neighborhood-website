@@ -6,7 +6,7 @@ from ..parts import *
 from ..props import library_books
 
 PPM = 760          # pixels per metre: a close view of one wall
-WALL = "#e9e3d6"
+WALL = LIBRARY_WALL
 CLOSED = (24, 25, 31)
 FIRST_COL = 2      # Dec. 1, 2026 is a Tuesday; weeks start on Sunday
 

@@ -17,7 +17,7 @@ def bulb(x,y,s=1):
 def scene_youth():
     b=grass()
     b+=road(700,44,170,840)
-    b+=tree(110,700,520)+tree(880,700,420,c="#7fb877",d="#5a9a60")
+    b+=tree(110,700,520)+tree(880,700,420,c=TREE_PALE,d="#5a9a60")
     b+=f'<rect x="268" y="480" width="12" height="230" fill="#8b5e3c" stroke="{NAVY}" stroke-width="{SW}"/><rect x="600" y="480" width="12" height="230" fill="#8b5e3c" stroke="{NAVY}" stroke-width="{SW}"/>'
     b+=f'<rect x="230" y="250" width="420" height="300" fill="#fff" stroke="{NAVY}" stroke-width="{SW}"/>'
     b+=note(262,282,YEL,-4)+note(352,290,"#9fd3a4",3)+note(446,278,"#f2a99a",-2)+note(540,288,"#9cc6e6",4)

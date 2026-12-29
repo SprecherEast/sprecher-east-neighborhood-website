@@ -20,16 +20,16 @@ PPM = 250
 
 def dining_room(floor):
     """A warm wall with a tall window: red curtains, an autumn tree outside."""
-    g = f'<rect width="{W}" height="{floor}" fill="#f1dfc0"/><rect x="-10" y="{floor - 150}" width="{W + 20}" height="150" fill="#e3c99f" {O}/><rect x="-10" y="{floor - 158}" width="{W + 20}" height="14" fill="{TRIM}" {O}/>'
-    g += f'<rect x="-10" y="{floor}" width="{W + 20}" height="{H - floor + 10}" fill="#b98554" {O}/>' + "".join(f'<path d="M-10,{y} H{W + 10}" stroke="#a06f42" stroke-width="3"/>' for y in (floor + 42, floor + 96))
+    g = indoor_wall(floor, "#f1dfc0") + f'<rect x="-10" y="{floor - 150}" width="{W + 20}" height="150" fill="#e3c99f" {O}/><rect x="-10" y="{floor - 158}" width="{W + 20}" height="14" fill="{TRIM}" {O}/>'
+    g += indoor_floor(floor, LIGHT_WOOD3) + "".join(f'<path d="M-10,{y} H{W + 10}" stroke="#a06f42" stroke-width="3"/>' for y in (floor + 42, floor + 96))
     x0, x1, y0, y1 = 190, 610, 76, 430
-    g += window(x0, y0, x1, y1, mullion_grid=(1, 1), sashes=False, frame=14, glass="#cfe4ee") + f'<clipPath id="pane"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath>'
-    g += f'<g clip-path="url(#pane)"><path d="M{x0},{y1 - 60} H{x1} V{y1} H{x0} Z" fill="#c9cf9a"/><rect x="428" y="230" width="20" height="170" fill="#7a5638"/>' + "".join(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{c}"/>' for cx, cy, r, c in ((438, 170, 74, "#d98a3c"), (384, 214, 50, "#e6a93f"), (494, 214, 52, "#c4562f"), (420, 136, 40, "#e6a93f"))) + '</g>'
+    g += window(x0, y0, x1, y1, mullion_grid=(1, 1), sashes=False, frame=14, glass="#cfe4ee")
+    g += clipped("pane", x0, y0, x1, y1, f'<path d="M{x0},{y1 - 60} H{x1} V{y1} H{x0} Z" fill="#c9cf9a"/><rect x="428" y="230" width="20" height="170" fill="#7a5638"/>' + "".join(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{c}"/>' for cx, cy, r, c in ((438, 170, 74, "#d98a3c"), (384, 214, 50, "#e6a93f"), (494, 214, 52, "#c4562f"), (420, 136, 40, "#e6a93f"))))
     g += outlined(f"M{(x0 + x1) / 2:g},{y0 - 1} V{y1 + 1} M{x0 - 1},{(y0 + y1) / 2:g} H{x1 + 1}", TRIM, 9, extra="")
     for d, x in ((1, x0 - 44), (-1, x1 + 44)):                                          # a curtain at each side, tied back
         g += f'<path d="M{x},{y0 - 24} H{x + d * 128} Q{x + d * 112},{y0 + 150} {x + d * 44},{y0 + 226} Q{x + d * 66},{y1 - 50} {x + d * 60},{y1 + 34} H{x} Z" fill="#a8322e" {O}/>'
         g += "".join(f'<path d="M{x + d * a},{y0 - 20} Q{x + d * a * .95},{y0 + 130} {x + d * (14 + a * .22):g},{y0 + 222}" fill="none" stroke="#84231f" stroke-width="4"/>' for a in (34, 66, 98)) + f'<rect x="{min(x, x + d * 50)}" y="{y0 + 218}" width="50" height="15" rx="6" fill="{YEL}" {O}/>'
-    g += f'<rect x="{x0 - 66}" y="{y0 - 34}" width="{x1 - x0 + 132}" height="13" rx="6" fill="#8a5a30" {O}/>'
+    g += f'<rect x="{x0 - 66}" y="{y0 - 34}" width="{x1 - x0 + 132}" height="13" rx="6" fill="{WOOD2}" {O}/>'
     place("window", x0 - 66, y0 - 34, x1 + 66, y1 + 34)
     return g
 
@@ -39,34 +39,34 @@ def scene_thanksgiving_table():
     b = dining_room(690)
     b += outlined(f"M126,{far - 20} V{far + 76}", WOOD, 10)                                      # her chair's post, beside the table
     b += chair_back(178, far) + chair_back(392, far) + chair_back(596, far, 92, 96)
-    b += at_table(178, far, s, "#3f7f6b", SKIN_LIGHTEST, "#cfd2d8", bun=True)
-    b += at_table(392, far, s, "#4f6fb0", SKIN_DARK, "#2a1d17")
-    b += at_table(596, far, kid, "#e0a030", SKIN_DARK, "#2a1d17", hidden=130, hr=15, kind="child")
-    b += at_table(756, far, s_person(PPM, 1.72), "#8a3f6e", SKIN_LIGHT, "#5a3524", hidden=93, long=True)
+    b += at_table(178, far, s, PINE, SKIN_LIGHTEST, FROST, bun=True)
+    b += at_table(392, far, s, DENIM, SKIN_DARK, ESPRESSO)
+    b += at_table(596, far, kid, MUSTARD, SKIN_DARK, ESPRESSO, hidden=130, hr=15, kind="child")
+    b += at_table(756, far, s_person(PPM, 1.72), BERRY, SKIN_LIGHT, CHESTNUT, hidden=93, long=True)
     # the table: a white cloth to the floor, a striped runner along it
     c = f'<ellipse cx="475" cy="836" rx="392" ry="13" fill="#000" opacity=".18"/><path d="M104,{near} L118,834 q29,10 59,0 ' + 't59,0 ' * 11 + f'L846,{near} Z" fill="#f3ece0" {O}/>'
-    c += "".join(f'<path d="M{x},{near + 14} l{(x - 475) * -.02:.1f},140" stroke="#dccfb8" stroke-width="4"/>' for x in range(150, 830, 62))
-    c += f'<path d="M150,{far} H800 L850,{near} H100 Z" fill="#fffaf0" {O}/>'
+    c += "".join(f'<path d="M{x},{near + 14} l{(x - 475) * -.02:.1f},140" stroke="{LINEN_FOLD}" stroke-width="4"/>' for x in range(150, 830, 62))
+    c += table_top(150, 800, far, near, 50, PAPER)
     c += "".join(f'<path d="M{150 - 50 * a:g},{far + 127 * a:g} H{800 + 50 * a:g} L{800 + 50 * z:g},{far + 127 * z:g} H{150 - 50 * z:g} Z" fill="{f}"/>' for a, z, f in ((.46, .54, "#8f2f2b"), (.54, .6, "#e2c27a"), (.6, .7, "#5f7f4f"), (.7, .76, "#e2c27a"), (.76, .84, "#8f2f2b")))
     place("table", 100, far - 60, 850, 846, size=742)
     b += focal(c, "the Thanksgiving table")
     b += plate(206, 568, 84) + plate(372, 568, 84) + plate(536, 566, 70)
-    b += bowl(196, 648, 100, "#a3203a", GLASS, .16) + pumpkin_pie(318, 624, 116) + bowl(570, 640, 78, "#5f8f4a", "#fff", .24)
+    b += bowl(196, 648, 100, "#a3203a", GLASS, .16) + pumpkin_pie(318, 624, 116) + bowl(570, 640, 78, GREENS, "#fff", .24)
     b += f'<rect x="256" y="556" width="24" height="52" rx="4" fill="#b8322c" {O}/><path d="M268,556 q-11,-14 0,-30 q11,16 0,30 Z" fill="{YEL}" {O}/>'
     b += roast_turkey(720, 642, .9, full=True)
     # the moment: the potatoes go from hand to hand, the beans and the pie are served, the turkey is carved
-    b += arm(((178 - 21 * s, far - 36 * s), (124, 520), (160, 566)), "#3f7f6b", SKIN_LIGHTEST, s)
-    b += bowl(285, 520, 96, "#f7e9bd", "#4f8fc0", .3)
-    b += arm(((178 + 21 * s, far - 36 * s), (232, 520), (243, 494)), "#3f7f6b", SKIN_LIGHTEST, s) + arm(((392 - 21 * s, far - 36 * s), (338, 520), (327, 494)), "#4f6fb0", SKIN_DARK, s)
-    b += arm(((392 + 21 * s, far - 36 * s), (440, 512), (400, 556)), "#4f6fb0", SKIN_DARK, s)
-    b += outlined("M556,566 L574,604", "#c9a06a", 7)
-    b += arm(((596 - 21 * kid, far - 28 * kid), (554, 528), (554, 562)), "#e0a030", SKIN_DARK, kid) + arm(((596 + 21 * kid, far - 28 * kid), (640, 526), (622, 550)), "#e0a030", SKIN_DARK, kid)
+    b += arm(((178 - 21 * s, far - 36 * s), (124, 520), (160, 566)), PINE, SKIN_LIGHTEST, s)
+    b += bowl(285, 520, 96, MASHED, BLUE, .3)
+    b += arm(((178 + 21 * s, far - 36 * s), (232, 520), (243, 494)), PINE, SKIN_LIGHTEST, s) + arm(((392 - 21 * s, far - 36 * s), (338, 520), (327, 494)), DENIM, SKIN_DARK, s)
+    b += arm(((392 + 21 * s, far - 36 * s), (440, 512), (400, 556)), DENIM, SKIN_DARK, s)
+    b += outlined("M556,566 L574,604", HANDLE, 7)
+    b += arm(((596 - 21 * kid, far - 28 * kid), (554, 528), (554, 562)), MUSTARD, SKIN_DARK, kid) + arm(((596 + 21 * kid, far - 28 * kid), (640, 526), (622, 550)), MUSTARD, SKIN_DARK, kid)
     ty = far - 65 * s
-    b += outlined("M692,524 L706,578", "#c9d0dc", 4, 2.5)
-    b += f'<path d="M797,523 L748,555 Q731,566 725,583 Q748,579 762,569 L805,537 Z" fill="#e6ebf2" {O}/>' + limb("M792,534 L816,516", "#6b4b3a")
-    b += arm(((756 - 21 * s, ty), (680, 472), (690, 518)), "#8a3f6e", SKIN_LIGHT, s) + arm(((756 + 21 * s, ty), (840, 472), (808, 520)), "#8a3f6e", SKIN_LIGHT, s)
-    b += f'<path d="M349,603 L317,611 L333,630 Z" fill="#c9d0dc" {O}/>' + outlined("M357,599 L342,614", "#c9d0dc", 5, 2.5)   # a pie server
-    b += near_side(474, 850, 268, "#5d7a4a", SKIN_DARKEST, "#8d9099", (360, 596))
+    b += outlined("M692,524 L706,578", SILVER, 4, 2.5)
+    b += f'<path d="M797,523 L748,555 Q731,566 725,583 Q748,579 762,569 L805,537 Z" fill="#e6ebf2" {O}/>' + limb("M792,534 L816,516", UMBER)
+    b += arm(((756 - 21 * s, ty), (680, 472), (690, 518)), BERRY, SKIN_LIGHT, s) + arm(((756 + 21 * s, ty), (840, 472), (808, 520)), BERRY, SKIN_LIGHT, s)
+    b += f'<path d="M349,603 L317,611 L333,630 Z" fill="{SILVER}" {O}/>' + outlined("M357,599 L342,614", SILVER, 5, 2.5)   # a pie server
+    b += near_side(474, 850, 268, MOSS, SKIN_DARKEST, ASH, (360, 596))
     return b + panel(*PANEL)
 
 
@@ -81,8 +81,8 @@ def grocery_bag(x, y, w, fill=""):
 def groceries(x, y, w, k):
     """What shows above a bag's rim: bread and greens, corn cans, a squash or oranges."""
     top = y - w * 1.18
-    if k == 0: return f'<path d="M{x + 14},{top + 10:g} v-40 q16,-22 32,0 v40 Z" fill="#c67f3d" {O}/><path d="M{x + w - 34},{top + 10:g} q-20,-34 -6,-52 q16,8 14,52 Z M{x + w - 30},{top + 10:g} q0,-38 22,-46 q6,22 -12,46 Z" fill="#4f8e56" {O}/>'
-    if k == 1: return "".join(f'<rect x="{x + 12 + j * 34}" y="{top - 24:g}" width="30" height="40" rx="4" fill="{c}" {O}/><rect x="{x + 12 + j * 34}" y="{top - 14:g}" width="30" height="12" fill="#fff4d6"/>' for j, c in enumerate((RED, "#4f8e56")))
+    if k == 0: return f'<path d="M{x + 14},{top + 10:g} v-40 q16,-22 32,0 v40 Z" fill="#c67f3d" {O}/><path d="M{x + w - 34},{top + 10:g} q-20,-34 -6,-52 q16,8 14,52 Z M{x + w - 30},{top + 10:g} q0,-38 22,-46 q6,22 -12,46 Z" fill="{TREE_DARK}" {O}/>'
+    if k == 1: return "".join(f'<rect x="{x + 12 + j * 34}" y="{top - 24:g}" width="30" height="40" rx="4" fill="{c}" {O}/><rect x="{x + 12 + j * 34}" y="{top - 14:g}" width="30" height="12" fill="#fff4d6"/>' for j, c in enumerate((RED, TREE_DARK)))
     return "".join(f'<circle cx="{x + cx}" cy="{top - cy:g}" r="16" fill="#ee9a34" {O}/>' for cx, cy in ((26, 4), (58, 4), (42, 22)))
 
 
@@ -92,14 +92,14 @@ def scene_thanksgiving_bags():
     for x in (60, 330, 600):
         b += f'<rect x="{x}" y="56" width="200" height="300" fill="#d6e9f1" stroke="{NAVY}" stroke-width="12"/><path d="M{x + 100},56 V356 M{x},156 H{x + 200} M{x},256 H{x + 200}" stroke="{NAVY}" stroke-width="7"/>'
         place("window", x, 56, x + 200, 356)
-    b += f'<rect x="-10" y="630" width="{W + 20}" height="280" fill="#d9ae74" {O}/><path d="M-10,700 H{W + 10} M-10,790 H{W + 10}" stroke="#c39255" stroke-width="4"/>'
+    b += indoor_floor(630, LIGHT_WOOD) + f'<path d="M-10,700 H{W + 10} M-10,790 H{W + 10}" stroke="{LIGHT_WOOD2}" stroke-width="4"/>'
     c = "".join(grocery_bag(x, 690, 84) for x in range(408, 880, 96))                             # rows of packed bags on the gym floor
     c += "".join(grocery_bag(x, 772, 98, groceries(x, 772, 98, k % 3)) for k, x in enumerate(range(364, 860, 112)))
     c += "".join(grocery_bag(x, 858, 114, groceries(x, 858, 114, (k + 1) % 3)) for k, x in enumerate(range(318, 820, 130)))
     place("bags", 318, 555, 905, 858)
     b += focal(c, "rows of packed Thanksgiving bags")
     x, y = 172, 838                                          # a neighbor carries one more over
-    b += person(x, y, s, shirt="#3f7f6b", pants="#2b3556", skin=SKIN_LIGHT, hair="#5a3524", arm="none") + grocery_bag(x - 54, y - 76 * s, 108, groceries(x - 54, y - 76 * s, 108, 0))
+    b += person(x, y, s, shirt=PINE, pants=JEANS, skin=SKIN_LIGHT, hair=CHESTNUT, arm="none") + grocery_bag(x - 54, y - 76 * s, 108, groceries(x - 54, y - 76 * s, 108, 0))
     for d in (-1, 1):
-        b += arm(((x + d * 21 * s, y - 156 * s), (x + d * 74, y - 116 * s), (x + d * 46, y - 86 * s)), "#3f7f6b", SKIN_LIGHT, s)
+        b += arm(((x + d * 21 * s, y - 156 * s), (x + d * 74, y - 116 * s), (x + d * 46, y - 86 * s)), PINE, SKIN_LIGHT, s)
     return b + panel(*PANEL)

@@ -167,17 +167,17 @@ def scene_intersection():
     # trees stand in the grass corner, set back from the sidewalk so none stands on a road
     for gx,gy,h in TREE_SPOTS:
         sx,sy=P(gx,gy)
-        b+=tree(round(sx),round(sy),h,c="#7fb877",d="#5a9a60")
+        b+=tree(round(sx),round(sy),h,c=TREE_PALE,d="#5a9a60")
     # far mast: faces +x, hangs over the lanes of traffic heading -x
     b+=mast(HALF+30,-HALF-30,HALF+30,12,[-LANE*2,-LANE,0],"x",["g","g","g"])
     # pedestrians crossing and a cyclist on the far sidewalk
     b+=walker(-HALF-30,-20,"#4f8fc0")+walker(-40,HALF+30,"#d9532f","beanie")
     b+=cyclist(-330,-ROAD-BIKE/2,"x",False,"#2f7a3f")
     # green road (heading -x): cars driving
-    b+=icar(230,-LANE*2,"x",-1,"#e8b83b")+icar(-300,-LANE,"x",-1,"#6c8f5a",suv=True)
+    b+=icar(230,-LANE*2,"x",-1,GOLDEN)+icar(-300,-LANE,"x",-1,"#6c8f5a",suv=True)
     # crossing road (heading -y): cars waiting at the red
     b+=icar(LANE*2,150,"y",-1,BLUE)+icar(LANE*2,290,"y",-1,RED)
-    b+=cyclist(ROAD+BIKE/2,420,"y",False,"#e8b83b")
+    b+=cyclist(ROAD+BIKE/2,420,"y",False,GOLDEN)
     # near mast: faces +y, over the lanes of traffic heading -y, with the street blades
     b+=mast(HALF+30,HALF+30,12,HALF+30,[LANE*2,LANE,0],"y",["r","r","r"])
     bp=P(HALF+30,HALF+30,278)

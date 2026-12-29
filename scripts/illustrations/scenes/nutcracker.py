@@ -45,14 +45,14 @@ def nutcracker(x, y, ppm, h=1.7):
     g += r(-1.4 * u, -.5 * u, 2.8 * u, .5 * u, "#3b2a20", .08 * u)          # base
     g += r(-.85 * u, -3.6 * u, .7 * u, 3.1 * u, "#1f2a44") + r(.15 * u, -3.6 * u, .7 * u, 3.1 * u, "#1f2a44")  # legs
     g += r(-.95 * u, -1.0 * u, .9 * u, .5 * u, "#111827", .1 * u) + r(.05 * u, -1.0 * u, .9 * u, .5 * u, "#111827", .1 * u)  # boots
-    g += r(-1.3 * u, -6.4 * u, 2.6 * u, 2.9 * u, "#c0392b", .2 * u)          # coat
+    g += r(-1.3 * u, -6.4 * u, 2.6 * u, 2.9 * u, CRIMSON, .2 * u)          # coat
     g += r(-1.3 * u, -3.9 * u, 2.6 * u, .35 * u, "#111827")                 # belt
     g += r(-.18 * u, -6.4 * u, .36 * u, 2.5 * u, "#f2b632")                 # gold front
     for k in range(4):
         g += f'<circle cx="0" cy="{-6.0 * u + k * .55 * u:g}" r="{.09 * u:g}" fill="#ffffff" {o}/>'
     for side in (-1, 1):
         sx = -1.8 * u if side < 0 else 1.3 * u                              # sleeves, outside the coat
-        g += r(sx, -6.3 * u, .5 * u, 2.3 * u, "#c0392b", .2 * u)
+        g += r(sx, -6.3 * u, .5 * u, 2.3 * u, CRIMSON, .2 * u)
         g += r(sx, -4.25 * u, .5 * u, .25 * u, "#f2b632")                  # gold cuffs
         g += f'<circle cx="{sx + .25 * u:g}" cy="{-3.75 * u:g}" r="{.24 * u:g}" fill="#ffffff" {o}/>'  # white gloves
         g += r(sx - .05 * u, -6.5 * u, .6 * u, .3 * u, "#f2b632", .1 * u)  # epaulettes

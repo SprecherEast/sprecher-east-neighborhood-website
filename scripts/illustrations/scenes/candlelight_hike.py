@@ -58,8 +58,8 @@ def scene_candle_trail():
     c += bare_tree(70, HORIZON + 6, 112, WOODS, fine=True) + bare_tree(196, HORIZON + 6, 98, WOODS, fine=True)
     c = focal(c + trail(), "a snowy trail lined with glowing lights")
     c += stems(46, 846, 140, 7)
-    c += person(570, 700, far, shirt="#8a3f9c", pants=NAVY, skin=SKIN_LIGHTEST, hair="#8a5a2b", cap=RED, walk={"mittens": YEL, "snowshoes": True})
+    c += person(570, 700, far, shirt="#8a3f9c", pants=NAVY, skin=SKIN_LIGHTEST, hair=HAZEL, cap=RED, walk={"mittens": YEL, "snowshoes": True})
     hold = (398, 694)                                        # hand in hand
-    c += person(446, 806, kid, shirt="#e8772e", pants="#2b3556", skin=SKIN_DARK, hr=15, cap="#3a9a5c", child=True, walk={"mittens": RED, "holds": hold})
-    c += person(322, 812, s, shirt="#3f7fb5", pants=NAVY, skin=SKIN_DARK, cap=YEL, walk={"mittens": "#2b3556", "scarf": RED, "leads": hold})
+    c += person(446, 806, kid, shirt=CARROT, pants=JEANS, skin=SKIN_DARK, hr=15, cap=FERN, child=True, walk={"mittens": RED, "holds": hold})
+    c += person(322, 812, s, shirt="#3f7fb5", pants=NAVY, skin=SKIN_DARK, cap=YEL, walk={"mittens": JEANS, "scarf": RED, "leads": hold})
     return dusk(HORIZON) + lowered(c, 1) + panel(*PANEL)
