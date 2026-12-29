@@ -144,11 +144,13 @@ checked by the generator and in the author's written critique before anyone sees
     an event alike (rule 5), and an event keeps its date badge fully visible over a clear corner
     (rule 1). For a new subject it picks the stronger of the two concepts, and an outline it passes
     counts as agreed under rule 20 until the owner asks for a redraw. The picture then joins the
-    approved library through a pull request that holds only pictures, merged when that review passes
-    and the checks are green. Once the picture is placed on the draft, the item's own review checks it again on the
-    card and page ([the scout's reviewer](../../intelligence/prompts/review.md), picture stage).
-    Whatever the reviewer is unsure of, and every picture for an item that is not routine, goes to
-    the owner as above; an item whose picture is unsure stays a draft.
+    approved library through a pull request that changes only `src/modules/agents/pictures/` and
+    `scripts/illustrations/`, merged when that review passes and the checks are green. The item's own
+    review looks at it again, and it is placed and goes live in
+    [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
+    A picture the reviewer is unsure of goes back to the chief of staff, who has it redone or a new
+    concept drawn; its item stays a draft, and the owner isn't asked. Every picture for an item that is
+    not routine goes to the owner as above.
 28. **Text sits centred in its part.** The day on a calendar page, the word on a sign or board, the
     lettering on a building: centred in the area meant for it by the ink the font draws, with even
     clear space, never touching an edge or the header band. Place lettering stays readable at phone

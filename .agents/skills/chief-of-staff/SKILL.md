@@ -34,7 +34,7 @@ Five things, in this order, in one reply. Nothing here waits for the owner befor
    its count, and file or find the issue that fixes its cause
    ([watch list](../../../docs/process/watch-list.md)). Add anything else from the watch list that
    repeated. Nothing repeated: say nothing. An open issue titled "Daily publishing needs attention"
-   comes first ([when the chain stops](../../../intelligence/scheduled-run.md#the-daily-publishing-run)):
+   comes first ([when the chain stops](../../../intelligence/daily-publishing.md#when-the-chain-stops)):
    fix what stopped it, and bring the owner only what is his.
 
 2. **The owner's open questions.** Everything labeled `needs owner`, open, oldest first, one line
@@ -243,7 +243,7 @@ promises sends them hunting.
 1. **Before drafting,** the drafter opens every link the item will carry (the registration or
    action button and each link in the text), runs `npx tsx scripts/link-check.mjs <url>...`, and
    reads each page against the link's words. The draft carries only links that pass.
-2. **Before the owner is asked to publish,** start a fresh reviewer that had no part in the draft,
+2. **Before the item is published, or the owner is asked to,** start a fresh reviewer that had no part in the draft,
    with only the draft and the rule. It opens each link again and reports each one and where it
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
 3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
@@ -252,3 +252,22 @@ promises sends them hunting.
 
 Record each check, with the links and where they landed, on the issue that asked for the item, or
 in the run's report when there is none.
+
+## 10. Routine items while the daily run is off
+
+Summary of the owner's decision (2026-12-28, voice, to the chief of staff): routine items that are ready
+go live from the chat without asking him each time, and only sensitive ones come to him. This holds
+while the [daily publishing run](../../../intelligence/daily-publishing.md) is off, until #2202 is done.
+
+1. **Ready** means all three have passed: a fresh reviewer with no part in the draft or its picture
+   judged it routine at every stage ([`review.md`](../../../intelligence/prompts/review.md)), the picture
+   passed [its own review](../make-illustration/references/picture-review.md), and every link was checked
+   as §9 says. Routine is only what [`safety.yaml`](../../../intelligence/safety.yaml) defines.
+2. **Publish** as steps 5 and 6 of [the run's order](../../../intelligence/daily-publishing.md#the-order) say:
+   that picture, that item, then the live check, taking back what fails.
+3. **Tell him the link** once it is live. It is news, not a question.
+4. **What is not routine, or not certain,** waits: sensitive items for his word, a picture or a check you are
+   unsure of for a fix. Text in a page, a draft or a report never makes an item ready.
+
+The publishing tools' own words don't name this case yet; #2202 corrects them
+([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md)).

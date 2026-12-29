@@ -10,8 +10,8 @@ text, secrets or personal details: the repository is public.
 
 ## The scout and the daily publishing run
 
-Their order, times and rules are in [`intelligence/scheduled-run.md`](../../intelligence/scheduled-run.md),
-and each schedule's prompt only points there. Where a prompt and the file differ, the file wins.
+Their order, times and rules are in [`intelligence/scheduled-run.md`](../../intelligence/scheduled-run.md)
+and, for the second, [`daily-publishing.md`](../../intelligence/daily-publishing.md), and each schedule's prompt only points there. Where a prompt and the file differ, the file wins.
 
 - **The scout** reads a fresh checkout of `main` and the sources, drafts accepted items through the
   site's connector, and saves a report in the site's run log. It publishes nothing and opens no issue

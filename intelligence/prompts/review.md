@@ -26,7 +26,7 @@ and `$.draft.source.url`, where its facts came from) and, for an event, `$.draft
 `$.draft.event.day` (the calendar day is its first ten characters), `$.draft.event.timeStart`,
 `$.draft.event.timeEnd` and `$.draft.event.registrationUrl`. A post's `$.draft.event` is null.
 `$.picture` is the library picture the cover will be, given only by the
-[daily publishing run](../scheduled-run.md#the-daily-publishing-run), which builds `$.draft` from the
+[daily publishing run](../daily-publishing.md), which builds `$.draft` from the
 scout's report because its connection can't read a waiting draft; both media ids are null there.
 `$.runDate` is today in the site's time zone, from the run's own clock; `$.minLeadDays` (from
 `pipeline.yaml`) and `$.definition` (the version of `safety.yaml`) come from your own checkout.
@@ -77,17 +77,19 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
    which approved library picture the cover is: the site's public record of that media item
    (under `/api/media/` on the site's address) names its file, which starts with `library-` and the
    picture's name; open that picture in the checkout's approved library
-   (`src/modules/agents/pictures/`, its words in `library.json`). A cover from anywhere else, or a
-   picture made for another item, whose scene or panel shows something else or facts that differ
-   from the draft's, is not routine. Before that, say from
-   the picture alone what it shows: a scene no person could come across, or an element with no reason
-   to be there, is not routine ([how to look](../../.agents/skills/make-illustration/references/picture-review.md)).
-   Then look at it as the card and the page show it, at phone and
-   at desktop width: lay it into the card's and page's frames, with an event's date badge over its
-   top-left corner. Judge it by the image rules and its kind: a post and an event both follow the
-   news scenes (rule 5), and an event keeps its date badge fully visible over a clear corner that
-   covers no part of the subject or the panel (rule 1). Text that can't be read at card size on a
-   phone fails (rule 2). A picture you couldn't see in place is not routine.
+   (`src/modules/agents/pictures/`, its words in `library.json`). A cover from anywhere else is not
+   routine. Then, in this order:
+   - Say from the picture alone what it shows. A scene no person could come across, or an element with
+     no reason to be there, is not routine
+     ([how to look](../../.agents/skills/make-illustration/references/picture-review.md)).
+   - Compare it with the draft. A picture made for another item, whose scene or panel shows something
+     else or facts that differ from the draft's, is not routine.
+   - Look at it as the card and the page show it, at phone and at desktop width: lay it into the card's
+     and page's frames, with an event's date badge over its top-left corner. Judge it by the image rules
+     and its kind: a post and an event both follow the news scenes (rule 5), and an event keeps its date
+     badge fully visible over a clear corner that covers no part of the subject or the panel (rule 1).
+     Text that can't be read at card size on a phone fails (rule 2). A picture you couldn't see in place
+     is not routine.
 
 ## Judgment and record
 

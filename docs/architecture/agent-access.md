@@ -107,7 +107,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
   Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
   (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
-  above put one live.
+  above put one live; while that run is off, the chief of staff publishes a routine item that is ready
+  (0032, point 7).
 
 ### Pictures on the owner's word: `setPictures`
 

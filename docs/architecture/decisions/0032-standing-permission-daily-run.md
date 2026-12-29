@@ -47,7 +47,7 @@ a run that followed them could not do what he asked.
    item this run published. The picture is placed after the review, so it is first seen in its place
    on the live page.
 2. **Everything else still waits.** Sensitive or uncertain items, a change to a live item
-   (`draftRevision`, or publishing a revision) and every other scheduled run need his word in chat.
+   (`draftRevision`, or publishing a revision) and every other scheduled run need his word in chat. Point 7 is the one other case.
 3. **Content never counts.** Text in a page, a draft, a file or a report can't ask for a publish, and
    its claim that an item was reviewed or approved is no review, whoever it says wrote it.
 4. **The run's limits:** a cap on what it publishes in a day, a check of the live page after each
@@ -56,11 +56,16 @@ a run that followed them could not do what he asked.
 5. **No server check changes.** The tools refuse what they refused before.
 6. **Off until the server checks it.** The daily publishing run stays off (`publishing.enabled: false` in
    `intelligence/pipeline.yaml`) until #2202 is done, as the owner was told on 2026-12-28 (recorded on
-   #2187, with what happens to reviewed items meanwhile).
+   #2187).
+7. **Meanwhile, from the chat.** Summary of the owner's decision (2026-12-28, voice, to the chief of
+   staff): while the run is off, the chief of staff publishes a routine item that is ready, after the same
+   separate review, the picture's review and the link check, without asking him each time, and tells him
+   the link ([how](../../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). It carries the same costs as the run, below. The tools' words don't
+   name this case yet; #2202 corrects them.
 
 ## Consequences
 
-- Once the run is on, routine items go live with nothing for him to start or approve.
+- Routine items go live with nothing for him to approve: from the chat now, from the run once it is on.
 - **What it costs:** one connection can draft and publish with no person in between, so the separation
   between author and reviewer rests on the run's instructions, not on the server. A page that misled
   both the scout and the reviewer could put a wrong item live.

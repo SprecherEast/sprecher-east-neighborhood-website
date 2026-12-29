@@ -11,21 +11,22 @@ person ([automatic publishing](#automatic-publishing), #1973).
 
 ## What's here
 
-| Path                                   | What it is                                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`pipeline.yaml`](pipeline.yaml)       | The settings a runtime reads first: kill switch, schedule, budgets, stages                     |
-| [`sources.yaml`](sources.yaml)         | Approved sources, each checked by hand ([summary](sources.md))                                 |
-| [`coverage.md`](coverage.md)           | The Sprecher East area and the relevance policy                                                |
-| [`area.yaml`](area.yaml)               | The words and boundary record used to spot the area: places, neighbors, highway rules          |
-| [`boundary.json`](boundary.json)       | The City's boundary for the area, a dated copy (#1009); `run.mjs --refresh-boundary` renews it |
-| [`safety.yaml`](safety.yaml)           | What counts as a safety item, which always waits for a person                                  |
-| [`background.md`](background.md)       | The City's 1998 neighborhood plan, summarized with pages (index; topics in `background/`)      |
-| [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                          |
-| [`scheduled-run.md`](scheduled-run.md) | The runs scheduled in Claude, with their times: the scout, then daily publishing               |
-| [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos      |
-| [`prompts/`](prompts/)                 | One prompt per stage or scout step, each naming its input and output schema                    |
-| [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                           |
-| [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                |
+| Path                                         | What it is                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`pipeline.yaml`](pipeline.yaml)             | The settings a runtime reads first: kill switch, schedule, budgets, stages                     |
+| [`sources.yaml`](sources.yaml)               | Approved sources, each checked by hand ([summary](sources.md))                                 |
+| [`coverage.md`](coverage.md)                 | The Sprecher East area and the relevance policy                                                |
+| [`area.yaml`](area.yaml)                     | The words and boundary record used to spot the area: places, neighbors, highway rules          |
+| [`boundary.json`](boundary.json)             | The City's boundary for the area, a dated copy (#1009); `run.mjs --refresh-boundary` renews it |
+| [`safety.yaml`](safety.yaml)                 | What counts as a safety item, which always waits for a person                                  |
+| [`background.md`](background.md)             | The City's 1998 neighborhood plan, summarized with pages (index; topics in `background/`)      |
+| [`images.md`](images.md)                     | How to choose a story's or event's photo: real, free, on topic, level                          |
+| [`scheduled-run.md`](scheduled-run.md)       | The runs scheduled in Claude, with their times: the scout, then daily publishing               |
+| [`daily-publishing.md`](daily-publishing.md) | The daily publishing run: its limits, its order, its stall report (off until #2202)            |
+| [`fetching.md`](fetching.md)                 | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos      |
+| [`prompts/`](prompts/)                       | One prompt per stage or scout step, each naming its input and output schema                    |
+| [`schemas/`](schemas/)                       | JSON Schemas for every file and every stage's output                                           |
+| [`evals/`](evals/)                           | Test cases per stage with the result a correct pipeline reaches                                |
 
 ## The pipeline
 
@@ -67,7 +68,7 @@ never runs:
   (the same place, problem or topic in at least two runs), never a post
   ([`scheduled-run.md`](scheduled-run.md#patterns)).
 - **plan** says what the daily publishing run does with each waiting draft, and where the chain has
-  stopped ([`scheduled-run.md`](scheduled-run.md#the-daily-publishing-run), #2185).
+  stopped ([`daily-publishing.md`](daily-publishing.md), #2185).
 - **review** judges one waiting draft, one stage per check, by an agent that had no part in it, for the
   [automatic path](#automatic-publishing).
 
@@ -221,7 +222,8 @@ Summary of the owner's decisions (2026-12-13, #1973, and 2026-12-28, #2185, voic
 live without waiting for him, once every check passes.
 
 **The chain,** two runs a day ([times and rules](scheduled-run.md)). The second is **off until #2202 is
-done**; what happens to reviewed items meanwhile is on #2187:
+done**; meanwhile the chief of staff publishes routine items that are ready
+([how](../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)):
 
 1. **The scout files.** It drafts each accepted item with `submitSuggestion`, which only ever makes a
    held draft, and never calls a tool that publishes.

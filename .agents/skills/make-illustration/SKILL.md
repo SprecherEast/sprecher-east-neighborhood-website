@@ -69,18 +69,18 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
    [`references/picture-review.md`](references/picture-review.md): fix what it finds and have a fresh
    reviewer look again, until no finding is left. An unattended run stops at `maxPictureReviews`
    (`intelligence/pipeline.yaml`), and then the item is held, never published with a weak picture.
-   Anything the reviewer is unsure of goes to him ([images](../../../docs/guidelines/images.md),
-   rule 27).
+   What the reviewer is unsure of goes to the chief of staff, never to him
+   ([images](../../../docs/guidelines/images.md), rule 27).
 6. **Check.** `python3 -m scripts.illustrations.build --check` must report no problems. Pictures made
    before the rules are skipped until redrawn (`PRE_RULES_SCENES`); `--audit` judges them too.
 7. **Review, publish, verify.** Run [`visual-design-review`](../visual-design-review/SKILL.md) on the
    finished JPG, then compare every panel line with the item's text. An agent adds it to the
    approved library (`src/modules/agents/pictures/` and its `library.json` entry, with its license and alt text
-   that includes the panel's words) through a pull request that holds only pictures, never an upload
+   that includes the panel's words) through a pull request that changes only that folder and `scripts/illustrations/`, never an upload
    ([images](../../../docs/guidelines/images.md)); once merged, the item gets it as both its picture
    and its link-preview picture. Once the item is live, open its page at phone and desktop width:
-   right after the owner publishes it, or, for a routine item, once the site's publisher (#1976)
-   makes it live.
+   right after the owner publishes it. A routine item is placed, published and checked in
+   [the daily publishing run's order](../../../intelligence/daily-publishing.md#the-order).
 
 ## Never
 

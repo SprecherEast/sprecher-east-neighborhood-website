@@ -136,7 +136,7 @@ the page loads.
   or edits; then a reviewer who had no part in it opens each one again on the final version,
   without relying on the author's check. On the automatic path, that reviewer is a
   fresh agent, and another opens every link again on the live page, so a cache can't hide an old one
-  ([the daily publishing run](../../intelligence/scheduled-run.md#the-daily-publishing-run)).
+  ([the daily publishing run](../../intelligence/daily-publishing.md#the-order)).
 - **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
@@ -170,15 +170,16 @@ through the site's AI connector, and nothing is published without its illustrati
   admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
-  ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
-  on the automatic path, by the scout with `setDraftPictures` on the draft it filed, before
-  review), so the card, the page and the link preview show it from the first moment it is live.
-- **Every link checked twice,** and on the automatic path once more right before it publishes, as
+  ([images](images.md)), placed before it is published, so the card, the page and the link preview show
+  it from the first moment it is live.
+- **Every link checked twice,** and once more on the live page, as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision
   (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
   the [brand voice](brand-voice.md) and the [image rules](images.md) goes live
-  without waiting for him (#2185), in the daily publishing run, which is off until #2202 is done. Safety items,
+  without waiting for him, in [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
+  That run is off until #2202 is done; meanwhile the chief of staff publishes them
+  ([how](../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). Safety items,
   money and politics, anything uncertain and changes to live items still wait for him. How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 

@@ -6,7 +6,7 @@ output: schemas/plan.schema.json
 
 # Plan: what today's run does with each waiting draft
 
-You plan one [daily publishing run](../scheduled-run.md#the-daily-publishing-run): what happens to
+You plan one [daily publishing run](../daily-publishing.md): what happens to
 each draft the scout filed that still waits, and whether the chain has stopped anywhere. You plan
 only: you make, publish and change nothing.
 
