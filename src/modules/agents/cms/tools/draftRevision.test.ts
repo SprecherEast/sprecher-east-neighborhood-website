@@ -102,6 +102,26 @@ describe('the tool’s schema, before the flow', () => {
       { ...ITEM, changes: { registrationUrl: null } },
       'Only an event has a date, times or a registration link',
     ],
+    [
+      'a last current day on an event',
+      { ...ITEM, collection: 'events', changes: { activeUntil: '2026-11-30' } },
+      'Only a post has activeUntil',
+    ],
+    [
+      'clearing the last current day of an event',
+      { ...ITEM, collection: 'events', changes: { activeUntil: null } },
+      'Only a post has activeUntil',
+    ],
+    [
+      'a last current day that doesn’t exist',
+      { ...ITEM, changes: { activeUntil: '2026-02-31' } },
+      'Invalid ISO date',
+    ],
+    [
+      'a last current day with a time',
+      { ...ITEM, changes: { activeUntil: '2026-11-30T12:00:00Z' } },
+      'Invalid ISO date',
+    ],
     ['no change at all', { ...ITEM, changes: {} }, 'Name at least one change'],
     [
       'who is calling, in the arguments',
@@ -111,6 +131,11 @@ describe('the tool’s schema, before the flow', () => {
   ])('refuses %s, and the flow never runs', async (_, args, words) => {
     await expect(tool().handler(args, requestOf())).rejects.toThrow(words)
     expect(revise).not.toHaveBeenCalled()
+  })
+
+  it.each(['2026-11-30', null])('hands on a post’s last current day, %s', async (activeUntil) => {
+    await tool().handler({ ...ITEM, changes: { activeUntil } }, requestOf())
+    expect(revise.mock.calls[0]?.[1].changes).toEqual({ activeUntil })
   })
 
   it('answers one line of JSON', async () => {

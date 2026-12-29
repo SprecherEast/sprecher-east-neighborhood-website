@@ -11,7 +11,7 @@ import type { OwnersWordReach } from '../flows'
 import { callerOfRequest } from '../scopes'
 import { itemShape, refusalOf } from './publishItem'
 import { answerId, toToolAnswer } from './runs'
-import { dateTime, text, webAddress } from './schemas'
+import { dateTime, lastCurrentDay, ONLY_A_POST_HAS_A_LAST_DAY, text, webAddress } from './schemas'
 
 /**
  * Drafts a revision of a live post or event on the owner's word (#1488). The owner names the item
@@ -23,7 +23,7 @@ import { dateTime, text, webAddress } from './schemas'
  * reaches the item only through the review desk's `read` and `saveDraft` and reads a new body with
  * the area's own reader; this edge checks the input against the schema below, hands the flow the
  * caller the server checked (`callerOfRequest`), never anything from the arguments, and words and
- * logs its answer. "Only an event has a date, times or a registration link" stays in the schema.
+ * logs its answer. Which fields only an event has, and which only a post, stays in the schema.
  */
 
 const EVENT_ONLY = ['startsAt', 'endsAt', 'allDay', 'registrationUrl'] as const
@@ -74,6 +74,10 @@ const changesShape = z
       .nullable()
       .optional()
       .describe('Events: the new registration link, or null to take it off.'),
+    activeUntil: lastCurrentDay.describe(
+      'Posts: the last day, YYYY-MM-DD, the post is current news, or null for no last day. From ' +
+        'the next day it is listed under Past news instead of News, at the same address.',
+    ),
     replaceLinks: z
       .array(linkReplacement)
       .min(1)
@@ -122,6 +126,10 @@ const input = z
     (args) => args.collection === 'events' || EVENT_ONLY.every((key) => !(key in args.changes)),
     { message: 'Only an event has a date, times or a registration link', path: ['changes'] },
   )
+  .refine((args) => args.collection === 'posts' || !('activeUntil' in args.changes), {
+    message: ONLY_A_POST_HAS_A_LAST_DAY,
+    path: ['changes', 'activeUntil'],
+  })
 type RevisionInput = z.infer<typeof input>
 
 /**
