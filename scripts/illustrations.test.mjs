@@ -86,6 +86,69 @@ describe('illustration generator', () => {
     expect(summary.scenes.length).toBeGreaterThanOrEqual(7)
   })
 
+  // CI has no Poppins, so the panel check there measures with the table in glyph_widths.py. It must
+  // agree with the font, or a line that fits on an author's machine fails in CI.
+  const NO_FONT = `
+from scripts.illustrations import measure
+measure._font = lambda *a, **k: None
+`
+
+  it('fits every panel of every scene with the font lookup forced off', () => {
+    const r = run(
+      NO_FONT +
+        FIND +
+        `
+print(json.dumps(b.build(list(b.SCENES))[1]))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(JSON.parse(r.stdout)).toEqual([])
+  })
+
+  it.skipIf(!hasFont)(
+    'measures every panel line without the font within 1% of Poppins, never clearly under',
+    () => {
+      const r = run(
+        FIND +
+          `
+from scripts.illustrations import measure, settings as s
+lines = set()
+for draw in b.SCENES.values():
+    parts.PANELS.clear(); draw()
+    for p in parts.PANELS:
+        lines |= {(t, 'bold', s.TITLE_SIZE) for t in p['title']} | {(t, 'semibold', s.BULLET_SIZE) for t in p['bullets']}
+real = {l: measure.text_width(l[0], l[2], l[1]) for l in lines}
+measure._font = lambda *a, **k: None
+ratios = [(measure.text_width(t, size, w) / real[(t, w, size)], t) for t, w, size in lines]
+print(json.dumps([len(ratios), [x for x in ratios if not .999 <= x[0] <= 1.01]]))`,
+      )
+      expect(r.stderr).toBe('')
+      const [count, off] = JSON.parse(r.stdout)
+      expect(count).toBeGreaterThan(50)
+      expect(off).toEqual([])
+    },
+  )
+
+  it('takes a character the table does not hold to be as wide as its widest', () => {
+    const r = run(
+      NO_FONT +
+        `from scripts.illustrations.glyph_widths import ADVANCES
+print(all(measure.text_width(chr(0x2603), 1000, w) == max(t.values()) for w, t in ADVANCES.items()), sorted(ADVANCES))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe("True ['bold', 'semibold']")
+  })
+
+  it('does not measure with another font that stands in for a missing Poppins', () => {
+    const r = run(
+      `import subprocess
+from scripts.illustrations import measure
+subprocess.check_output = lambda *a, **k: b'DejaVu Sans|/usr/share/fonts/DejaVuSans.ttf'
+print(measure.has_font())`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('False')
+  })
+
   it('fails a scene that has no text panel', () => {
     const r = run(
       FIND +
@@ -240,8 +303,8 @@ for name in ('trash', 'thanksgiving'): print(hashlib.sha256(SCENES[name]().encod
     )
     expect(r.stderr).toBe('')
     expect(r.stdout.trim().split('\n')).toEqual([
-      '4823ac58bdfb2ed2e33bd56a3b73d3254bf898b623d2df522f5b371265863e0f',
-      'c75f821c9024ab608968474aaa59234b42ae9ece84d8101a220a09b8e9c1d80e',
+      '9b0e50066589ff300820ca7d8aa79f745a642082f874e1e94ea2399fbd22285b',
+      '2c68e0c848be5c6ccd9793ea6f10d0079d51b78b066b0a8b5d9ecd134ad075bc',
     ])
   })
 

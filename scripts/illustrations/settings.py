@@ -26,7 +26,6 @@ BULLET_LINE = 74
 PANEL_PAD = 40          # inner padding on the left
 PANEL_RIGHT_MARGIN = 24 # text may not come closer than this to the panel's right edge
 BULLET_INDENT = 48      # bullet text starts this far in from the panel's left edge
-GLYPH_EM = 0.53         # fallback glyph width in em when the font cannot be measured
 PANEL_MAX_HEIGHT = H - 80
 
 # The card overlays a date badge on an event's picture, top left. Measured on the live events page
