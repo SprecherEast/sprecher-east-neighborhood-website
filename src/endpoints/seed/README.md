@@ -45,4 +45,4 @@ Epic #1070 and issues #1075, #1077, #1393, #1394; the seed's switch is #147.
 
 ## Known gaps
 
-- Seeded copy is a sample; the live site's text is edited in the CMS and is not kept here.
+- Seeded copy is a sample; the live site's text is edited in the CMS and is not kept here. A fact corrected here, such as a resource's address, is corrected on the live site separately ([Directory](../../modules/directory/README.md#behaviors-and-events), #2207).
