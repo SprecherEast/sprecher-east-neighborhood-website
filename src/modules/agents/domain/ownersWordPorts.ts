@@ -29,7 +29,8 @@ export type PublishRequest = NamedItem & { sourceRunId?: string }
 
 /**
  * The fields a revision may change (#1488), as the tool's checked arguments give them: the day,
- * times and registration link only on an event, which the tool's schema enforces.
+ * times and registration link only on an event, and the last current day only on a post, which the
+ * tool's schema enforces.
  */
 export type RevisionChanges = {
   title?: string
@@ -43,6 +44,8 @@ export type RevisionChanges = {
   endsAt?: string | null
   allDay?: boolean
   registrationUrl?: string | null
+  /** The last day, `YYYY-MM-DD`, a post is current news (#2189), or `null` for none. */
+  activeUntil?: string | null
 }
 
 /** A revision the owner asked for, of the live item named by its exact live title. */

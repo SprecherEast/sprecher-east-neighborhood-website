@@ -49,6 +49,10 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
     // The card and the link preview read the same text; the card's wins when both are named
     const description = changes.summary ?? changes.previewSummary
     return sharedChanges(changes, latest, {
+      data:
+        changes.currentUntil === undefined
+          ? {}
+          : { activeUntil: toStoredDay(changes.currentUntil) },
       meta: description === undefined ? {} : { description },
     })
   },
