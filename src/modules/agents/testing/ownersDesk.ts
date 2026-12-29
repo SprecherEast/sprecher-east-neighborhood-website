@@ -37,6 +37,7 @@ export const draftOf = (extra: Partial<EventDraft> = {}): EventDraft => ({
   body: textOf('Skate rental is five dollars.'),
   coverId: '11',
   previewImageId: '11',
+  currentUntil: null,
   categoryIds: ['3'],
   day: '2026-12-20T00:00:00.000Z',
   timeStart: '6:00 PM',

@@ -40,6 +40,7 @@ function packetOf(
       url: provenance.sourceUrl,
       externalId: provenance.externalId,
     },
+    activeUntil: draft.currentUntil,
     event:
       collection === 'events' && draft.day !== undefined
         ? {

@@ -10,7 +10,8 @@ import { toItemId, toStoredId } from './storedId'
 /*
  * The fields an event and a post store the same way, for the content types' suggestion bindings
  * (#1871): the title, slug, body, categories and cover, and the link preview's title and picture.
- * What differs (the card text, an event's day and place) stays in each binding. An id that is no
+ * A post's last current day is read here too, `null` on an event. What else differs (the card text,
+ * an event's day and place) stays in each binding. An id that is no
  * stored id names nothing, so the mappers answer `null` for it and the store refuses.
  */
 
@@ -63,6 +64,8 @@ export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previe
     body: toRichTextValue((doc.content ?? root([])) as { root: object }),
     coverId: refOf(doc.heroImage),
     previewImageId: refOf(meta.image),
+    // Stored at noon UTC on the day; an event stores none, so it reads as `null`
+    currentUntil: textOf(doc.activeUntil)?.slice(0, 10) || null,
     categoryIds: categories.flatMap((category) => refOf(category) ?? []),
   }
 }

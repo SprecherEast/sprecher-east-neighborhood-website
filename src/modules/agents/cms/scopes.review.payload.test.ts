@@ -236,19 +236,12 @@ describe('a review through the reviewer’s connection', () => {
     const filed = await h.answerOf(h.item({ activeUntil: '2026-12-26' }), SUGGESTER)
     const queue = (await json('findReviewQueue', { limit: 5 }, reviewerToken)) as {
       status: string
-      items: Array<{
-        id: number
-        title: string
-        version: string
-        collection: string
-        activeUntil: string | null
-      }>
+      items: Array<{ id: number; title: string; version: string; collection: string }>
     }
     expect(queue.status).toBe('queue')
     const packet = queue.items.find((item) => item.id === filed.id)
     if (!packet) throw new Error('The filed draft is not in the queue')
-    // The day the suggestion was filed with, through the store and back (#2206)
-    expect(packet.activeUntil).toBe('2026-12-26')
+    expect(packet).toMatchObject({ activeUntil: '2026-12-26' })
     const kept = await json(
       'recordReview',
       {

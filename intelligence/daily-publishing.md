@@ -47,7 +47,8 @@ hold no tool that writes to the site.
 4. **Judge each item.** A fresh agent for each one, with no part in the draft or its picture and with
    reading tools only, follows [`prompts/review.md`](prompts/review.md). This connection can't read a
    waiting draft back, so `$.draft` is built from the scout's report, with the filing run's id as its
-   `version` and the library picture in `$.picture`. Check the answer as
+   `version`, `activeUntil` as filed (null when the report gives none) and the library picture in
+   `$.picture`. Check the answer as
    [the reviewer's routine does](scheduled-run.md#reviewing-each-draft): the schema, and the same collection, id, title and version. Nothing
    is sent to `recordReview`. With no such agent, nothing is published.
 5. **Publish** an item only when every stage is `routine`, with no topic and no flag, its source is a

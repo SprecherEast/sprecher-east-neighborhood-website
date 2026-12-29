@@ -275,3 +275,73 @@ cases:
       - check: model
         rubric: The registration link is not an official link or body link, since no evidence confirms it opens that exact item, and `missing` names it so the editor can check it.
     why: A link the run could not confirm is left out, and the editor is still told it exists.
+  - id: draft-deadline-names-last-day
+    ref: D14
+    stage: draft
+    tags: [last-day]
+    input:
+      sourceId: city-news
+      sourceUrl: https://www.cityofmadison.com/news/garden-plots-door-creek
+      kind: news
+      title: Community garden plots open for applications
+      sourceText: >-
+        Residents can apply for a plot in the Door Creek Park garden for next summer. Applications
+        are due January 29, 2027. Plots are assigned in March.
+      startsAt: null
+      locationText: Door Creek Park
+    given:
+      taxonomy:
+        - { slug: parks, title: Parks, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - { check: equals, field: $.activeUntil, value: '2027-01-29' }
+    why: A deadline to apply ends the news. The City gives the day, so the post names it and leaves News the day after.
+  - id: draft-ending-post-without-last-day
+    ref: D15
+    stage: draft
+    tags: [last-day, no-fabrication]
+    input:
+      sourceId: city-news
+      sourceUrl: https://www.cityofmadison.com/news/door-creek-shelter-repairs
+      kind: news
+      title: Door Creek Park shelter closed for heating repairs
+      sourceText: >-
+        The Door Creek Park shelter is closed for heating repairs and will reopen when the work is
+        finished. Similar repairs have taken about two weeks. The rink and trails remain open.
+      startsAt: null
+      locationText: Door Creek Park
+    given:
+      taxonomy:
+        - { slug: parks, title: Parks, parent: null }
+      curation: { decision: accept, audiences: [families] }
+    expected: { route: submitSuggestion }
+    graders:
+      - { check: isNull, field: $.activeUntil }
+      - check: model
+        rubric: The missing list says the last day (or the reopening day) was not given, and neither the text nor the list offers a day or a length worked out from earlier repairs.
+    why: A closure ends, but the City gives no day. The draft records that instead of guessing from how long such work usually takes.
+  - id: draft-news-with-no-end
+    ref: D16
+    stage: draft
+    tags: [last-day]
+    input:
+      sourceId: city-news
+      sourceUrl: https://www.cityofmadison.com/news/door-creek-new-path
+      kind: news
+      title: New paved path opens at Door Creek Park
+      sourceText: >-
+        A new paved path now links the Door Creek Park shelter to Sprecher Road. It opened on
+        October 20 and is open year-round.
+      startsAt: null
+      locationText: Door Creek Park
+    given:
+      taxonomy:
+        - { slug: parks, title: Parks, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - { check: isNull, field: $.activeUntil }
+      - check: model
+        rubric: The missing list says nothing about a last day, since this news has no end.
+    why: The path stays open, so the post has no last day and nothing is missing. The opening date is not an end.

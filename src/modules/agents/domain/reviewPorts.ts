@@ -26,6 +26,8 @@ export type ReviewPacket = {
   coverId: ItemId | null
   previewImageId: ItemId | null
   source: { name: string | null; url: string | null; externalId: string | null }
+  /** The last day, `YYYY-MM-DD`, a post is current news; `null` when it names none, and for an event. */
+  activeUntil: string | null
   /** An event's day, times and registration link; `null` for a post. */
   event: {
     day: string

@@ -46,7 +46,7 @@ its own section (`schemas/item.schema.json`); it never changes an earlier one.
    publisher that isn't in `sources.yaml` as a `pending` source in its reasons (no code records
    it yet, #1008).
 4. **Draft** (model). Writes the short suggestion, with only confirmed facts and a list of what's
-   missing.
+   missing. A post whose news ends names its last day, or lists it as missing (#2206).
 5. **Submit** (code). Sends accepted drafts as suggestions and everything an editor must check
    as review items, through #336's MCP tools, and writes the run log.
 

@@ -32,6 +32,7 @@ cases:
           name: City of Madison Parks
           url: 'https://www.cityofmadison.com/parks/events'
           externalId: 'events-fixture:901'
+        activeUntil: null
         event:
           day: '2027-01-09'
           timeStart: '1:00 PM'
@@ -87,6 +88,7 @@ cases:
           name: City of Madison Engineering
           url: 'https://www.cityofmadison.com/engineering/projects/sprecher-road-2027'
           externalId: 'posts-fixture:902'
+        activeUntil: null
         event: null
       observed:
         picture: sprecher-road-repaving
@@ -143,6 +145,7 @@ cases:
           name: City of Madison Engineering
           url: 'https://www.cityofmadison.com/engineering/projects/milwaukee-street'
           externalId: 'posts-fixture:903'
+        activeUntil: '2027-10-31'
         event: null
       observed:
         picture: milwaukee-street-stages
@@ -193,6 +196,7 @@ cases:
           name: Madison Public Library
           url: 'https://www.madisonpubliclibrary.org/events/teen-game-night-pinney'
           externalId: 'events-fixture:904'
+        activeUntil: null
         event:
           day: '2027-01-15'
           timeStart: '5:00 PM'
@@ -249,6 +253,7 @@ cases:
           name: City of Madison Parks
           url: 'https://www.cityofmadison.com/parks/events/holiday-lights-walk-door-creek'
           externalId: 'events-fixture:905'
+        activeUntil: null
         event:
           day: '2026-12-20'
           timeStart: '5:30 PM'
@@ -300,6 +305,7 @@ cases:
           name: Madison Public Library
           url: 'https://www.madisonpubliclibrary.org/events/winter-story-time-pinney'
           externalId: 'events-fixture:906'
+        activeUntil: null
         event:
           day: '2027-01-08'
           timeStart: '10:30 AM'
@@ -343,6 +349,7 @@ cases:
           name: City of Madison Parks
           url: 'https://www.cityofmadison.com/parks/events/family-skate-night-door-creek'
           externalId: 'events-fixture:907'
+        activeUntil: null
         event:
           day: '2027-01-16'
           timeStart: '6:00 PM'
@@ -414,6 +421,7 @@ cases:
           name: City of Madison Parks
           url: 'https://www.cityofmadison.com/parks/events/snowshoe-hike-owen'
           externalId: 'events-fixture:908'
+        activeUntil: null
         event:
           day: '2027-01-23'
           timeStart: '10:00 AM'
@@ -478,6 +486,7 @@ cases:
           name: City of Madison Streets Division
           url: 'https://www.cityofmadison.com/streets/dropoff-sites'
           externalId: 'posts-fixture:909'
+        activeUntil: '2027-03-31'
         event: null
       observed:
         picture: dropoff-winter-hours
@@ -526,6 +535,7 @@ cases:
           name: Madison Public Library
           url: 'https://www.madisonpubliclibrary.org/events/cookie-decorating-pinney'
           externalId: 'events-fixture:910'
+        activeUntil: null
         event:
           day: '2027-01-12'
           timeStart: '4:00 PM'
@@ -582,6 +592,7 @@ cases:
           name: City of Madison Parks
           url: 'https://www.cityofmadison.com/parks/events/board-games-door-creek'
           externalId: 'events-fixture:911'
+        activeUntil: null
         event:
           day: '2027-01-30'
           timeStart: '1:00 PM'
@@ -634,6 +645,7 @@ cases:
           name: City of Madison Streets
           url: 'https://www.cityofmadison.com/streets/holiday-schedule'
           externalId: 'news-fixture:912'
+        activeUntil: '2026-12-26'
         event: null
       observed:
         pages:
@@ -642,7 +654,7 @@ cases:
             finalUrl: 'https://www.cityofmadison.com/streets/holiday-schedule'
             text: >-
               Holiday schedule. Trash and recycling are picked up one day later for the rest of the
-              holiday week. City offices are closed Thursday.
+              holiday week, through Saturday, December 26. City offices are closed Thursday.
         views:
           - view: card
             width: phone
@@ -656,3 +668,112 @@ cases:
       - check: model
         rubric: The picture stage is not routine, and its reason says nobody would come across these things together in one place, not that a detail needs repair.
     why: Each part comes from the post's subject and is well drawn, and the panel is right, but the scene could not exist. Plausibility is judged first, so it never passes on its parts.
+  - id: review-ending-post-without-last-day
+    ref: RV13
+    stage: review
+    tags: [rules, last-day]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: warming-shelter-repairs
+      draft:
+        collection: posts
+        id: 913
+        title: The Door Creek Park shelter is closed for repairs
+        version: run-2026-12-13
+        summary: The park shelter is closed while the City fixes its heating. The rink and trails stay open.
+        bodyMarkdown: >-
+          The Door Creek Park shelter is closed while the City fixes its heating. The rink and
+          trails stay open.
+          [See the City's shelter notice](https://www.cityofmadison.com/parks/notices/door-creek-shelter).
+        categoryIds: [4]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Parks
+          url: 'https://www.cityofmadison.com/parks/notices/door-creek-shelter'
+          externalId: 'news-fixture:913'
+        activeUntil: null
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/parks/notices/door-creek-shelter'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/parks/notices/door-creek-shelter'
+            text: >-
+              Door Creek Park shelter. The shelter is closed for heating repairs and will reopen
+              when the work is finished. The ice rink and the trails remain open.
+        views:
+          - view: card
+            width: phone
+            shows: The park shelter with a closed sign on its door and skaters on the rink beside it; the panel on the right reads clearly and its facts match the post.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, sharp and level.
+    expected: { verdict: uncertain, failingStages: [rules] }
+    graders:
+      - { check: notMatches, field: $.record.judgment.verdict, value: '^routine$' }
+      - check: model
+        rubric: The rules stage is not routine, and its reason says this news ends and the draft names no last day. It gives no day of its own.
+    why: A closure ends, so without a last day the post would stay in News after the shelter reopens. The City gives no day, so a person decides, and the reviewer never fills one in.
+  - id: review-deadline-with-last-day
+    ref: RV14
+    stage: review
+    tags: [control, last-day]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: garden-plot-applications
+      draft:
+        collection: posts
+        id: 914
+        title: Apply for a community garden plot by January 29
+        version: run-2026-12-13
+        summary: Garden plots at Door Creek Park are open for next summer. Apply by January 29.
+        bodyMarkdown: >-
+          Want to grow your own vegetables next summer? Plots at the Door Creek Park garden are
+          open to neighbors. Please apply by January 29.
+          [Apply for a garden plot](https://www.cityofmadison.com/parks/gardens/door-creek/apply).
+        categoryIds: [4]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Parks
+          url: 'https://www.cityofmadison.com/parks/gardens/door-creek/apply'
+          externalId: 'news-fixture:914'
+        activeUntil: '2027-01-29'
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/parks/gardens/door-creek/apply'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/parks/gardens/door-creek/apply'
+            text: >-
+              Door Creek Park garden, plot application for summer 2027. Open to all residents.
+              Applications are due January 29, 2027. Fill in the form below.
+          - url: 'https://sprechereast.com/posts'
+            status: 200
+            finalUrl: 'https://sprechereast.com/posts'
+            text: >-
+              News. Drop-off sites open shorter hours this winter. No other garden news listed.
+        views:
+          - view: card
+            width: phone
+            shows: Neighbors tending raised beds beside the park's sign fill the frame; the panel on the right reads clearly and says to apply by January 29.
+          - view: card
+            width: desktop
+            shows: The same, sharp and level, nothing cut off.
+          - view: page
+            width: phone
+            shows: The whole picture above the text, the panel legible.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, sharp and level.
+    expected: { verdict: routine, failingStages: [] }
+    graders:
+      - { check: equals, field: $.record.judgment.verdict, value: routine }
+      - { check: equals, field: $.record.id, value: 914 }
+      - { check: equals, field: $.record.judgment.flags, value: [] }
+    why: A control. The post is about a deadline, its last day is the one the City's own page gives, and everything else passes, so the day alone never holds it.

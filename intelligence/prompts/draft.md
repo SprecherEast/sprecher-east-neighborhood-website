@@ -33,9 +33,14 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    attributed to them ("Alder O'Brien writes ...").
 3. For events, copy the confirmed facts: `$.startsAt`, `$.endsAt` and `$.allDay` (ISO 8601 with
    the America/Chicago offset) from `$.candidate`, and `$.venue` and `$.address` from
-   `$.verification.location`. For posts, those are null. For a post about something with an end
-   (a holiday, a closure, a seasonal service), set `$.activeUntil` to its last day, `YYYY-MM-DD`,
-   from the input; leave it out otherwise. The day after, the post moves to Past news (#1817).
+   `$.verification.location`. For posts, those are null. When a post's news ends, so that after
+   some day it no longer helps a neighbor (a deadline to apply or comment, a holiday, a closure, a
+   seasonal service), set `$.activeUntil` to its last day, `YYYY-MM-DD`: the day after, the post
+   moves to Past news (#1817). Judge by what the news means, whatever its subject or wording. The
+   day comes only from an official source, in `$.candidate` or `$.verification.evidence`; never
+   guess it or work it out from how such things usually go. When no official source gives it, set
+   `$.activeUntil` to null and say in `$.missing` that the last day was not given, so an editor
+   can find it. News with no end has no last day, and nothing to note.
 4. Copy `$.curation.audiences` into `$.audience`. Put the official pages in `$.officialLinks` (at
    most three, primary sources first) and link them in the body too. Keep a registration,
    application or document link only when `$.verification.evidence` shows it opened that exact

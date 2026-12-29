@@ -138,6 +138,8 @@ export type PostDraft = {
   body: RichTextValue
   coverId: ItemId | null
   previewImageId: ItemId | null
+  /** The last day, `YYYY-MM-DD`, a post is current news (`SuggestedPost`); `null` for none, and on an event. */
+  currentUntil: string | null
   /** Read only: a change cannot set it. */
   categoryIds: readonly ItemId[]
 }
@@ -150,12 +152,9 @@ export type EventDraft = PostDraft & {
   registrationUrl: string | null
 }
 
-/**
- * What a save may change: any field of the draft but its categories, and on a post the last day,
- * `YYYY-MM-DD`, it is current news (`SuggestedPost`), `null` for none.
- */
-export type PostChanges = Partial<Omit<PostDraft, 'categoryIds'>> & { currentUntil?: string | null }
-export type EventChanges = Partial<Omit<EventDraft, 'categoryIds'>>
+/** What a save may change: any field of the draft but its categories, and an event has no last day. */
+export type PostChanges = Partial<Omit<PostDraft, 'categoryIds'>>
+export type EventChanges = Partial<Omit<EventDraft, 'categoryIds' | 'currentUntil'>>
 
 /** An item the owner names, as the review rules read it. */
 export type ReviewedItem<Draft> = {

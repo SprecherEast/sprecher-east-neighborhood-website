@@ -9,6 +9,7 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import type { SuggestedPost } from '../suggestedPost'
 import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
@@ -25,7 +26,7 @@ import {
 export type { InMemorySuggestionsOptions } from './inMemoryShop'
 
 /** The draft of a suggested post. */
-export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
+export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
   title: suggestion.title,
   summary: suggestion.summary,
   previewTitle: null,
@@ -33,6 +34,7 @@ export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
   body: suggestion.body,
   coverId: suggestion.imageId,
   previewImageId: null,
+  currentUntil: suggestion.currentUntil ?? null,
   categoryIds: suggestion.categoryIds,
 })
 
@@ -236,7 +238,7 @@ export function inMemorySuggestions<
 
 /** A store of suggested posts. */
 export const inMemoryPostSuggestions = (
-  options: Partial<InMemorySuggestionsOptions<SuggestedItem, PostDraft, PostChanges>> = {},
+  options: Partial<InMemorySuggestionsOptions<SuggestedPost, PostDraft, PostChanges>> = {},
 ) => inMemorySuggestions({ toDraft: postDraftOf, ...options })
 
 /** A store of suggested events. */
