@@ -50,7 +50,7 @@ beforeAll(async () => {
   })
   reviewerToken = (await signIn(h.payload, h.admin, clientId, 'read review')).body.access_token
   await createMcpKey(h.payload, h.admin, reviewer.id, REVIEWER_KEY, { scopes: ['read', 'review'] })
-}, 60_000)
+})
 
 /** The reason a save was refused for its scopes, as Payload's validation error carries it. */
 async function scopesRefusal(save: Promise<unknown>): Promise<string> {

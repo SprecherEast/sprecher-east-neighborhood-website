@@ -44,7 +44,7 @@ let h: PublisherJobHarness['h']
 beforeAll(async () => {
   job = await bootPublisherJob()
   h = job.h
-}, 60_000)
+})
 
 beforeEach(async () => {
   network.asked.length = 0

@@ -30,7 +30,7 @@ let h: PublishRuleHarness
 
 beforeAll(async () => {
   h = await bootPublishRule()
-}, 60_000)
+})
 
 beforeEach(async () => {
   await h.setSwitch(true)

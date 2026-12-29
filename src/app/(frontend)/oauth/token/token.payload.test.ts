@@ -58,7 +58,7 @@ beforeAll(async () => {
     data: { email: admin.email, password: testPassword(admin.name ?? '') },
   })
   request.headers = new Headers({ ...BROWSER.fromThisSite, cookie: `payload-token=${token}` })
-}, 60_000)
+})
 
 /** Presses Allow on the approval page as the signed-in admin */
 const allow = async () => {

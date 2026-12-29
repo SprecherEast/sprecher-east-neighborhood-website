@@ -32,7 +32,7 @@ beforeAll(async () => {
   ;({ payload, config } = await bootPayload())
   mcp = mcpClient(config)
   admin = await createAccount(payload, 'admin', 'ana')
-}, 60_000)
+})
 
 const list = (token: string | null) => mcp.call('tools/list', {}, token)
 

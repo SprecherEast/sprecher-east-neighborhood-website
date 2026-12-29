@@ -22,7 +22,7 @@ let h: Awaited<ReturnType<typeof bootSuggestionHarness>>
 
 beforeAll(async () => {
   h = await bootSuggestionHarness('posts')
-}, 60_000)
+})
 
 describeSuggestionsContract<SuggestedItem, PostDraft, PostChanges>('the Payload store, for posts', {
   create: async () => {

@@ -20,7 +20,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
   housekeeping = await import('./housekeeping')
-}, 60_000)
+})
 
 /** An account at `email` whose `_verified` is stored as given, written past Payload's hooks. */
 async function accountWith(email: string, verified: boolean | null) {

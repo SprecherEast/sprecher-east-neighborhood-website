@@ -56,7 +56,7 @@ beforeAll(async () => {
   offId = await registerClient(payload, admin, agent, { name: 'Claude (old)', enabled: false })
   await createMcpKey(payload, admin, agent.id, KEY)
   db = payload.db.drizzle as unknown as Db
-}, 60_000)
+})
 
 describe('the publish grant', () => {
   it('gives the live Claude connection publishItem with no new sign-in', async () => {

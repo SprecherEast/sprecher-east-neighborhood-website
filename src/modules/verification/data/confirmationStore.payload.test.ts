@@ -80,7 +80,7 @@ describe('the Payload store’s confirm', () => {
     )
     const doc = await payload.findByID({ collection: 'email-confirmations', id, overrideAccess: true })
     expect(doc).toMatchObject({ confirmedAt: at, welcomeSentAt: at, updatedAt: at })
-  }, 60_000)
+  })
 })
 
 describe('the Payload store’s links', () => {
@@ -119,7 +119,7 @@ describe('the Payload store’s links', () => {
       expect.objectContaining({ tokenHash: hashLinkToken(newer), lastSentAt: later.sentAt }),
     ])
     expect(JSON.stringify(await stored())).not.toContain(newer)
-  }, 60_000)
+  })
 })
 
 describe('the Payload store’s retention deletes', () => {
@@ -166,7 +166,7 @@ describe('the Payload store’s retention deletes', () => {
     expect(await store.deleteUnconfirmedLastSentBefore(CUTOFF)).toBe(0)
     expect(changed).toHaveBeenCalledOnce()
     expect(await left()).toBe(1)
-  }, 60_000)
+  })
 
   it('keeps a record confirmed between the read and the delete, uncounted', async () => {
     const { store, changed, left } = await raced((store, id) =>
@@ -175,5 +175,5 @@ describe('the Payload store’s retention deletes', () => {
     expect(await store.deleteUnconfirmedLastSentBefore(CUTOFF)).toBe(0)
     expect(changed).toHaveBeenCalledOnce()
     expect(await left()).toBe(1)
-  }, 60_000)
+  })
 })

@@ -60,7 +60,7 @@ beforeAll(async () => {
     user: other,
     overrideAccess: false,
   })
-}, 60_000)
+})
 
 beforeEach(async () => {
   await h.setSwitch(false)

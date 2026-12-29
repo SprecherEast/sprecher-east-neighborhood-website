@@ -40,7 +40,7 @@ beforeAll(async () => {
   await makeAccount('unverified@example.com', false)
   await makeAccount('locked@example.com', true)
   ;({ isPasswordFor } = await import('./session'))
-}, 60_000)
+})
 
 afterAll(() => vi.unstubAllEnvs())
 

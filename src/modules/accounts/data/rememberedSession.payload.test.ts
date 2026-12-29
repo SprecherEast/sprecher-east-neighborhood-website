@@ -47,7 +47,7 @@ beforeAll(async () => {
     data: { _verified: true },
     returning: false,
   })
-}, 60_000)
+})
 
 afterEach(() => {
   vi.useRealTimers()
