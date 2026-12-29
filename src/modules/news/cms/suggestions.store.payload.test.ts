@@ -139,6 +139,17 @@ describe('"Current until" (#1817)', () => {
 
     expect(await activeUntilOf(await stored(false))).toBeNull()
   })
+
+  it('changes the day the same way, clears it, and keeps it when a save does not name it', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const how = { decision: 'Edited.', versionOnly: false }
+    await desk.saveDraft(id, { currentUntil: '2026-12-08' }, how)
+    await desk.saveDraft(id, { title: 'Changed' }, how)
+    expect(await activeUntilOf(id)).toBe('2026-12-08T12:00:00.000Z')
+    await desk.saveDraft(id, { currentUntil: null }, how)
+    expect(await activeUntilOf(id)).toBeNull()
+  })
 })
 
 describe('a read that fails', () => {
