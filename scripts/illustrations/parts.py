@@ -9,6 +9,9 @@ from .settings import *
 SW=OUTLINE_WIDTH
 O=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'  # the outline every shape shares at full scale
 
+SNOW, SNOW2 = "#f3f7fa", "#dfe9f1"                          # fresh snow, and snow in shade
+TRIM, LIT, DOOR = "#fbf8f1", "#f6d98a", "#2f4a3a"            # a house: white trim, a lit pane, a dark green door
+
 def sc(v):
     """A size in the scene, multiplied by the named scene scale (unchanged at 1)."""
     return v if SCENE_SCALE==1 else v*SCENE_SCALE
@@ -58,6 +61,47 @@ def lowered(content, k=None):
     LOWERED.append((content, k))
     return f'<g transform="translate({SCENE_WIDTH*(1-k):g},{H*(1-k):g}) scale({k:g})">{content}</g>'
 
+def flake(x, y, r, edge=NAVY, opacity=None):
+    """One falling snowflake of radius r centred on (x, y), edged in `edge`."""
+    fade = "" if opacity is None else f' opacity="{opacity}"'
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{edge}" stroke-width="1.5"{fade}/>'
+
+def limb(d, sleeve, hand=None, outline=O, s=1, fmt="g", join=False):
+    """An outlined arm along the path `d` in the `sleeve` colour, `s` times person() units thick. `hand`
+    is (x, y, radius, colour), edged with `outline`; `join` rounds a bent arm's elbow. `fmt` formats the
+    widths and the hand's place."""
+    bend = ' stroke-linejoin="round" fill="none"' if join else ""
+    g = "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w * s, fmt)}" stroke-linecap="round"{bend}/>' for c, w in ((NAVY, 15), (sleeve, 10.5)))
+    if hand:
+        x, y, r, colour = hand
+        g += f'<circle cx="{format(x, fmt)}" cy="{format(y, fmt)}" r="{r}" fill="{colour}" {outline}/>'
+    return g
+
+def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True, outline=O, frame=12, bar=5, fmt=None):
+    """A lit window in white trim, its glass from (x0, y0) to (x1, y1) and the frame `frame` wider all
+    round: `cols` sashes side by side, each with a grid of `bar` wide strips in its upper sash. `fmt`
+    formats the coordinates."""
+    n = lambda v: format(v, fmt or "g")
+    m = lambda v: format(v, fmt or ".0f")
+    g = f'<rect x="{n(x0 - frame)}" y="{n(y0 - frame)}" width="{n(x1 - x0 + 2 * frame)}" height="{n(y1 - y0 + 2 * frame)}" fill="{TRIM}" {outline}/>'
+    g += f'<rect x="{n(x0)}" y="{n(y0)}" width="{n(x1 - x0)}" height="{n(y1 - y0)}" fill="{LIT}" {outline}/>'
+    w = (x1 - x0) / cols
+    for c in range(cols):
+        a = x0 + c * w
+        if c:
+            g += f'<rect x="{m(a - 5)}" y="{n(y0)}" width="10" height="{n(y1 - y0)}" fill="{TRIM}" stroke="{NAVY}" stroke-width="2.5"/>'
+        mid = y0 + (y1 - y0) * (.48 if sashes else 1)
+        gx, gy = mullion_grid
+        for i in range(1, gx):
+            xx = a + w * i / gx
+            g += f'<path d="M{m(xx)},{n(y0)} L{m(xx)},{m(mid)}" stroke="{TRIM}" stroke-width="{bar}"/>'
+        for j in range(1, gy):
+            yy = y0 + (mid - y0) * j / gy
+            g += f'<path d="M{m(a)},{m(yy)} L{m(a + w)},{m(yy)}" stroke="{TRIM}" stroke-width="{bar}"/>'
+        if sashes:
+            g += f'<path d="M{m(a)},{m(mid)} L{m(a + w)},{m(mid)}" stroke="{TRIM}" stroke-width="9"/>'
+    return g
+
 def person_torso(shirt,o,hem=-96,shade=True):
     """The shirt of a person facing us, in person() units; hem is where it ends at the waist."""
     g=f'<path d="M-23,-166 Q0,-175 23,-166 L20,{hem} Q0,{hem+6} -20,{hem} Z" fill="{shirt}" {o}/>'
@@ -97,11 +141,11 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
         g.append(f'<rect x="-36" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="-30" cy="-95" r="6" fill="{skin}" {o}/>')
     g.append(person_torso(shirt,o))
     if arm=="wave":
-        g.append(f'<path d="M24,-160 L44,-206" stroke="{NAVY}" stroke-width="15" stroke-linecap="round"/><path d="M24,-160 L44,-206" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round"/><circle cx="46" cy="-211" r="6.5" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L44,-206", shirt, (46, -211, 6.5, skin), o))
     elif arm=="reach":
-        g.append(f'<path d="M24,-160 L58,-136" stroke="{NAVY}" stroke-width="15" stroke-linecap="round"/><path d="M24,-160 L58,-136" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round"/><circle cx="62" cy="-134" r="6.5" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L58,-136", shirt, (62, -134, 6.5, skin), o))
     elif arm=="pad":
-        g.append(f'<path d="M24,-160 L36,-128 L12,-120" stroke="{NAVY}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24,-160 L36,-128 L12,-120" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="2" y="-146" width="20" height="26" rx="2" fill="#f5ede1" {o}/><circle cx="12" cy="-120" r="6" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L36,-128 L12,-120", shirt, join=True) + f'<rect x="2" y="-146" width="20" height="26" rx="2" fill="#f5ede1" {o}/><circle cx="12" cy="-120" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
         g.append(f'<rect x="24" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="30" cy="-95" r="6" fill="{skin}" {o}/>')
     g.append(person_head(skin,hair,hr,o,hat,cap))
@@ -127,7 +171,7 @@ def backdrop(sky_top="#f0f6ee", horizon=700, snow=False, edge=True):
     """Sky, hills and ground. `edge=False` leaves the ground's far edge without an outline, so a thin line
     behind a subject cannot be read as a rail or fence."""
     global HILL1,HILL2,GROUND,GROUND2
-    if snow: HILL1,HILL2,GROUND,GROUND2="#e6eef3","#dbe6ee","#f3f7fa","#e1ebf2"
+    if snow: HILL1,HILL2,GROUND,GROUND2="#e6eef3","#dbe6ee",SNOW,"#e1ebf2"
     else: HILL1,HILL2,GROUND,GROUND2="#d6e8d1","#c6ddc0","#cfe3c9","#bcd6b4"
     g=f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky_top}"/><stop offset="1" stop-color="{MINT}"/></linearGradient>'
     g+=f'<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GROUND}"/><stop offset="1" stop-color="{GROUND2}"/></linearGradient>'

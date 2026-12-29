@@ -133,8 +133,7 @@ def seedling_pot(x, y, ppm):
 def cut_fir(x, y, ppm, h=1.9, turn=0, trunk=0):
     """A cut holiday tree h metres long with nothing on it, no stand, lights or bag: the sawn end of its
     trunk at (x, y), leaning `turn` degrees clockwise from upright, `trunk` metres more of it bare below the
-    boughs. Ragged layers of branches, after the
-    trees in the City's photographs of tree collection."""
+    boughs. Ragged layers of branches, after the trees in the City's photographs of tree collection."""
     L, bare = (h - trunk) * ppm, trunk * ppm
     a = math.radians(turn)
     turned = lambda u, v: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))

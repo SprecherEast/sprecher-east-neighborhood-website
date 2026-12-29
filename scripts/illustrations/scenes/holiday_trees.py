@@ -16,12 +16,12 @@ from ..props import cut_fir, s_person
 
 PANEL = (["Holiday tree", "collection"], ["Round 1: Mon., Jan. 4", "Round 2: Tue., Jan. 19", "Out by 6:30 a.m.", "No stand or lights", "No tree bag"])
 TAN, TAN2, TAN3 = "#c3a988", "#a98f6f", "#8a7156"
-SNOW, SNOW2, STREET = "#f3f7fa", "#dfe9f1", "#aeb7c2"
+STREET = "#aeb7c2"
 HI_VIS = "#c8dc3c"
 
 
 def snowfall(points, r=5):
-    return "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="#c5d3de" stroke-width="1.5"/>' for x, y in points)
+    return "".join(flake(x, y, r, edge="#c5d3de") for x, y in points)
 
 
 def bare_tree(x, y, h):
@@ -83,8 +83,7 @@ def scene_tree_truck():
     b += "".join(f'<path d="M{wx - e * s:.1f},{wy + v * s:.1f} Q{wx},{wy + (v + 5) * s:.1f} {wx + e * s:.1f},{wy + v * s:.1f}" fill="none" stroke="#eef2f6" stroke-width="11"/>' for v, e in ((-140, 20.4), (-116, 19.4)))
     for shoulder, d in ((-18, 45), (22, 82)):                                                    # both gloved hands on the trunk
         (x0, y0), (x1, y1) = (wx + shoulder * s, wy - 156 * s), on_trunk(d)
-        arm = f'd="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke-linecap="round"'
-        b += f'<path {arm} stroke="{NAVY}" stroke-width="{15 * s:.1f}"/><path {arm} stroke="{HI_VIS}" stroke-width="{10.5 * s:.1f}"/><circle cx="{x1:.1f}" cy="{y1:.1f}" r="13" fill="#e8772e" {O}/>'
+        b += limb(f"M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}", HI_VIS, (x1, y1, 13, "#e8772e"), s=s, fmt=".1f")
     b += snowfall(((60, 90), (160, 200), (250, 70), (330, 250), (120, 330), (900, 120), (870, 60), (300, 150), (40, 450), (230, 400)))
     return b + panel(*PANEL)
 
@@ -96,8 +95,8 @@ def ranch_house(x, y, k):
     g += f'<path d="M{x - .5 * k},{y - 2.6 * k} L{x + 1.4 * k},{y - 4.3 * k} H{x + 13 * k} V{y - 2.6 * k} Z" fill="#6f747d" {O}/>'
     g += f'<path d="M{x - .35 * k},{y - 2.75 * k} L{x + 1.4 * k},{y - 4.42 * k} H{x + 13 * k} V{y - 3.05 * k} ' + "q-90,18 -180,0 " * 6 + f'Z" fill="#fff" {O}/>'
     for a, w in ((.8, 2.4), (6.6, 1.5)):
-        g += r(a - .12, .88, w + .24, 1.34, "#fbf8f1") + r(a, 1.0, w, 1.1, "#f6d98a") + f'<path d="M{x + (a + w / 2) * k:.1f},{y - 2.1 * k:.1f} v{1.1 * k:.1f}" stroke="#fbf8f1" stroke-width="7"/>'
-    return g + r(4.2, 0, 1.24, 2.22, "#fbf8f1") + r(4.32, 0, 1.0, 2.1, "#2f4a3a") + f'<circle cx="{x + 5.15 * k:.1f}" cy="{y - k:.1f}" r="5" fill="{YEL}" {O}/>'
+        g += window(x + a * k, y - 2.1 * k, x + (a + w) * k, y - k, mullion_grid=(2, 1), sashes=False, frame=.12 * k, bar=7, fmt=".1f")
+    return g + r(4.2, 0, 1.24, 2.22, TRIM) + r(4.32, 0, 1.0, 2.1, DOOR) + f'<circle cx="{x + 5.15 * k:.1f}" cy="{y - k:.1f}" r="5" fill="{YEL}" {O}/>'
 
 
 def scene_tree_terrace():
