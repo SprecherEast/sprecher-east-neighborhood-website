@@ -10,6 +10,7 @@ rules are in [Images made for the site](../../docs/guidelines/images.md).
 | `settings.py`     | Named settings in one place: canvas, scene width, panel width, panel type sizes, the badge corner of events, line weight, palette.                 |
 | `parts.py`        | Shared parts: people, bicycles, trees, cars, carts, calendar page, roast turkey, backdrop, text panel; `place` and `focal` register what is drawn. |
 | `props.py`        | Parts drawn at true scale (bin, box bundle, raised bed, sunflower, soil sack...) and the helpers that size every part from one pixels-per-metre.   |
+| `table.py`        | People sharing a meal: behind a table or on our side of it, a reaching arm, dining chairs, bowls, plates and pies.                                 |
 | `checks.py`       | The rules the build judges by itself: one scale, safe area, balance, a large focal subject, a layout of its own.                                   |
 | `places.py`       | Established real places (the Door Creek shelter, Pinney Library, Garver Feed Mill), reused exactly and never redrawn in a scene.                   |
 | `measure.py`      | Measures text with the Poppins file, so parts centre what they hold by its ink; without the file, with the widths in `glyph_widths.py`.            |

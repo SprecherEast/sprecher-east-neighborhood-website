@@ -10,6 +10,8 @@ SW=OUTLINE_WIDTH
 O=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'  # the outline every shape shares at full scale
 
 SNOW, SNOW2, SNOW3 = "#f3f7fa", "#dfe9f1", "#c5d3de"          # fresh snow, snow in shade, and its darkest edge
+WOODS2, DUSK_SNOW = "#2f3a5a", "#9fb0cc"                   # far woods and snow at dusk
+FLAME, AMBER = "#ffd76a", "#f39a2e"                      # small lights: the flame and its warm edge
 TRIM, LIT, DOOR = "#fbf8f1", "#f6d98a", "#2f4a3a"            # a house: white trim, a lit pane, a dark green door
 
 def sc(v):
@@ -164,9 +166,19 @@ def _walking(x,y,s,coat,pants,hair,hr,flip,cap,child,mittens,scarf=None,snowshoe
     place("child" if child else "person",min(x-40*s,min(reach)-8*s),y-(190+hr+9)*s,max(x+40*s,max(reach)+8*s),y+8*s,size=(190+hr+6)*s)
     return g
 
-def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None):
+def person_back(shirt,skin,hair,o,hem=-98,long=False):
+    """Someone seen from behind down to `hem`, in person() units: shirt, neck, ears and the back of the
+    head; `long` lets the hair fall over the shoulders."""
+    g=person_torso(shirt,o,hem=hem,shade=False)
+    g+=f'<rect x="-6" y="-182" width="12" height="14" fill="{skin}" {o}/>'
+    if long: return g+f'<path d="M-14,-191 A14,14 0 0 1 14,-191 L16,-158 Q0,-150 -16,-158 Z" fill="{hair}" {o}/>'
+    g+=f'<circle cx="-13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="0" cy="-191" r="13" fill="{hair}" {o}/>'
+    return g
+
+def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None,back=False):
     """A standing person at (x, y). arm: "down", "wave", "pad", "reach" (one arm forward at chest height), or "none" when the scene draws the arms itself.
     child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M).
+    back: True, or "long" for long hair, shows them from behind; the scene then draws the arms (arm="none").
     walk: a dict (mittens, and optionally scarf, snowshoes, holds, leads) draws them walking instead, seen from behind
     and dressed for winter, `shirt` the coat's colour and `cap` the hat's; see _walking()."""
     s=sc(s)
@@ -183,7 +195,7 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
         g.append(f'<path d="M-24,-160 L-30,-104" stroke="{shirt}" stroke-width="12" stroke-linecap="round"/><circle cx="-30" cy="-98" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
         g.append(f'<rect x="-36" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="-30" cy="-95" r="6" fill="{skin}" {o}/>')
-    g.append(person_torso(shirt,o))
+    if not back: g.append(person_torso(shirt,o))
     if arm=="wave":
         g.append(limb("M24,-160 L44,-206", shirt, (46, -211, 6.5, skin), o))
     elif arm=="reach":
@@ -192,7 +204,7 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
         g.append(limb("M24,-160 L36,-128 L12,-120", shirt, join=True) + f'<rect x="2" y="-146" width="20" height="26" rx="2" fill="#f5ede1" {o}/><circle cx="12" cy="-120" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
         g.append(f'<rect x="24" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="30" cy="-95" r="6" fill="{skin}" {o}/>')
-    g.append(person_head(skin,hair,hr,o,hat,cap))
+    g.append(person_back(shirt,skin,hair,o,hem=-96,long=back=="long") if back else person_head(skin,hair,hr,o,hat,cap))
     g.append('</g>'); return "".join(g)
 
 def tree(x,y,h=300,c="#6fae6c",d="#4f8e56",trunk="#6b4b3a"):
@@ -234,6 +246,23 @@ def _forked_tree(x, y, h, wood):
         d="".join(f'M{x+a*kx:.1f},{y+b*ky:.1f}L{x+c*kx:.1f},{y+e*ky:.1f}' for a,b,c,e,n in limbs if n==level)
         g+=f'<path d="{d}" stroke-width="{max(.8,h*.042*.62**level):.1f}"/>'
     return g+'</g>'
+
+def dusk(horizon):
+    """The sky just after sunset, the far woods and the snow, across the whole canvas. Defines the `glow`
+    gradient for the lights of a dusk scene."""
+    return (f'<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a63"/><stop offset=".5" stop-color="#7c86a8"/><stop offset=".85" stop-color="#f0b483"/><stop offset="1" stop-color="#fbd9a6"/></linearGradient>'
+            f'<radialGradient id="glow"><stop offset="0" stop-color="{FLAME}" stop-opacity=".95"/><stop offset=".45" stop-color="{AMBER}" stop-opacity=".5"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{horizon + 20}" fill="url(#dusk)"/>'
+            f'<path d="M-10,{horizon + 30} V{horizon - 30} ' + "q30,-34 62,-6 q22,-30 50,2 q34,-26 58,4 " * 10 + f'V{horizon + 30} Z" fill="{WOODS2}"/>'
+            f'<path d="M-10,{horizon} Q400,{horizon - 12} 800,{horizon + 2} T{W + 10},{horizon - 4} V{H + 10} H-10 Z" fill="{DUSK_SNOW}" {O}/>')
+
+def bulbs(x0, x1, y, sag, n):
+    """A sagging string of warm bulbs from x0 to x1 at height y."""
+    g = f'<path d="M{x0},{y} Q{(x0 + x1) / 2:g},{y + 2 * sag} {x1},{y}" fill="none" stroke="#4a5168" stroke-width="3"/>'
+    for k in range(1, n):
+        t = k / n; bx = x0 + (x1 - x0) * t; by = y + 4 * sag * t * (1 - t)
+        g += f'<circle cx="{bx:g}" cy="{by + 10:g}" r="9" fill="#f2b632"/><circle cx="{bx:g}" cy="{by + 10:g}" r="18" fill="#f2b632" opacity=".18"/>'
+    return g
 
 def cloud(x,y,s=1):
     return (f'<g transform="translate({x},{y}) scale({s})" fill="#fff" stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round">'

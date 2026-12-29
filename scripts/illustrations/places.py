@@ -5,7 +5,7 @@ outline never changes, whatever the scene.
 - `park_sign`: the Door Creek Park entrance sign, from the owner's photo of the sign.
 - `pinney_library`: Madison Public Library's Pinney branch, 516 Cottage Grove Road, see its docstring
   for what it is traced from.
-- `garver_hall`, `garver_front`: Garver Feed Mill, 3241 Garver Green, inside and outside, from the
+- `garver_hall`, `garver_front`, `garver_end`: Garver Feed Mill, 3241 Garver Green, inside and outside, from the
   photographs their docstrings name.
 - `conifer`, `woods`: generic park trees, not a real place.
 
@@ -301,3 +301,14 @@ def garver_front(ground, ppm):
     # registered last, so a scene can mark it as its focal subject: the front, as far as the safe area shows it
     place("building", SAFE_MARGIN, bay, PANEL_X - SAFE_MARGIN, ground, size=m(9.8), label="Garver Feed Mill")
     return g
+
+def garver_end(ground, ppm, x):
+    """The same front (`garver_front`, unchanged) seen past its left end: the building's corner is at x, with
+    open sky and grounds to the left of it, as the mill stands in the Goodman Community Center's photographs."""
+    first = len(PLACED)
+    front = garver_front(ground, ppm)
+    del PLACED[first:]
+    place("building", x, ground - 9.8 * ppm, PANEL_X - SAFE_MARGIN, ground, size=9.8 * ppm, label="Garver Feed Mill")
+    top = ground - 8.6 * ppm
+    return (f'<clipPath id="mill-end"><rect x="{x}" y="0" width="{W}" height="{H}"/></clipPath><g clip-path="url(#mill-end)"><g transform="translate({x - 6},0)">{front}</g></g>'
+            f'<path d="M{x},{top - 8:g} V{ground}" stroke="{NAVY}" stroke-width="{SW + 1}"/>')

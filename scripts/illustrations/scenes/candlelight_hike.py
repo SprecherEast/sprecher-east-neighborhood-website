@@ -14,21 +14,10 @@ from ..parts import *
 from ..props import s_person
 
 PANEL = (["Candlelight", "hike"], ["Sat., Jan. 16", "4:30 to 7 p.m.", "Free, no sign-up", "330 Femrite Drive", "Shuttle: Ahuska Park"])
-WOODS, WOODS2 = "#1f2742", "#2f3a5a"
-DUSK_SNOW, TRAIL = "#9fb0cc", "#d3ddeb"
-FLAME, AMBER = "#ffd76a", "#f39a2e"
+WOODS, TRAIL = "#1f2742", "#d3ddeb"
 PPM = 175          # the pair in front; whoever is farther up the trail is drawn smaller
 HORIZON = 530
 SPAN = H + 10 - HORIZON
-
-
-def dusk():
-    """The sky just after sunset, the far woods and the snow, across the whole canvas."""
-    return (f'<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a63"/><stop offset=".5" stop-color="#7c86a8"/><stop offset=".85" stop-color="#f0b483"/><stop offset="1" stop-color="#fbd9a6"/></linearGradient>'
-            f'<radialGradient id="glow"><stop offset="0" stop-color="{FLAME}" stop-opacity=".95"/><stop offset=".45" stop-color="{AMBER}" stop-opacity=".5"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient></defs>'
-            f'<rect width="{W}" height="{HORIZON + 20}" fill="url(#dusk)"/>'
-            f'<path d="M-10,{HORIZON + 30} V{HORIZON - 30} ' + "q30,-34 62,-6 q22,-30 50,2 q34,-26 58,4 " * 10 + f'V{HORIZON + 30} Z" fill="{WOODS2}"/>'
-            f'<path d="M-10,{HORIZON} Q400,{HORIZON - 12} 800,{HORIZON + 2} T{W + 10},{HORIZON - 4} V{H + 10} H-10 Z" fill="{DUSK_SNOW}" {O}/>')
 
 
 def candle(x, y, h):
@@ -74,4 +63,4 @@ def scene_candle_trail():
     hold = (398, 694)                                        # hand in hand
     c += person(446, 806, kid, shirt="#e8772e", pants="#2b3556", skin=SKIN_DARK, hr=15, cap="#3a9a5c", child=True, walk={"mittens": RED, "holds": hold})
     c += person(322, 812, s, shirt="#3f7fb5", pants=NAVY, skin=SKIN_DARK, cap=YEL, walk={"mittens": "#2b3556", "scarf": RED, "leads": hold})
-    return dusk() + lowered(c, 1) + panel(*PANEL)
+    return dusk(HORIZON) + lowered(c, 1) + panel(*PANEL)

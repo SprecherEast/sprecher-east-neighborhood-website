@@ -256,6 +256,19 @@ print('#123456' in stands, stands == parts.person(100, 500, walk=None), walks.co
     expect(r.stdout.trim()).toBe('False True 2 True person True 2 0')
   })
 
+  it('shows a person from behind, all hair and no face, only when a scene asks for it', () => {
+    const r = run(
+      `from scripts.illustrations import parts
+front = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none')
+back = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back=True)
+long = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back='long')
+head = lambda svg, c: f'r="13" fill="{c}"' in svg
+print(head(front, '#aabbcc'), head(back, '#aabbcc'), head(back, '#123456'), long.count('fill="#aabbcc"'), front == parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back=False))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('True False True 1 True')
+  })
+
   it('forks a leafless tree to its twigs within the same box, only when asked', () => {
     const r = run(
       `import re
@@ -1058,7 +1071,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(19)
+      expect(names).toHaveLength(23)
       expect(problems).toEqual([])
     })
 
