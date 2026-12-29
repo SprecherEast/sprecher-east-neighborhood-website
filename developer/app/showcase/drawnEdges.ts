@@ -32,7 +32,8 @@ const within = ({ left, right }: Edges, limits: Edges): Edges => ({
 
 /** What an element and all in it draw, inside the limits of the boxes around it that cut off what sticks out. */
 function drawnIn(element: Element, limits: Edges): Edges[] {
-  if (element.matches('.sr-only')) return []
+  // `checkVisibility` is false inside a closed `<details>`, whose content still has a size
+  if (element.matches('.sr-only') || element.checkVisibility?.() === false) return []
   const style = getComputedStyle(element)
   const box = element.getBoundingClientRect()
   // A box that scrolls hides nothing for good: what is in it counts, so a wide table is shown whole
@@ -46,8 +47,8 @@ function drawnIn(element: Element, limits: Edges): Edges[] {
 
 /**
  * The left and right edges of what an example draws, on the screen: its text, pictures, controls and anything with a
- * fill or a line, and not the empty boxes around them. What the example itself cuts off (the end of a long name) and
- * words for screen readers only don't count. Null when it draws nothing.
+ * fill or a line, and not the empty boxes around them. What the example itself cuts off (the end of a long name), what
+ * is closed and words for screen readers only don't count. Null when it draws nothing.
  */
 export function drawnEdges(example: Element): Edges | null {
   const seen = [...example.children]

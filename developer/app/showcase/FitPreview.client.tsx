@@ -7,88 +7,84 @@ import { drawnEdges } from './drawnEdges'
 /** A difference this small, in pixels, is rounding. */
 const ROUNDING = 1
 
-type Size = { width: number; height: number }
-
-/** How wide what is drawn runs and how tall it stands, on the screen. */
-const drawnSize = (example: HTMLElement): Size => {
-  const edges = drawnEdges(example)
+/** The width and height inside a box's padding. */
+function roomIn(box: HTMLElement) {
+  const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(box)
   return {
-    width: edges ? edges.right - edges.left : 0,
-    height: example.getBoundingClientRect().height,
+    width: box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+    height: box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom),
   }
-}
-
-const fits = (drawn: Size, room: Size) =>
-  drawn.width <= room.width + ROUNDING && drawn.height <= room.height + ROUNDING
-
-/** Draws an example that is larger than its room smaller, so that all of it is in view. */
-function shrink(example: HTMLElement, room: Size) {
-  example.style.zoom = ''
-  example.style.width = ''
-  const size = drawnSize(example)
-  if (fits(size, room)) return
-  const smaller = (drawn: Size) => Math.min(room.width / drawn.width, room.height / drawn.height, 1)
-
-  // Zoomed out, it has more width to lay itself out in, as on a larger screen
-  example.style.zoom = String(smaller(size))
-  if (fits(drawnSize(example), room)) return
-
-  // One that grows with its width, such as a picture, would never fit so: its width is kept
-  example.style.zoom = ''
-  example.style.width = `${Math.max(size.width, room.width)}px`
-  example.style.zoom = String(smaller(drawnSize(example)))
 }
 
 /**
  * Centers a preview in its box and shows one that is larger than the box, a whole page or a wide table say, smaller, so
- * that all of it is in view. The example is drawn as it is anywhere else: only this component's own two elements are
- * moved and zoomed, by what the example is measured to draw, and no style reaches the example's elements (centering
- * them with a class pushed a switch's thumb out of its track).
+ * that all of it is in view. The example is drawn as it is anywhere else: only this component's own element is moved and
+ * scaled, by what the example is measured to draw, and no style reaches the example's elements (centering them with a
+ * class pushed a switch's thumb out of its track).
+ *
+ * It uses `scale`, which changes the drawing and not the layout. `zoom` gives the example more width to lay itself out
+ * in: one with a container query then changed its layout and its height, was measured again, and so on without end.
+ * It has no transition either: for a reader who asked for less motion the theme gives every element a very short one, and
+ * a size read while it runs is the old one.
  */
 export function FitPreview({ children }: { children: React.ReactNode }) {
-  const moved = useRef<HTMLDivElement>(null)
-  const zoomed = useRef<HTMLDivElement>(null)
+  const fitted = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    const mover = moved.current
-    const zoomer = zoomed.current
-    const box = mover?.parentElement
-    if (!mover || !zoomer || !box) return
+    const example = fitted.current
+    const box = example?.parentElement
+    if (!example || !box) return
+    let widened = false
 
-    // Each time from scratch, so nothing adds up
     const fit = () => {
-      mover.style.translate = ''
-      const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(box)
-      shrink(zoomer, {
-        width: box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
-        height: box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom),
-      })
-      const drawn = drawnEdges(zoomer)
-      if (!drawn) return
-      const { left, right } = mover.getBoundingClientRect()
-      const shift = (left + right - drawn.left - drawn.right) / 2
-      if (Math.abs(shift) >= ROUNDING) mover.style.translate = `${shift}px`
+      example.style.translate = ''
+      example.style.scale = ''
+      const room = roomIn(box)
+      let drawn = drawnEdges(example)
+      if (!widened && drawn && drawn.right - drawn.left > room.width + ROUNDING) {
+        // A box that scrolls would still cut a wide table: it gets the width the table needs. Once, so nothing repeats
+        widened = true
+        example.style.width = `${drawn.right - drawn.left}px`
+        drawn = drawnEdges(example)
+      }
+      const width = drawn ? drawn.right - drawn.left : 0
+      const { height } = example.getBoundingClientRect()
+      const scale = Math.min(room.width / width, room.height / height, 1)
+      if (scale < 1) example.style.scale = String(scale)
+
+      const seen = drawnEdges(example)
+      if (!seen) return
+      const { left } = box.getBoundingClientRect()
+      const middle = left + parseFloat(getComputedStyle(box).paddingLeft) + room.width / 2
+      const shift = middle - (seen.left + seen.right) / 2
+      if (Math.abs(shift) >= ROUNDING) example.style.translate = `${shift}px`
     }
-    const resized = new ResizeObserver(fit)
-    resized.observe(box)
-    resized.observe(zoomer)
+    const startOver = () => {
+      widened = false
+      example.style.width = ''
+      fit()
+    }
+
+    const boxResized = new ResizeObserver(startOver)
+    boxResized.observe(box)
+    const exampleResized = new ResizeObserver(fit)
+    exampleResized.observe(example)
     // What replaces the waiting block may be exactly as tall as it, and then no size changes
-    const swapped = new MutationObserver(fit)
-    swapped.observe(zoomer, { childList: true, subtree: true })
+    const swapped = new MutationObserver(startOver)
+    swapped.observe(example, { childList: true, subtree: true })
     // A font that arrives late changes how wide the words are, and no box's size
-    document.fonts?.addEventListener('loadingdone', fit)
+    document.fonts?.addEventListener('loadingdone', startOver)
     return () => {
-      resized.disconnect()
+      boxResized.disconnect()
+      exampleResized.disconnect()
       swapped.disconnect()
-      document.fonts?.removeEventListener('loadingdone', fit)
+      document.fonts?.removeEventListener('loadingdone', startOver)
     }
   }, [])
 
   return (
-    <div ref={moved} className="w-full min-w-0">
-      <div ref={zoomed} data-zoomed>
-        {children}
-      </div>
+    <div ref={fitted} data-fitted className="w-full shrink-0 transition-none">
+      {children}
     </div>
   )
 }
