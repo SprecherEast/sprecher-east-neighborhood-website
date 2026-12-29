@@ -2,7 +2,7 @@
 # read: the daily runner polls those with a `pilotRank` (each needs a parser), and the scheduled
 # scout reads every `valid` source whose `cadence` is due; `fetchStrategy` is `direct` unless stated.
 version: 1
-checkedOn: '2026-12-12'
+checkedOn: '2026-12-29'
 sources:
   - id: legistar-events
     name: City of Madison meetings (Legistar API)
@@ -63,11 +63,22 @@ sources:
     scope: Programs at Pinney Library, the branch nearest the area, plus system-wide closures
     audiences: [families, youth, seniors, everyone]
     reliability: official
-    access: Published by the library for public calendar subscription; no terms stated for the feed.
+    access: >-
+      Published by the library for public calendar subscription. robots.txt (checked 2026-12-29)
+      allows this address for every agent except named crawlers, most listed as training crawlers
+      (ClaudeBot, anthropic-ai and Claude-Web among them), signals reference use and no AI training,
+      and disallows every address with a query, the event search included. A reader identified as a
+      named crawler never reads it.
     cadence: daily
-    lastChecked: '2026-10-24'
+    lastChecked: '2026-12-29'
     result: valid
     pilotRank: 2
+    robots:
+      {
+        checked: '2026-12-29',
+        result: allowed,
+        url: https://www.madisonpubliclibrary.org/robots.txt,
+      }
     treatment: >-
       iCalendar parser; dedupe on UID, a newer LAST-MODIFIED is an update. Keep only DTSTART from
       today on. Events have no URL property: link the event page from DESCRIPTION when present.
@@ -1116,3 +1127,145 @@ sources:
     robots: { checked: '2026-12-12', result: allowed, url: https://www.visitmadison.com/robots.txt }
     treatment: 'Not collected: the refusal is never got around. Its listings may surface through search results as leads, confirmed with each organizer.'
     example: null
+  # Around town and openings to apply (#2200), hand-checked 2026-12-29 with a plain, honestly named GET
+  # of each robots.txt, page and terms. No parser, so no rank: the scheduled scout reads them.
+  - id: garver-feed-mill-events
+    name: 'Garver Feed Mill events'
+    owner: 'Garver Feed Mill'
+    canonicalUrl: https://garverfeedmill.com/events/
+    feedUrl: null
+    format: html
+    scope: 'Markets, festivals and shows at the mill, 3241 Garver Green, on the east side'
+    audiences: [everyone, families]
+    reliability: community
+    access: 'Public web page, no feed; robots.txt disallows nothing. No terms page found.'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-29', result: allowed, url: https://garverfeedmill.com/robots.txt }
+    treatment: >-
+      Around town (coverage.md, rule 4): only a standout, such as a free open house or a yearly
+      festival; weekly and monthly programs stay out. Each listing links to a social network, which
+      is never read: confirm the event on its own organizer's page and link that. The winter market
+      has its own entry (dcfm-winter-market).
+    example: null
+    notes: 'Hand check 2026-12-29: 200 text/html, nine dated events to 2027-01-30 with a time and place.'
+  - id: king-coalition-calendar
+    name: 'King Coalition calendar'
+    owner: 'Martin Luther King, Jr. Coalition of Madison & Dane County'
+    canonicalUrl: https://mlkingcoalition.org/calendar/
+    feedUrl: null
+    format: html
+    scope: 'The yearly holiday observances, the official City and County one among them'
+    audiences: [everyone, families, volunteers]
+    reliability: community
+    access: 'Public web page, no feed; robots.txt disallows nothing. No terms page found.'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-29', result: allowed, url: https://mlkingcoalition.org/robots.txt }
+    treatment: >-
+      Around town, at places across the city. Proves the coalition's own events; one hosted by
+      another group is confirmed on that group's page. One item for the holiday serves neighbors
+      better than one for each event.
+    example: null
+    notes: 'Hand check 2026-12-29: 200 text/html, events from 2027-01-15 to the observance on 2027-01-18. One event carried last year in its date, so check each day of the week.'
+  - id: mscr-program-guide
+    name: 'MSCR program guide and sign-up dates'
+    owner: 'Madison School & Community Recreation (Madison Metropolitan School District)'
+    canonicalUrl: https://www.mscr.org/registration-information/program-guide/
+    feedUrl: null
+    format: html
+    scope: 'When each season of classes, camps and sports is published and opens for sign-up'
+    audiences: [families, youth, seniors, everyone]
+    reliability: official
+    access: 'Public web page, no feed; robots.txt disallows nothing. Its policies page says nothing about automated reading. The sign-up system needs an account and is never read.'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-29', result: allowed, url: https://www.mscr.org/robots.txt }
+    treatment: >-
+      A sign-up, not an event: one item for each season's opening day, residents' and
+      non-residents' days as the page gives them, linking this page. Never a list of classes.
+    example:
+      title: Summer 2027 Camp Guide, resident registration opens
+      date: '2027-02-22'
+      url: https://www.mscr.org/registration-information/program-guide/
+    notes: "Hand check 2026-12-29: 200 text/html, with the spring and summer 2027 dates. The school district's own site stays restricted (mmsd-boundary-review)."
+  - id: alliant-energy-center-events
+    name: 'Alliant Energy Center events'
+    owner: 'Alliant Energy Center (Dane County)'
+    canonicalUrl: https://www.alliantenergycenter.com/upcoming-events
+    feedUrl: null
+    format: html
+    scope: 'Expos, shows, sports and conferences at the county venue on the south side'
+    audiences: [everyone, families]
+    reliability: official
+    access: 'Public web page, no feed; robots.txt allows it. The Terms of Use have no clause on automated reading and ask that nothing be overburdened: one read a week. The ticket seller is never read.'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots:
+      {
+        checked: '2026-12-29',
+        result: allowed,
+        url: https://www.alliantenergycenter.com/robots.txt,
+      }
+    treatment: >-
+      Around town (coverage.md, rule 4): only a standout open to the public. Trade conferences,
+      sales and a team's regular games stay out. Each event has its own page here; an event another
+      group runs is confirmed on that group's page.
+    example:
+      title: PBS Wisconsin Garden & Green Living Expo 2027
+      date: '2027-02-12'
+      url: https://www.alliantenergycenter.com/upcoming-events/events-details/1088/pbs-wisconsin-garden-green-living-expo-2027-12-feb-2027
+    notes: 'Hand check 2026-12-29: 200 text/html, about 20 events to mid-February 2027, each with its days and a page.'
+  - id: city-neighborhood-grants
+    name: 'City of Madison neighborhood grants'
+    owner: 'City of Madison Planning Division'
+    canonicalUrl: https://www.cityofmadison.com/dpced/planning/neighborhoods/grants
+    feedUrl: null
+    format: html
+    scope: "The City's yearly grants for neighborhood projects: guidelines, workshop and application"
+    audiences: [association-leaders, everyone]
+    reliability: official
+    access: 'Public web page, no feed; robots.txt allows it. Terms as for the other City pages (sources.md, "The police incident reports feed").'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-29', result: allowed, url: https://www.cityofmadison.com/robots.txt }
+    treatment: >-
+      Public money: never routine (safety.yaml), so every item waits for the owner. One item a year
+      when applications open, its deadline taken from the guidelines the page links, never guessed.
+    example: null
+    notes: 'Hand check 2026-12-29: 200 text/html, the 2027 program with its guidelines and application. The deadline is in the guidelines, not on the page.'
+  - id: wonders-of-physics
+    name: 'The Wonders of Physics annual shows'
+    owner: 'University of Wisconsin-Madison Department of Physics'
+    canonicalUrl: https://wonders.physics.wisc.edu/annual-shows/
+    feedUrl: null
+    format: html
+    scope: 'The free yearly science shows for families, on campus'
+    audiences: [families, youth, everyone]
+    reliability: official
+    access: 'Public web page, no feed; robots.txt disallows only /wp-admin/. No terms on automated reading found.'
+    cadence: weekly
+    lastChecked: '2026-12-29'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-29', result: allowed, url: https://wonders.physics.wisc.edu/robots.txt }
+    treatment: >-
+      Around town: one item a year for the whole run of shows, never one for each. The shows are
+      free but need a ticket; say when tickets open only when the page does.
+    example:
+      title: The 2027 Wonders of Physics annual shows
+      date: '2027-02-13'
+      url: https://wonders.physics.wisc.edu/annual-shows/
+    notes: 'Hand check 2026-12-29: 200 text/html, four days in February 2027, two shows a day, ages 5 and up.'

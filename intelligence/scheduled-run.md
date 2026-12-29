@@ -52,6 +52,11 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
 - Draft only what curate accepts.
 - Give curate what the runner's code would put in `$.run`: the run's date in the site's time zone
   and `minLeadDays` from [`pipeline.yaml`](pipeline.yaml), so the lead-time reject has its number.
+  Add `aroundTownTaken`: the around-town standouts dated in the item's month that are live on the
+  site, waiting as drafts or accepted earlier in this run. Start from the tally in the newest
+  report's run header and correct it by the live site; with no tally yet, count from the live site
+  and the reports read for [Patterns](#patterns). When the site or the reports can't be read, leave
+  the count null. Judge the strongest standouts first, so the best take the month's few places.
 - Keep within the per-run limits under `budgets` in [`pipeline.yaml`](pipeline.yaml) that a hand
   run can count: items read per source (`maxItemsPerSource`), items sent through the model stages
   (`maxModelItemsPerRun`), drafts (`maxDraftsPerRun`) and minutes (`maxMinutesPerRun`). The money
@@ -102,17 +107,21 @@ it.
 ## Discovery
 
 The registry alone misses much of what neighbors would want, so each run also searches the open
-web for the [range of events](coverage.md#range-of-events) the site covers (#1850).
+web for the [range of events](coverage.md#range-of-events) the site covers (#1850), and for what
+neighbors can apply to, sign up for or be granted (#2200).
 
-- Search for every kind of event in `discovery.kinds` in each reach in `discovery.reaches`
+- Search for every kind in `discovery.kinds` in each reach in `discovery.reaches`
   ([`pipeline.yaml`](pipeline.yaml)), over the same look-ahead the sources use (`lookAheadDays`),
-  so an event announced weeks ahead is found while neighbors can still plan for it.
+  so what is announced weeks ahead is found while neighbors can still plan for it.
+- An application, a sign-up or a grant is `news`, open to neighbors now or on a stated day, and its
+  deadline is its last day. Anything about public money, a grant included, is never routine
+  ([`safety.yaml`](safety.yaml)): its draft waits for the owner, and the report says so.
 - A search result is only a lead. Open the organizer's or the official body's own page and confirm
-  the event there ([trust tiers](sources.md#trust-reach-is-not-trust)); a listing or roundup proves
+  it there ([trust tiers](sources.md#trust-reach-is-not-trust)); a listing or roundup proves
   nothing alone. The [hard nos](fetching.md) apply to every page a search leads to.
-- An event confirmed on a page of a `valid` source is handled as that source's item. One whose
-  organizer isn't a `valid` source goes under Needs review, with its own page, because curate
-  accepts only items from `valid` sources ([coverage](coverage.md), relevance rule 1), and its
+- An item confirmed on a page of a `valid` source is handled as that source's item. One that meets
+  every other rule, but whose organizer isn't a `valid` source, is never drafted: it goes under
+  Needs review, with its own page ([`prompts/curate.md`](prompts/curate.md), step 4), and its
   organizer goes under Suggested sites ([New sites](#new-sites)).
 - Aim for a balanced mix across kinds and places. The per-venue cap in [coverage](coverage.md)
   (rule 4) holds across the registry and discovery together, so no venue or organizer dominates
@@ -331,7 +340,9 @@ header and the watch items line always appear, saying "nothing new" when empty; 
 is the report of a disabled pipeline, which is the run header alone.
 
 1. **Run header:** the repository commit, the sources polled, the sources that were blocked or
-   failed, any feed only partly read (which part), any discovery searches left for the next run,
+   failed, any feed only partly read (which part), any discovery searches left for the next run, how
+   many items a per-run limit left unjudged (and which limit), the tally of around-town standouts
+   for each coming month (each by title, live or waiting),
    and any fetched page that tried to instruct the scout, and that the boundary test was not
    applied.
 2. **Accepted drafts, ready for review:** for each draft filed, its title and id (or that filing

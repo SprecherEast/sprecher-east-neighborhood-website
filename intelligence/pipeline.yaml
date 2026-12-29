@@ -29,7 +29,7 @@ publishing:
 # read again every run, so a change closer to its date comes back as an update.
 lookAheadDays: 70
 # The scheduled scout's broad discovery searches (scheduled-run.md, "Discovery", #1850): each run
-# searches for every kind of event in every reach, so what it finds doesn't depend on the registry.
+# searches for every kind here in every reach, so what it finds doesn't depend on the registry.
 discovery:
   kinds:
     - family and kids
@@ -38,6 +38,8 @@ discovery:
     - outdoors and nature
     - markets and fairs
     - official meetings, listening sessions and open houses
+    - applications, registrations and sign-ups open to neighbors
+    - grants open to neighbors and neighborhood groups
   reaches:
     - the neighborhood
     - Madison's east side

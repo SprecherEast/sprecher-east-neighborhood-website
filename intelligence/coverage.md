@@ -130,8 +130,9 @@ Accept an item for an editor's review only when all of these hold:
    (hearings, comment periods, how to vote) is fine and links to the official source.
 
 Send to **needs review** instead of guessing when the location, date or status can't be confirmed,
-sources conflict, or the item is borderline. Route a change to an item already in the CMS as
-`update`, and a cancelled one as `cancel`; a second copy of the same item is a `duplicate`.
+sources conflict, the item is borderline, or it meets every rule but its organizer isn't a `valid`
+source yet. Route a change to an item already in the CMS as `update`, and a cancelled one as
+`cancel`; a second copy of the same item is a `duplicate`.
 
 ## Public interest and context
 
