@@ -17,6 +17,7 @@ import {
   type TopIssuesBlockProps,
 } from '../domain/topIssues'
 import type { ArchiveRequest } from '../domain/archive'
+import { toDay } from '../domain/current'
 import type { PostCategory, PostDetail, PostKind, PostSource, PostSummary } from '../domain/types'
 
 /** The fields `toPostSummary` reads; queries for summaries select exactly these. */
@@ -58,12 +59,6 @@ function toPostSource(
   const label = name?.trim() || (link ? new URL(link).hostname : '')
   return label ? { name: label, url: link } : null
 }
-
-/**
- * "Current until" as the day the editor picked, `YYYY-MM-DD` (#1817). The admin's day-only picker
- * stores noon on that day and an agent may send midnight UTC; either way the date part is the day.
- */
-const toDay = (stored: string | null | undefined): string | null => stored?.slice(0, 10) || null
 
 /** A post document as a card or sidebar item shows it: always a post. */
 export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {

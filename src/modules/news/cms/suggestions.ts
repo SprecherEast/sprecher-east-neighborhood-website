@@ -10,6 +10,7 @@ import {
   textOf,
 } from '@/platform/payload/suggestionFields'
 
+import { toDay } from '../domain/current'
 import type { PostSuggestions } from '../domain/ports'
 
 /*
@@ -22,9 +23,6 @@ import type { PostSuggestions } from '../domain/ports'
 
 /** A `YYYY-MM-DD` day as the admin's day-only picker stores it, noon UTC on that day, or none. */
 const toStoredDay = (day: string | null | undefined) => (day ? `${day}T12:00:00.000Z` : null)
-
-/** The day stored that way, as a calendar day again, or none. */
-const toDay = (stored: unknown) => textOf(stored)?.slice(0, 10) || null
 
 export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payloadSuggestions<
   SuggestedPost,
@@ -49,7 +47,7 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
       ...sharedDraft(doc),
       summary: description,
       previewSummary: description,
-      currentUntil: toDay(doc.activeUntil),
+      currentUntil: toDay(textOf(doc.activeUntil)),
     }
   },
 

@@ -13,7 +13,7 @@ as review items from the submit stage.
 ## Input
 
 One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verification` and
-`$.curation`. Use only facts that are in
+`$.curation`. `$.run` holds the run's date (`$.run.today`). Use only facts that are in
 `$.candidate`, confirmed in `$.verification`, or reasoned in `$.curation.whyItMatters` and
 `$.curation.residentAction`.
 
