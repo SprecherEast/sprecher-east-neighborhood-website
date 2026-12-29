@@ -3,6 +3,7 @@ import type { BodyProblems, BodyReading, CategoryStore, ItemId } from '@/platfor
 import type { Caller } from './caller'
 import type { PictureLibrary, RunLog } from './ports'
 import type { LinkReplacement } from './replaceLinks'
+import type { TextReplacement } from './replaceText'
 import type { ReviewDesks } from './reviewDesks'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
@@ -38,8 +39,10 @@ export type RevisionChanges = {
   summary?: string
   /** The whole new text, in Markdown. */
   bodyMarkdown?: string
-  /** Links fixed in the current text, by their address; never with `bodyMarkdown`. */
+  /** Links fixed in the current text, by address and words; never with `bodyMarkdown`. */
   replaceLinks?: readonly LinkReplacement[]
+  /** Exact words changed in the current text (#2208); never with `bodyMarkdown`. */
+  replaceText?: readonly TextReplacement[]
   startsAt?: string
   /** With `startsAt`: an end on the same day, or `null` for none. */
   endsAt?: string | null
@@ -49,8 +52,11 @@ export type RevisionChanges = {
   activeUntil?: string | null
 }
 
-/** A revision the owner asked for, of the live item named by its exact live title. */
-export type RevisionRequest = NamedItem & { changes: RevisionChanges }
+/**
+ * A revision the owner asked for, of the live item named by its exact live title. It is added to a
+ * revision already pending only when `addToPending` says so (#2208).
+ */
+export type RevisionRequest = NamedItem & { changes: RevisionChanges; addToPending?: boolean }
 
 /** Pictures the owner asked for, by library name: the first is the cover; an empty list takes them out. */
 export type PicturesRequest = NamedItem & { pictures: readonly string[] }
@@ -73,13 +79,18 @@ export type TakenBack = {
   by: ItemId
 }
 
-/** A revision drafted: the fields named, the title it now goes by, and the account that acted. */
+/**
+ * A revision drafted: the fields this call named, every field in which the revision differs from the
+ * live version (`null` when it could not be read back), the title it now goes by, and the account
+ * that acted.
+ */
 export type RevisionDrafted = {
   status: 'revision-drafted'
   collection: OwnersWordCollection
   id: ItemId
   title: string
   changed: string[]
+  differsFromLive: readonly string[] | null
   by: ItemId
 }
 
@@ -98,7 +109,8 @@ export type PicturesSet = {
  * whether an id exists: not the owner's connection (`not-allowed`); no such item waiting in the
  * review queue, or a source run the caller may not name (`not-publishable`); nothing this tool
  * published and nobody saved since (`not-taken-back`); no live item that can take a revision
- * (`not-revisable`); no held draft or pending revision to put pictures on (`not-a-held-draft`); a
+ * (`not-revisable`); a revision already pending the call didn't ask to add to, with the fields it
+ * changes (`pending`); no held draft or pending revision to put pictures on (`not-a-held-draft`); a
  * `[picture: name]` line left in the text or where no picture can go, with the words the picture
  * rules give it (`picture-line`); a new body the area's reader can't read, with its problems
  * (`body`); changes the item can't take, with the words the revision rules give it (`changes`); a
@@ -110,6 +122,7 @@ export type OwnersWordRefusal =
   | { refused: 'not-publishable' }
   | { refused: 'not-taken-back' }
   | { refused: 'not-revisable' }
+  | { refused: 'pending'; differsFromLive: readonly string[] | null }
   | { refused: 'not-a-held-draft' }
   | { refused: 'picture-line'; problem: string }
   | { refused: 'body'; problems: BodyProblems }

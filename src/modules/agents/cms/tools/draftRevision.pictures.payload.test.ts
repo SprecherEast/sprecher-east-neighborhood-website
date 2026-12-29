@@ -91,6 +91,9 @@ describe('nothing goes live with a picture line still in its text', () => {
     expect((await h.call('publishItem', item)).text).toContain(PICTURE_LINES_LEFT)
     expect(JSON.stringify((await live('posts', item.id)).content)).not.toContain('New prices')
     await h.answerOf('setPictures', { ...item, pictures: ['cover-a', 'inline-b'] })
+    // The pictures are pending too, so a later call is told of them (#2208)
+    const later = await h.call('draftRevision', { ...item, changes: { summary: 'New.' } })
+    expect(later.text).toMatch(/differs from the live version in: .*heroImage/)
     expect(await h.answerOf('publishItem', item)).toMatchObject({ status: 'published' })
   })
 

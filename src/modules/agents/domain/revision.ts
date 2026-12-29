@@ -43,6 +43,15 @@ export const NOT_REVISABLE =
   'Nothing was changed: no live item with that id and that exact title can take a revision now. ' +
   'A draft someone else is working on may be waiting on it.'
 
+/**
+ * Why a call was refused on an item with a revision already pending (#2208): adding to it would let
+ * a change nobody approved go live with this one. It names what that revision changes, never how.
+ */
+export const revisionPending = (fields: readonly string[] | null): string =>
+  'Nothing was changed: an earlier revision of this item is still pending, and publishing would ' +
+  `put both live. It differs from the live version in: ${fields?.join(', ') || 'not known'}. Tell ` +
+  'the owner, and only on his word send the call again with addToPending: true.'
+
 /** Why a new text was refused: it leaves out pictures or blocks the current text holds (`lostFromText`). */
 export const textLeavesOut = (lost: readonly string[]): string =>
   `Nothing was changed: the new text leaves out ${lost.join(', ')} from the current text. ` +
@@ -50,8 +59,15 @@ export const textLeavesOut = (lost: readonly string[]): string =>
 
 /** Why a link fix was refused: these replacements, by their place in the list, match no link. */
 export const linksNotFound = (unmatched: readonly number[]): string =>
-  `Nothing was changed: no link in the current text has the address in replaceLinks ` +
-  `${unmatched.map((i) => `#${i + 1}`).join(', ')}. Check it is the address exactly as the text has it.`
+  `Nothing was changed: no link in the current text has the address, and the words when given, in ` +
+  `replaceLinks ${placesInList(unmatched)}. Check they are exactly as the text has them.`
+
+/** Why a fix of one link by its words was refused: several links have that address and words. */
+export const linksRepeated = (repeated: readonly number[]): string =>
+  `Nothing was changed: more than one link has the address and words in replaceLinks ` +
+  `${placesInList(repeated)}. Leave words out to change every link with the address.`
+
+const placesInList = (positions: readonly number[]) => positions.map((i) => `#${i + 1}`).join(', ')
 
 /** What the rules read about an item: `ItemState`, with its live title and its latest version's status. */
 export type RevisionState = ItemState & {

@@ -18,7 +18,7 @@ import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
 import { checkLive } from './publishedVersion'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredIds } from './storedId'
-import { provenanceOf, type StoredDoc } from './suggestionFields'
+import { differingFields, provenanceOf, type StoredDoc } from './suggestionFields'
 import {
   type Collection,
   createWithTicket,
@@ -155,6 +155,10 @@ export function payloadSuggestions<
               item.state.liveStatus === 'published'
                 ? { coverId, previewImageId }
                 : { coverId: null, previewImageId: null },
+            differsFromLive:
+              item.state.liveStatus === 'published'
+                ? differingFields(item.live, item.latest)
+                : null,
             provenance: provenanceOf(item.latest),
           }
         },

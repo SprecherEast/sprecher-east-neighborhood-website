@@ -107,9 +107,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
   (#2202). Of a live item, only
   a wrong link's address and the last day of a post's news are corrected without his word in chat, by the
-  chief of staff and only when no earlier revision is pending (0032, point 8). `draftRevision` adds to a
-  pending revision, its answer names only the last call's fields, and nothing shows this connection what
-  is pending (#2202).
+  chief of staff and only when no earlier revision is pending (0032, point 8). `draftRevision` refuses
+  a call while an earlier revision is pending, unless it asks to add to it (#2208).
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
   Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
   (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
@@ -178,14 +177,21 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   `http(s)` link, or null to take it off). For a post, `activeUntil` (#2189) is the last day it is
   current news, `YYYY-MM-DD`, or null for none: once the revision is live, the post moves from News
   to Past news the day after, at the same address; an event or a day that doesn't exist is refused,
-  as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
-  and changes only the links of the current text with that exact address, in the text and inside
+  as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, words?, to, text? }`
+  and changes only the links of the current text with that exact address, and those exact `words` when
+  given (then one link only, #2208), in the text and inside
   blocks, saving every other node as it was; `to` is an `http(s)` address (500 characters at most) or a site path, an autolink then shows its new address, a `from`
-  that matches nothing, or named twice, refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,
+  that matches nothing, or named twice without different `words`, refuses the call, and it isn't sent with `bodyMarkdown`.
+  `replaceText` (#2208) takes up to 10 `{ from, to }` and changes a few exact words, in the text and in
+  a block's words, formatting kept (`domain/replaceText.ts`): words found zero or several times, across
+  formatting, in a link, as part of a longer word or number, or in a `[picture: name]` line refuse the
+  call. It is plain text, isn't sent with `bodyMarkdown`, and always needs his word.
+  `addToPending: true`, beside `changes`, adds to a revision already pending. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.
 - **Which items:** a live item with nothing pending on it, or with a pending revision these tools
-  drafted that nobody saved since (a second call adds to it). A draft staff saved over the live
+  drafted that nobody saved since. That pending revision is added to only with `addToPending: true`;
+  without it the call is refused, naming the fields it changes (#2208). A draft staff saved over the live
   item, or any save after the revision, ends that: every save adds a version carrying
   `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
 - **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
@@ -211,7 +217,9 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   `draft: true`), so visitors keep reading the live version, and an agent's own update stays
   refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
   fields changed, and a line to the log. It answers
-  `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
+  `{"status":"revision-drafted","collection","id","title","changed","differsFromLive"}`, never the
+  item's content: `changed` is the call's own fields, `differsFromLive` every stored field that differs
+  from the live version, read after the save (null when it can't be read).
 - **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
   makes the latest draft live and leaves the review status and `sourceRunId` as they are, so staff
   content stays staff content. That is recorded as a revision going live, never as a publish on request, so

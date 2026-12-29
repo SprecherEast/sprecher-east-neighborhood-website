@@ -164,6 +164,11 @@ export type ReviewedItem<Draft> = {
   draft: Draft
   /** The two pictures of the live version; both `null` while nothing is live. */
   livePictures: { coverId: ItemId | null; previewImageId: ItemId | null }
+  /**
+   * Every field in which the latest version differs from the live one, by the store's own names,
+   * fields the draft above doesn't carry included (#2208); `null` while nothing is live.
+   */
+  differsFromLive: readonly string[] | null
   provenance: Provenance
 }
 

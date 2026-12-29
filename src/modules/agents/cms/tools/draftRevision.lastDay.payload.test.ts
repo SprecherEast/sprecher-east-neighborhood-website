@@ -60,7 +60,11 @@ describe('a live post’s last current day', () => {
     const item = await liveItem('posts', { activeUntil: '2026-11-30T12:00:00.000Z' })
     await h.answerOf('draftRevision', { ...item, changes: { summary: 'New card text.' } })
     expect((await latest('posts', item.id)).activeUntil).toBe('2026-11-30T12:00:00.000Z')
-    await h.answerOf('draftRevision', { ...item, changes: { activeUntil: null } })
+    await h.answerOf('draftRevision', {
+      ...item,
+      changes: { activeUntil: null },
+      addToPending: true,
+    })
     await h.answerOf('publishItem', item)
     expect((await live('posts', item.id)).activeUntil).toBeNull()
   })

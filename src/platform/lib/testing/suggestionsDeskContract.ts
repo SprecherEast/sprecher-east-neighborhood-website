@@ -111,6 +111,8 @@ export function describeDeskContract<
 
       expect(answer).toMatchObject({ status: 'saved', refreshed: true })
       expect(item?.draft.title).toBe('A better title')
+      // Nothing is live to differ from
+      expect(item?.differsFromLive).toBeNull()
       expect(lastDecision(item?.state.publishDecision)).toBe('Edited.')
     })
 
@@ -161,6 +163,7 @@ export function describeDeskContract<
         title: 'A revised title',
         liveTitle: suggestion.title,
       })
+      expect(item?.differsFromLive).toEqual(['title'])
       // Visitors still read the old title
       expect(await store.published.among([answer.id])).toEqual([
         { id: answer.id, title: suggestion.title },
@@ -171,6 +174,7 @@ export function describeDeskContract<
       expect(await store.published.among([answer.id])).toEqual([
         { id: answer.id, title: 'A revised title' },
       ])
+      expect((await store.desk.read(answer.id))?.differsFromLive).toEqual([])
     })
   })
 
