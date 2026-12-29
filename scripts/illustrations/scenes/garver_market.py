@@ -10,7 +10,7 @@ Market: Saturdays, January 2 through April 3, 2027, 8:00 am to 12:00 pm). Two co
 """
 from ..parts import *
 from ..places import conifer, garver_front, garver_hall
-from ..props import s_person
+from ..props import crate_front, s_person
 
 PANEL = (["Winter market", "at Garver"], ["Sat., 8 a.m. to noon", "Jan. 2 to April 3", "3241 Garver Green", "Indoors, across town"])
 PPM = 205          # the stand and the people
@@ -18,6 +18,7 @@ FLOOR = 690        # where the hall's wall meets the floor
 WOOD, WOOD2 = "#cfa468", "#a87f48"
 CLOTH = "#f7f1e6"   # the table top
 LEAF, LEAF2 = "#4f8e56", "#6fae6c"
+CRUST, SCORE = "#c67f3d", "#f0c98f"      # bread and the cuts in it
 
 
 def leaves(x, y, h, n=3, c=LEAF):
@@ -29,8 +30,7 @@ def leaves(x, y, h, n=3, c=LEAF):
 def crate(x, y, w, h, fill):
     """A slatted wooden crate, its bottom left corner at (x, y), with `fill` drawn behind its front."""
     g = f'<rect x="{x + 6}" y="{y - h - 12}" width="{w - 12}" height="{h}" fill="{WOOD2}" {O}/>' + fill
-    g += f'<rect x="{x}" y="{y - h}" width="{w}" height="{h}" fill="{WOOD}" {O}/>'
-    g += "".join(f'<path d="M{x},{y - h * k / 3:.0f} l{w},0" stroke="{WOOD2}" stroke-width="5"/>' for k in (1, 2))
+    g += crate_front(x, y, w, h, WOOD, WOOD2, ".0f")
     return g + "".join(f'<rect x="{cx}" y="{y - h}" width="13" height="{h}" fill="{WOOD}" {O}/>' for cx in (x, x + w - 13))
 
 
@@ -63,13 +63,20 @@ def cheese(x, y):
             f'<path d="M{x + 62},{y - 50} L{x + 38},{y - 34} v36 L{x + 62},{y - 14} Z" fill="#fbe7a1" {O}/><path d="M{x + 62},{y - 50} L{x + 92},{y - 35} v36 L{x + 62},{y - 14} Z" fill="#f3d88a" {O}/>')
 
 
+def loaf(x, base, shoulder, w, crown, cuts, cut, line):
+    """A loaf standing on end, centred on x: w wide with straight sides from `base` up to `shoulder`, a
+    crown above them, and a score `cut` pixels long and `line` thick at each height in `cuts`."""
+    half = w // 2
+    g = f'<path d="M{x - half},{base} V{shoulder} q{half},{-crown} {w},0 V{base} Z" fill="{CRUST}" {O}/>'
+    return g + "".join(f'<path d="M{x - cut // 2},{cy} l{cut},{-(cut // 2)}" stroke="{SCORE}" stroke-width="{line}" stroke-linecap="round"/>' for cy in cuts)
+
+
 def loaves(x, y):
     """Three loaves of bread in a low basket, its bottom left at (x, y)."""
     g = ""
     for k in range(3):
         cx = x + 28 + k * 30
-        g += f'<path d="M{cx - 19},{y - 24} V{y - 92} q19,-34 38,0 V{y - 24} Z" fill="#c67f3d" {O}/>'
-        g += "".join(f'<path d="M{cx - 9},{y - 88 + j * 20} l18,-9" stroke="#f0c98f" stroke-width="5" stroke-linecap="round"/>' for j in range(3))
+        g += loaf(cx, y - 24, y - 92, 38, 34, [y - 88 + j * 20 for j in range(3)], 18, 5)
     return g + f'<path d="M{x},{y - 40} h116 l-9,40 h-98 Z" fill="{WOOD2}" {O}/><path d="M{x + 4},{y - 22} h108" stroke="{WOOD}" stroke-width="5" stroke-dasharray="14 8"/>'
 
 
@@ -100,7 +107,7 @@ def stand(x, y, w=3.0, h=.78):
 def bread_bag(x, y, skin):
     """A paper bag with a loaf in it, passed from hand to hand: its bottom centre at (x, y), the
     taker's hand (`skin`) closed on its side."""
-    return (f'<path d="M{x - 12},{y - 50} V{y - 88} q12,-22 24,0 V{y - 50} Z" fill="#c67f3d" {O}/><path d="M{x - 6},{y - 74} l12,-6" stroke="#f0c98f" stroke-width="4" stroke-linecap="round"/>'
+    return (loaf(x, y - 50, y - 88, 24, 22, [y - 74], 12, 4) +
             f'<path d="M{x - 23},{y} L{x - 25},{y - 62} l8,5 8,-5 9,5 9,-5 8,5 8,-5 L{x + 23},{y} Z" fill="#f0e2c6" {O}/><circle cx="{x + 19}" cy="{y - 9}" r="11" fill="{skin}" {O}/>')
 
 

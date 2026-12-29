@@ -3,6 +3,7 @@ to the brim with books on the sale table, a "$5 a bag" tag hanging from its hand
 books waiting beside it. Close up and drawn at one scale; the wall above stays clear for the date
 badge. The panel carries the facts."""
 from ..parts import *
+from ..props import crate_front
 
 PANEL = (["Pop-up", "book sale"], ["Sat., Dec. 12", "9:30 a.m. to 4:30", "$5 a bag after 3:30", "Pinney Library atrium"])
 WALL = "#e8e1d2"; TABLE = "#2f7a3f"
@@ -57,8 +58,7 @@ def crate(x, y, ppm, w=.4, h=.22):
         bw = 30 + (i * 9) % 16
         g += book(bx, y - H_ + .1 * ppm, bw, .13 * ppm + (i * 13) % 30, BOOKS[(i + 3) % 9])
         bx += bw + 3; i += 1
-    g += f'<rect x="{x:g}" y="{y - H_ + .08 * ppm:g}" width="{W_:g}" height="{H_ - .08 * ppm:g}" fill="#c8a06a" {O}/>'
-    g += "".join(f'<path d="M{x:g},{y - H_ + .08 * ppm + k * (H_ - .08 * ppm) / 3:g} l{W_:g},0" stroke="#a8804e" stroke-width="5"/>' for k in (1, 2))
+    g += crate_front(x, y, W_, H_ - .08 * ppm, "#c8a06a", "#a8804e")
     return g
 
 
