@@ -3,7 +3,7 @@ Market: Saturdays, January 2 through April 3, 2027, 8:00 am to 12:00 pm). Two co
 
 - `garver_market`: on a snowy Saturday morning in the mill's brick hall, a farmer hands a neighbor a bag
   of bread across the stand. The stand is the subject: a long table
-  under a red checked cloth, wooden crates of carrots, beets and apples, honey, cheese and bread, which
+  under a red checked cloth, wooden crates of carrots and beets, honey, cheese and bread, which
   the market's page lists, as the stands in the photographs `places.garver_hall` names. The banner says
   what the market's rule is: only Wisconsin producers sell there.
 - `garver_arrival`: neighbors with market bags at the mill's real front in the snow.
@@ -16,6 +16,7 @@ PANEL = (["Winter market", "at Garver"], ["Sat., 8 a.m. to noon", "Jan. 2 to Apr
 PPM = 205          # the stand and the people
 FLOOR = 690        # where the hall's wall meets the floor
 WOOD, WOOD2 = "#cfa468", "#a87f48"
+CLOTH = "#f7f1e6"   # the table top
 LEAF, LEAF2 = "#4f8e56", "#6fae6c"
 
 
@@ -58,7 +59,8 @@ def honey(x, y):
 def cheese(x, y):
     """A wheel of cheese with a wedge cut out in front, its bottom left at (x, y)."""
     return (f'<path d="M{x},{y - 50} v36 a62,17 0 0 0 124,0 v-36 Z" fill="#e8b23a" {O}/><ellipse cx="{x + 62}" cy="{y - 50}" rx="62" ry="17" fill="#f7d774" {O}/>'
-            f'<path d="M{x + 62},{y - 50} L{x + 46},{y - 34} v36 L{x + 62},{y - 14} L{x + 92},{y} v-36 Z" fill="#fbe7a1" {O}/><path d="M{x + 62},{y - 50} v36" stroke="{NAVY}" stroke-width="3"/>')
+            f'<path d="M{x + 62},{y - 50} L{x + 38},{y - 34} V{y + 6} H{x + 92} V{y - 35} Z" fill="{CLOTH}"/>'      # the gap shows the table
+            f'<path d="M{x + 62},{y - 50} L{x + 38},{y - 34} v36 L{x + 62},{y - 14} Z" fill="#fbe7a1" {O}/><path d="M{x + 62},{y - 50} L{x + 92},{y - 35} v36 L{x + 62},{y - 14} Z" fill="#f3d88a" {O}/>')
 
 
 def loaves(x, y):
@@ -76,7 +78,7 @@ def stand(x, y, w=3.0, h=.78):
     produce heaped along it and a paper banner across the cloth."""
     W_, top = w * PPM, y - h * PPM
     g = f'<ellipse cx="{x + W_ / 2:g}" cy="{y + 2}" rx="{W_ / 2 + 14:g}" ry="12" fill="#000" opacity=".16"/>'
-    g += f'<path d="M{x + 14},{top - 26:g} H{x + W_ - 14:g} L{x + W_:g},{top:g} H{x} Z" fill="#f7f1e6" {O}/>'
+    g += f'<path d="M{x + 14},{top - 26:g} H{x + W_ - 14:g} L{x + W_:g},{top:g} H{x} Z" fill="{CLOTH}" {O}/>'
     b = top - 6
     g += crate(x + 12, b, 150, 62, carrots(x + 42, b - 62, 5, 23))
     g += crate(x + 168, b, 124, 62, rounds(x + 194, b - 70, 3, 36, 20, "#8e2f56", lambda cx, cy: leaves(cx, cy + 4, 30)))
@@ -99,7 +101,7 @@ def bread_bag(x, y, skin):
     """A paper bag with a loaf in it, passed from hand to hand: its bottom centre at (x, y), the
     taker's hand (`skin`) closed on its side."""
     return (f'<path d="M{x - 12},{y - 50} V{y - 88} q12,-22 24,0 V{y - 50} Z" fill="#c67f3d" {O}/><path d="M{x - 6},{y - 74} l12,-6" stroke="#f0c98f" stroke-width="4" stroke-linecap="round"/>'
-            f'<path d="M{x - 23},{y} L{x - 25},{y - 62} l8,5 8,-5 9,5 9,-5 8,5 8,-5 L{x + 23},{y} Z" fill="#dcb783" {O}/><circle cx="{x + 19}" cy="{y - 9}" r="11" fill="{skin}" {O}/>')
+            f'<path d="M{x - 23},{y} L{x - 25},{y - 62} l8,5 8,-5 9,5 9,-5 8,5 8,-5 L{x + 23},{y} Z" fill="#f0e2c6" {O}/><circle cx="{x + 19}" cy="{y - 9}" r="11" fill="{skin}" {O}/>')
 
 
 def market_bag(x, y, s=1.0):
@@ -122,10 +124,10 @@ def scene_garver_market():
     s, y = s_person(PPM, 1.72), 826
     b = garver_hall(FLOOR)
     b += in_hat(255, 770, s, YEL, shirt=BLUE, pants=NAVY, skin=SKIN_DARKEST)
-    b += person(566, 770, s_person(PPM, 1.66), shirt="#7d3c98", pants=NAVY, skin=SKIN_LIGHTEST, hair="#8a5a2b", arm="reach")
+    b += person(581, 770, s_person(PPM, 1.66), shirt="#7d3c98", pants=NAVY, skin=SKIN_LIGHTEST, hair="#8a5a2b", arm="reach")
     b += focal(stand(48, y), "a farm stand at the winter market")
-    b += in_hat(795, 846, s, BLUE, shirt=RED, pants="#2b3556", skin=SKIN_DARK, arm="reach", flip=True)
-    b += market_bag(795 + 30 * s, 846 - 95 * s) + bread_bag(678, 628, SKIN_DARK)
+    b += in_hat(815, 846, s, BLUE, shirt=RED, pants="#2b3556", skin=SKIN_DARK, arm="reach", flip=True)
+    b += market_bag(815 + 30 * s, 846 - 95 * s) + bread_bag(698, 628, SKIN_DARK)
     return b + panel(*PANEL)
 
 

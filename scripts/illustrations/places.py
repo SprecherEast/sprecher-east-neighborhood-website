@@ -207,7 +207,7 @@ def pinney_library(x, y, ppm, sign=None):
 
 
 GARVER_BRICK, GARVER_BRICK2, GARVER_JOINT = "#c99a6b", "#b57f52", "#a87a50"   # the buff and rust brick
-GARVER_STEEL, GARVER_TEAL = "#2b2f38", "#2f6f73"                              # black steel, teal window frames
+GARVER_STEEL, GARVER_TEAL = "#2b2f38", "#1d4046"                              # black steel, window frames of a near-black teal
 
 def _garver_bricks(x0, y0, x1, y1, bw=46, bh=17):
     """Buff brick filling a box, with darker bricks scattered through it as in the real walls."""
@@ -236,15 +236,15 @@ def _garver_window(cx, y0, y1, w, cols, rows, rise, glass="#d6ebf2", ring=16, vi
 
 def garver_hall(floor_y, windows=(165, 475, 785)):
     """The hall of Garver Feed Mill, where the winter farmers' market is held: buff brick with tall
-    teal-framed windows under shallow arches, a black steel truss with small lights strung below it,
+    dark-framed windows under shallow arches, a black steel truss with small bulbs hanging below it,
     a concrete floor from `floor_y` down. Fills the frame behind a scene.
 
     Drawn from four photographs, simplified to flat shapes:
-    - Madison365, Dec. 2025, the winter market from above: the brick, the arched teal windows, the
-      black trusses with string lights, the pale concrete floor.
+    - Madison365, Dec. 2025, the winter market from above: the brick, the arched windows, the
+      black trusses, the small bulbs on hanging cords, the pale concrete floor.
     - The Daily Cardinal, March 2026, a cheese stand at the market: the brick arches behind the stands.
     - The Badger Herald, Feb. 2020, the market from the balcony: the trusses and the hall's height.
-    - Garver Feed Mill's own site, the hall by day: the truss webs, the lights, the window frames.
+    - Garver Feed Mill's own site, the hall by day: the truss webs, the hanging bulbs, the near-black teal of the window frames.
     """
     place("building", -10, 0, W, floor_y, bleed=True, label="the brick hall of Garver Feed Mill")
     g = _garver_bricks(-10, 0, W + 10, floor_y)
@@ -261,11 +261,9 @@ def garver_hall(floor_y, windows=(165, 475, 785)):
         g += f'<path d="M{x},{chord} L{x + step / 2:g},-10 L{x + step},{chord} M{x},{chord} L{x},-10" fill="none" stroke="{GARVER_STEEL}" stroke-width="13"/>'
         g += f'<path d="M{x - 24},{chord + 2} L{x},{chord - 24} L{x + 24},{chord + 2} Z" fill="{GARVER_STEEL}"/>'
     g += f'<rect x="-10" y="{chord}" width="{W + 20}" height="24" fill="{GARVER_STEEL}" {O}/>'
-    for a in range(-20, W, 310):                             # small warm lights strung under it
-        g += f'<path d="M{a},{chord + 24} Q{a + 155},{chord + 58} {a + 310},{chord + 24}" fill="none" stroke="{GARVER_STEEL}" stroke-width="3"/>'
-        for k in range(1, 8):
-            t = k / 8; bx, by = a + 310 * t, chord + 24 + 68 * t * (1 - t) + 6
-            g += f'<circle cx="{bx:.0f}" cy="{by:.0f}" r="13" fill="{YEL}" opacity=".28"/><circle cx="{bx:.0f}" cy="{by:.0f}" r="7" fill="#ffe28a" stroke="{NAVY}" stroke-width="1.5"/>'
+    for k in range(W // 44):                                 # small bulbs, each on its own short cord
+        x, drop = 22 + k * 44, chord + 24 + (9, 15, 11, 17)[k % 4]
+        g += f'<path d="M{x},{chord + 24} V{drop}" stroke="{GARVER_STEEL}" stroke-width="2.5"/><circle cx="{x}" cy="{drop + 6}" r="11" fill="{YEL}" opacity=".3"/><circle cx="{x}" cy="{drop + 6}" r="6" fill="#ffe28a" stroke="{NAVY}" stroke-width="1.5"/>'
     return g
 
 def garver_front(ground, ppm):
