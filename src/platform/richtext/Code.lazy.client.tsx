@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import React, { Component, type ReactNode, Suspense } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { CopyButton } from './CopyButton.client'
 import { type CodeLine, codeLines } from './codeLines'
