@@ -3,7 +3,7 @@ import React from 'react'
 
 import { cn } from '@/platform/ui/cn'
 import { NOT_INDEXED } from '@/platform/seo/notIndexed'
-import { poppins, poppinsLatinExt } from '@/platform/theme/fonts'
+import { poppins, poppinsItalic, poppinsLatinExt } from '@/platform/theme/fonts'
 import { InitTheme } from '@/platform/theme/InitTheme'
 import { Providers } from '@/platform/theme/Providers'
 
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
-      className={cn(poppins.variable, poppinsLatinExt.variable)}
+      className={cn(poppins.variable, poppinsItalic.variable, poppinsLatinExt.variable)}
       data-scroll-behavior="smooth"
       lang="en"
       suppressHydrationWarning
