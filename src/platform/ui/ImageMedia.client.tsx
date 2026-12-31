@@ -32,7 +32,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     atFocalPoint,
     pictureClassName,
     imgClassName,
-    priority,
+    firstScreen = false,
     quality = IMAGE_QUALITIES.full,
     resource,
     size: sizeFromProps,
@@ -62,7 +62,10 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
       ? toObjectPosition(resource)
       : undefined
 
-  const loading = loadingFromProps || (!priority ? 'lazy' : undefined)
+  // The first screen's picture is in the page's HTML, so it needs no head link: it loads at once at
+  // high fetch priority, which Next.js 16's image docs advise over `preload` (`fetchPriority`,
+  // `loading`, #2036). Every other picture is lazy
+  const loading = firstScreen ? 'eager' : loadingFromProps || 'lazy'
 
   // NOTE: this is used by the browser to determine which image to download at different screen sizes
   const sizes = sizeFromProps
@@ -80,7 +83,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
         height={!fill ? height : undefined}
         placeholder="blur"
         blurDataURL={placeholderBlur}
-        priority={priority}
+        fetchPriority={firstScreen ? 'high' : undefined}
         quality={quality}
         loading={loading}
         sizes={sizes}

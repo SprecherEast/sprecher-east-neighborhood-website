@@ -8,7 +8,7 @@ rows of heads. No presenter is drawn from life. The curtain's top-left corner st
 """
 from ..parts import *
 from ..props import s_person
-from ..table import arm
+from ..table import arm, spectator
 
 PANEL = (["Wonders of", "Physics"], ["Feb. 13, 14, 20 and 21", "1 and 4 p.m.", "Free, ticket needed", "Sign-up opens Jan. 1", "Chamberlin Hall, UW"])
 CURTAIN, FOLD, FOLD2 = "#85776c", "#6f6259", "#988a7e"
@@ -64,16 +64,6 @@ def presenter(x, y, s):
     g += f'<ellipse cx="{mx}" cy="{my}" rx="22" ry="60" fill="#dfe4ea" {O}/><ellipse cx="{mx}" cy="{my}" rx="11" ry="32" fill="#3b4254" {O}/><path d="M{mx + 44},{my - 54} Q{mx + 60},{my} {mx + 44},{my + 55}" fill="none" stroke="#c5ccd6" stroke-width="5"/>'
     g += "".join(f'<circle cx="{mx - dx}" cy="{my + dy}" r="{r}" fill="#fff" opacity="{o_}"/>' for dx, dy, r, o_ in ((44, -8, 15, .8), (66, 10, 11, .6), (88, -4, 7, .45)))   # a wisp from its mouth
     return g + arm(((x - 20 * s, y - 158 * s), (x - 78, y - 322), (x - 118, y - 292)), "#ffffff", SKIN_DARK, s)
-
-
-def spectator(x, crown, s, shirt, skin, hair, long=False, hand=None, kind="person", hr=13):
-    """Someone in the seats, seen from behind, the top of the head at `crown`; `hand` is a point one arm is raised to."""
-    o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
-    y = crown + 205 * s
-    g = f'<g transform="translate({x},{y:.1f}) scale({s:.3f})">' + person_back(shirt, skin, hair, o, hem=-60, long=long) + '</g>'
-    if hand: g += arm(((x + 19 * s, y - 158 * s), ((x + 19 * s + hand[0]) / 2 + 16, (y - 158 * s + hand[1]) / 2 + 10), hand), shirt, skin, s)
-    place(kind, x - 26 * s, crown, x + 26 * s, H, size=208 * s)
-    return g
 
 
 def desk(y, bow=16):

@@ -4,6 +4,7 @@ import { draftMode } from 'next/headers'
 import React from 'react'
 import { homeStatic } from '@/endpoints/seed/home-static'
 
+import { heroHasPhoto } from '@/modules/site'
 import {
   getPageBySlug,
   listPageSlugs,
@@ -72,7 +73,8 @@ export default async function Page({ params: paramsPromise }: Args) {
 
       {draft && <LivePreviewListener />}
 
-      <PageBackdrop image={backdrop}>
+      {/* One early picture: the hero's photo when it has one, else the backdrop (#2036) */}
+      <PageBackdrop image={backdrop} firstScreen={!heroHasPhoto(hero)}>
         {hero && <PageHero {...hero} />}
         {/* Above the hero: its photo runs on under the first block and fades out there (#1304) */}
         <div className="relative z-10">

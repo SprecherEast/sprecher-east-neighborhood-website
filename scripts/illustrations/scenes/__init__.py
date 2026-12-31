@@ -32,6 +32,7 @@ from .mural import scene_mural
 from .community_dinner import scene_community_dinner
 from .garver_birthday import scene_garver_birthday
 from .reading_bingo import scene_reading_bingo
+from .mlk_observance import scene_mlk_observance
 
 SCENES = {
     "school": scene_school,
@@ -71,4 +72,5 @@ SCENES = {
     "community_dinner": scene_community_dinner,
     "garver_birthday": scene_garver_birthday,
     "reading_bingo": scene_reading_bingo,
+    "mlk_observance": scene_mlk_observance,
 }

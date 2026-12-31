@@ -38,9 +38,14 @@ const facesOf = (css: string) =>
     })
 const showcaseFaces = facesOf(showcaseFont)
 
+// The family a call's faces join in the showcase: that of the call they name, which for the italic faces is
+// the upright call
+const familyOf = (call: (typeof calls)[number]) =>
+  family(calls.find(({ name }) => name === call.family)?.variable ?? '')
+
 const siteFaces = calls.flatMap((call) =>
   call.faces.map((face) =>
-    [family(call.variable), face.file, face.weight, face.style, call.range, 'swap'].join(' | '),
+    [familyOf(call), face.file, face.weight, face.style, call.range, 'swap'].join(' | '),
   ),
 )
 

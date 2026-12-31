@@ -15,18 +15,35 @@ import localFont from 'next/font/local'
 export const poppins = localFont({
   src: [
     { path: './fonts/poppins-latin-300-normal.woff2', weight: '300', style: 'normal' },
-    { path: './fonts/poppins-latin-300-italic.woff2', weight: '300', style: 'italic' },
     { path: './fonts/poppins-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/poppins-latin-400-italic.woff2', weight: '400', style: 'italic' },
     { path: './fonts/poppins-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/poppins-latin-500-italic.woff2', weight: '500', style: 'italic' },
     { path: './fonts/poppins-latin-600-normal.woff2', weight: '600', style: 'normal' },
-    { path: './fonts/poppins-latin-600-italic.woff2', weight: '600', style: 'italic' },
     { path: './fonts/poppins-latin-700-normal.woff2', weight: '700', style: 'normal' },
-    { path: './fonts/poppins-latin-700-italic.woff2', weight: '700', style: 'italic' },
   ],
   variable: '--font-poppins',
   display: 'swap',
+})
+
+/**
+ * The italic faces of the same family, in a call of their own because Next.js preloads every file of a call
+ * or none: few pages show italic text, so the browser fetches one of these only where a page does. Next.js
+ * names a local font's family after its export, so this call declares `poppins`, the family above, and
+ * `font-sans` reaches both through `--font-poppins`. The variable here is for the layouts, which apply it
+ * so that the build keeps the faces; the fallback is the family's own, above.
+ */
+export const poppinsItalic = localFont({
+  src: [
+    { path: './fonts/poppins-latin-300-italic.woff2', weight: '300', style: 'italic' },
+    { path: './fonts/poppins-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './fonts/poppins-latin-500-italic.woff2', weight: '500', style: 'italic' },
+    { path: './fonts/poppins-latin-600-italic.woff2', weight: '600', style: 'italic' },
+    { path: './fonts/poppins-latin-700-italic.woff2', weight: '700', style: 'italic' },
+  ],
+  variable: '--font-poppins-italic',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [{ prop: 'font-family', value: 'poppins' }],
 })
 
 /**

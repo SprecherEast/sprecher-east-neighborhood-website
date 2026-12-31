@@ -165,6 +165,20 @@ describe('PageHero', () => {
     expect(caption.parentElement?.className).toContain('text-muted-foreground')
   })
 
+  // The hero's photo is the page's first picture (#2036): asked for at once, at high fetch
+  // priority, never lazily
+  it("high and medium: the photo is the first screen's picture, loaded at once at high priority", () => {
+    for (const variant of ['high', 'medium'] as const) {
+      const { container } = inMain(
+        <PageHero variant={variant} body={body} image={image} links={links} />,
+      )
+      const img = container.querySelector('img')
+      expect(img?.getAttribute('loading'), variant).toBe('eager')
+      expect(img?.getAttribute('fetchpriority'), variant).toBe('high')
+      cleanup()
+    }
+  })
+
   it('medium and low start clear of the site header, with the same space (#202)', () => {
     for (const hero of [
       <PageHero key="medium" variant="medium" body={body} image={image} links={links} />,

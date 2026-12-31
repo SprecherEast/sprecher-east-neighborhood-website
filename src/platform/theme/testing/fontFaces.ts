@@ -10,7 +10,10 @@ import path from 'node:path'
  */
 export type FontFace = { file: string; weight: string; style: string }
 export type FontCall = {
+  name: string
   variable: string
+  /** The CSS family its faces join: the one it declares, or its own name, which Next.js uses by default */
+  family: string
   preload: boolean
   range: string
   faces: FontFace[]
@@ -20,28 +23,32 @@ const SOURCE = path.join(__dirname, '../fonts.ts')
 
 const key = (text: string, name: string) => text.match(new RegExp(`\\b${name}:\\s*'([^']*)'`))?.[1]
 
+const declared = (declarations: string, prop: string) =>
+  key(declarations.match(new RegExp(`\\{[^{}]*'${prop}'[^{}]*\\}`))?.[0] ?? '', 'value') ?? ''
+
 export function siteFontCalls(source = readFileSync(SOURCE, 'utf8')): FontCall[] {
-  return source
-    .split('localFont(')
-    .slice(1)
-    .map((call) => {
-      const list = call.match(/src:\s*\[([\s\S]*?)\n\s*\],/)?.[1] ?? ''
-      const objects = list.match(/\{[^{}]*\}/g) ?? []
-      const faces = objects.map((object) => {
-        const file = key(object, 'path')
-        const weight = key(object, 'weight')
-        const style = key(object, 'style')
-        if (!file || !weight || !style) throw new Error(`a font face is missing a key: ${object}`)
-        return { file: file.replace('./fonts/', ''), weight, style }
-      })
-      if ((list.match(/\bpath:/g) ?? []).length !== faces.length)
-        throw new Error('a font face was not read')
-      const declarations = call.match(/declarations:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
-      return {
-        variable: call.match(/variable:\s*'([^']+)'/)?.[1] ?? '',
-        preload: !/preload:\s*false/.test(call),
-        range: declarations.includes("'unicode-range'") ? (key(declarations, 'value') ?? '') : '',
-        faces,
-      }
+  const parts = source.split('localFont(')
+  return parts.slice(1).map((call, index) => {
+    const name = parts[index].match(/export const (\w+) = $/)?.[1] ?? ''
+    const list = call.match(/src:\s*\[([\s\S]*?)\n\s*\],/)?.[1] ?? ''
+    const objects = list.match(/\{[^{}]*\}/g) ?? []
+    const faces = objects.map((object) => {
+      const file = key(object, 'path')
+      const weight = key(object, 'weight')
+      const style = key(object, 'style')
+      if (!file || !weight || !style) throw new Error(`a font face is missing a key: ${object}`)
+      return { file: file.replace('./fonts/', ''), weight, style }
     })
+    if ((list.match(/\bpath:/g) ?? []).length !== faces.length)
+      throw new Error('a font face was not read')
+    const declarations = call.match(/declarations:\s*\[([\s\S]*?)\]/)?.[1] ?? ''
+    return {
+      name,
+      family: declared(declarations, 'font-family') || name,
+      variable: call.match(/variable:\s*'([^']+)'/)?.[1] ?? '',
+      preload: !/preload:\s*false/.test(call),
+      range: declared(declarations, 'unicode-range'),
+      faces,
+    }
+  })
 }
