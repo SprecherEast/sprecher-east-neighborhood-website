@@ -146,8 +146,10 @@ app's ports are closed and that HTTPS answers still look from the public interne
 
 **Setup, once** (admin steps in the Tailscale console, then GitHub settings):
 
-1. Tailscale access rules: tags `tag:ci` and `tag:server`, owned by the admins; one grant from `tag:ci` to `tag:server`
-   on the SSH port (TCP) and nothing else; no rule that lets `tag:server` reach any other device, and the owner's own
+1. Tailscale access rules: tags `tag:ci`, `tag:ci-preview` and `tag:server`, owned by the admins; one grant from
+   `tag:ci` to `tag:server` on the SSH port (TCP) and nothing else, and one from `tag:ci-preview` to `tag:server` on
+   the same port and nothing else (the preview sweep's tag, below; a later grant for the deploy names `tag:ci` only,
+   so it never reaches a preview job); no rule that lets `tag:server` reach any other device, and the owner's own
    devices kept out of every rule whose destination is `tag:server` (unless he wants SSH from one of them). A tailnet
    that still has the default allow-all rule must narrow it first, or the server could reach the owner's devices.
    These rules are the only filter on tailnet traffic: tailscaled adds its own netfilter chains on the server, which
@@ -175,14 +177,15 @@ app's ports are closed and that HTTPS answers still look from the public interne
 **The nightly preview sweep** (#2242) takes the same route through the `preview-ssh` gate, with the server's
 tailnet name from `VPS_TAILNET_HOST` and an identity of its own, because it runs in the `preview` environment, which
 the production identity does not trust. The setup adds one step after step 5: a second federated identity like the
-one in step 2, tag `tag:ci`, its subject limited to the `preview` environment
+one in step 2, tag `tag:ci-preview` (its own grant in step 1), its subject limited to the `preview` environment
 (`repo:SprecherEast/sprecher-east-neighborhood-website:environment:preview`), its client ID and audience in the
-repository variables `TS_PREVIEW_OAUTH_CLIENT_ID` and `TS_PREVIEW_AUDIENCE`. Until they are set the sweep keeps the
-public address without a word; with only `VPS_TAILNET_HOST` set it warns and keeps it. Any job that runs in
+repository variables `TS_PREVIEW_OAUTH_CLIENT_ID` and `TS_PREVIEW_AUDIENCE`. Before any Tailscale setup the sweep
+keeps the public address without a word; once step 5 has set `VPS_TAILNET_HOST` and until this step is done, each
+run warns that the identity's client ID and audience are missing and keeps the public address. Any job that runs in
 `preview` could ask for this identity (a run by hand on another branch's copy of a workflow, or a same-repository
-pull request that changed `preview.yml`); the access rules give it the server's SSH port and nothing else, which the
-public address already gives, and the preview key still runs only the wrapper's actions. Revoking it touches no
-deploy. The pull request preview jobs and preview sign-in pass no Tailscale values and stay on the public address,
+pull request that changed `preview.yml`). The preview gate fixes the node's tag to `tag:ci-preview`, and the access
+rules give that tag the server's SSH port and nothing else, which the public address already gives; the preview key
+still runs only the wrapper's actions. Revoking it touches no deploy. The pull request preview jobs and preview sign-in pass no Tailscale values and stay on the public address,
 so they need a route before public SSH closes (#2124).
 
 **If Tailscale is down** (or the identity, the rules or the server's node break): the join fails, or the probe of the

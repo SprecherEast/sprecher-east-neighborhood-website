@@ -50,12 +50,12 @@ describe('the join step in the vps-ssh action', () => {
     expect(line).toMatch(/# v4\.\d+\.\d+$/)
   })
 
-  it('authenticates with federated identity only, tags the node tag:ci, and keeps no cache', () => {
+  it('authenticates with federated identity only, tags the node as its caller says, and keeps no cache', () => {
     expect(Object.keys(join.with).every((k) => TAILSCALE_INPUTS.includes(k))).toBe(true)
     expect(join.with).toEqual({
       'oauth-client-id': '${{ inputs.tailscale-client-id }}',
       audience: '${{ inputs.tailscale-audience }}',
-      tags: 'tag:ci',
+      tags: '${{ inputs.tailscale-tag }}',
       ping: '${{ inputs.tailnet-host }}',
       'use-cache': 'false',
     })
@@ -75,6 +75,12 @@ describe('the join step in the vps-ssh action', () => {
       expect(action.inputs[name].default, name).toBe('')
       expect(action.inputs[name].required, name).toBe(false)
     }
+  })
+
+  it('tags the node tag:ci unless the caller says otherwise, and names that tag in the route warning', () => {
+    expect(action.inputs['tailscale-tag'].default).toBe('tag:ci')
+    expect(action.inputs['tailscale-tag'].required).toBe(false)
+    expect(step('route').env.TS_TAG).toBe('${{ inputs.tailscale-tag }}')
   })
 
   it('points ssh and the wait at the tailnet host only when the route is the tailnet', () => {
@@ -98,6 +104,7 @@ describe('the deploy workflow', () => {
       expect(ssh.with['tailnet-host']).toBe('${{ vars.VPS_TAILNET_HOST }}')
       expect(ssh.with['tailscale-client-id']).toBe('${{ vars.TS_OAUTH_CLIENT_ID }}')
       expect(ssh.with['tailscale-audience']).toBe('${{ vars.TS_AUDIENCE }}')
+      expect(ssh.with['tailscale-tag']).toBeUndefined() // the default, tag:ci
     },
   )
 

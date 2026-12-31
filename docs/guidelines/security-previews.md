@@ -121,7 +121,10 @@ isolation check proves it before and after every preview deploy. What holds now:
   included, are present (the deploy runs only after the facts passed). The deploy lists the build's archive, sends it to the server on stdin and never unpacks or runs it, and no job names `production` or calls a privileged workflow, because the
   wrapper's deploy prints values from the release into the public log. A same-repository pull request's
   workflow file is its own copy, so a dishonest change could read the key: the server is the boundary, since
-  the key can run only the wrapper's six actions. The deploy goes through the wrapper only, checks the
+  the key can run only the wrapper's six actions. The same holds for the sweep's Tailscale identity (#2242): any
+  job that runs in `preview` can ask for it, so the gate fixes its node's tag to `tag:ci-preview`, never the
+  deploy's `tag:ci`, and the tailnet's access rules give that tag the server's SSH port only. A grant made for the
+  deploy must name `tag:ci`, never `tag:ci-preview`, or every preview job gets it too. The deploy goes through the wrapper only, checks the
   archive's size and what it unpacks to before upload, reports "taken down" when the isolation check took a
   preview down, and when the host guards withhold the key (no key line written) reports previews unavailable
   once and never retries. The one comment holds fixed texts, a link and a short commit, never a log line or a

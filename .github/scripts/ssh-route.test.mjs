@@ -58,6 +58,11 @@ describe('plan: whether the runner joins the tailnet', () => {
     expect(outputs.join).toBe('false')
     expect(log).toMatch(/::warning title=Tailscale::.*public address/)
     expect(log).not.toMatch(/TS_OAUTH_CLIENT_ID|TS_AUDIENCE|TS_PREVIEW_/)
+    // but says what is missing, so a half-done setup is found from the log
+    expect(log).toContain(
+      "missing the federated identity's client ID, the federated identity's audience",
+    )
+    expect(log).not.toContain('missing the tailnet host')
   })
 
   it('joins when every value is set', () => {
@@ -134,6 +139,12 @@ describe('pick: the route ssh takes', () => {
       /::warning title=Tailscale::.*no answer on its SSH port over the tailnet.*public address/,
     )
     expect(log).not.toContain('::notice')
+    expect(log).toContain('allow tag:ci to that port')
+  })
+
+  it('names the tag the runner joined as when the SSH port gives no answer (#2242)', () => {
+    const { log } = run('pick', { ...joined(closedPort), TS_TAG: 'tag:ci-preview' })
+    expect(log).toContain('allow tag:ci-preview to that port')
   })
 
   it.each(['failure', 'cancelled', ''])(

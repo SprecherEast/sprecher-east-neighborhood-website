@@ -404,7 +404,7 @@ the snapshot (2026-11-11, recorded on #1077).
 - **The sweep reaches the server over Tailscale** once it is set up (#2242; the owner's decision of 2026-12-30, after
   its December failures were traced to the same unanswered SSH port as the deploy timeouts). Its gate passes the
   server's tailnet name and the preview environment's own federated identity to `vps-ssh`, which joins the tailnet
-  or falls back to the public address with a warning, exactly as the deploy does (README, "Deploys over
+  as a `tag:ci-preview` node (never the deploy's `tag:ci`) or falls back to the public address with a warning, exactly as the deploy does (README, "Deploys over
   Tailscale"). With those variables unset it connects as before. It is the only job in the preview workflows with
   `id-token: write`; the pull request preview jobs and preview sign-in pass no Tailscale values.
 - **After a reboot** (decided, #1076; carried from #1345): previews are **not** started again, so production starts

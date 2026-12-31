@@ -3,8 +3,8 @@ description: >-
   Sets up `ssh vps` for the rest of the job: the deploy key in a file only this user can read,
   keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245). With `tries`,
   then waits until the server answers on the SSH port, and names the runner's address when it never
-  does (#1825). With the three Tailscale inputs, the runner first joins the tailnet as a short-lived `tag:ci` node
-  through GitHub's federated identity, and `ssh vps` goes to the tailnet host, with the public host as the fallback
+  does (#1825). With the three Tailscale inputs, the runner first joins the tailnet as a short-lived node tagged
+  `tailscale-tag` (`tag:ci` for the deploy, `tag:ci-preview` through the preview gate, #2242) through GitHub's federated identity, and `ssh vps` goes to the tailnet host, with the public host as the fallback
   (#2121, .github/scripts/ssh-route.sh). Without them nothing changes. The calling job needs `id-token: write`.
 
 inputs:
@@ -33,13 +33,24 @@ inputs:
     required: false
     default: ''
   tailscale-client-id:
-    description: Client ID of the Tailscale federated identity (repository variable TS_OAUTH_CLIENT_ID; not secret).
+    description: >-
+      Client ID of the Tailscale federated identity for the calling job's environment (TS_OAUTH_CLIENT_ID for the
+      deploy, TS_PREVIEW_OAUTH_CLIENT_ID for the preview sweep; not secret).
     required: false
     default: ''
   tailscale-audience:
-    description: Audience of the Tailscale federated identity (repository variable TS_AUDIENCE; not secret).
+    description: >-
+      Audience of that federated identity (TS_AUDIENCE for the deploy, TS_PREVIEW_AUDIENCE for the preview sweep; not
+      secret).
     required: false
     default: ''
+  tailscale-tag:
+    description: >-
+      The tag the runner joins as. Its identity must be allowed to give it, and the access rules decide what it
+      reaches: `tag:ci` is the deploy's; the preview gate passes `tag:ci-preview`, so a grant made for the deploy
+      never reaches a preview job (#2242).
+    required: false
+    default: tag:ci
 
 runs:
   using: composite
@@ -55,7 +66,7 @@ runs:
 
     # The official action, pinned to its v4.4.0 commit. Federated identity: GitHub's short-lived OIDC token, no stored
     # Tailscale secret; the node is ephemeral and logged out when the job ends. `ping` waits until the server answers
-    # on the tailnet. No cache: this job holds the production secrets, so the binary is always the one downloaded and
+    # on the tailnet. No cache: the calling job holds a server key (the deploy's or the preview one), so the binary is always the one downloaded and
     # checked against Tailscale's published SHA-256, never one restored from a cache another job could have written.
     # A failed join falls back to the public path (the next step).
     - name: Join the tailnet (#2121)
@@ -66,7 +77,7 @@ runs:
       with:
         oauth-client-id: ${{ inputs.tailscale-client-id }}
         audience: ${{ inputs.tailscale-audience }}
-        tags: tag:ci
+        tags: ${{ inputs.tailscale-tag }}
         ping: ${{ inputs.tailnet-host }}
         use-cache: 'false'
 
@@ -78,6 +89,7 @@ runs:
         PORT: ${{ inputs.port }}
         JOIN: ${{ steps.plan.outputs.join }}
         JOINED: ${{ steps.join.outcome }}
+        TS_TAG: ${{ inputs.tailscale-tag }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/ssh-route.sh" pick
 
     - shell: bash

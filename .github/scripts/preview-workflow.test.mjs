@@ -166,12 +166,15 @@ describe('the shared gate for the preview key (#1076)', () => {
     ['facts', jobs.facts, SECRETS],
     ['teardown', jobs.teardown, SECRETS],
     ['the sweep', sweepJob, [...SECRETS, ...TAILSCALE]],
-  ])('is the only way %s sets up ssh, passing all five secrets', (_name, job, inputs) => {
-    const uses = job.steps.filter((s) => String(s.uses ?? '').includes('actions/'))
-    expect(uses.some((s) => s.uses === './.github/actions/vps-ssh')).toBe(false)
-    const gate = job.steps.find((s) => s.uses === './.github/actions/preview-ssh')
-    expect(Object.keys(gate.with).sort()).toEqual([...inputs].sort())
-  })
+  ])(
+    'is the only way %s sets up ssh, passing its secrets (and the sweep its Tailscale values)',
+    (_name, job, inputs) => {
+      const uses = job.steps.filter((s) => String(s.uses ?? '').includes('actions/'))
+      expect(uses.some((s) => s.uses === './.github/actions/vps-ssh')).toBe(false)
+      const gate = job.steps.find((s) => s.uses === './.github/actions/preview-ssh')
+      expect(Object.keys(gate.with).sort()).toEqual([...inputs].sort())
+    },
+  )
 
   it('passes the three Tailscale inputs to vps-ssh unchanged, empty by default, so a caller that sets none keeps the public path (#2242)', () => {
     const ssh = action.runs.steps.find((s) => s.uses === './.github/actions/vps-ssh')
@@ -181,6 +184,12 @@ describe('the shared gate for the preview key (#1076)', () => {
       expect(ssh.with[name], name).toBe(`\${{ inputs.${name} }}`)
     }
     expect(ssh.with.tries).toBeUndefined() // the sweep keeps its own retries
+  })
+
+  it("joins as tag:ci-preview, fixed in the gate, never the deploy's tag:ci (#2242)", () => {
+    const ssh = action.runs.steps.find((s) => s.uses === './.github/actions/vps-ssh')
+    expect(ssh.with['tailscale-tag']).toBe('tag:ci-preview')
+    expect(action.inputs['tailscale-tag']).toBeUndefined() // no caller can choose another
   })
 })
 
@@ -201,7 +210,7 @@ describe('the nightly sweep', () => {
     // The server's tailnet name is the one value it shares with the deploy: no production secret, and never the
     // production identity (#2242).
     expect(codeOf('preview-sweep.yml')).not.toMatch(
-      /environment:\s*['"]?production|secrets\.VPS_|vars\.TS_(OAUTH_CLIENT_ID|AUDIENCE)\b/i,
+      /environment:\s*['"]?production|secrets\.VPS_|vars\.VPS_(?!TAILNET_HOST\b)|vars\.TS_(OAUTH_CLIENT_ID|AUDIENCE)\b/i,
     )
     expect(job.uses).toBeUndefined()
   })
@@ -251,7 +260,11 @@ describe('the nightly sweep', () => {
   })
 
   it('is the only preview workflow that may ask for an OIDC token or pass Tailscale values', () => {
-    for (const name of ['preview.yml', 'preview-sign-in.yml']) {
+    const others = fs
+      .readdirSync(WORKFLOWS)
+      .filter((name) => /^preview.*\.ya?ml$/.test(name) && name !== 'preview-sweep.yml')
+    expect(others).toContain('preview.yml')
+    for (const name of others) {
       expect(codeOf(name), name).not.toMatch(/id-token|tailnet-host|tailscale-|TS_PREVIEW_/)
     }
   })

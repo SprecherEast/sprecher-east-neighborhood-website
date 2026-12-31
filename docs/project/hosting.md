@@ -51,7 +51,9 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   `tag:ci` nodes, with GitHub's federated identity and no stored Tailscale credential, and SSH to the server's
   `tag:server` node; with them unset, when the join fails, or when the server's SSH port gives no answer over the
   tailnet, SSH uses the public address as before (a warning says
-  so). Public SSH stays open as the fallback until a later step closes it. Setup, the variables and recovery when
+  so). The nightly preview sweep takes the same route as a `tag:ci-preview` node, with its own preview-only
+  identity (#2242); the other preview jobs stay on the public address. Public SSH stays open as the fallback until
+  a later step closes it. Setup, the variables and recovery when
   Tailscale is down: [Deploys over Tailscale](../../ops/README.md#deploys-over-tailscale-2121).
   The server scripts are in [`ops/`](../../ops/README.md)
 - **Branches**: GitHub deletes a pull request's branch when the pull request merges (the repository
