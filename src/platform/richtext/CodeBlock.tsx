@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Code } from './Code.client'
+import { Code } from './Code.lazy.client'
 
 export type CodeBlockProps = {
   code: string
