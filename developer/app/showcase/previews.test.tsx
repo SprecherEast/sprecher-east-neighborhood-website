@@ -89,12 +89,15 @@ describe('a preview', () => {
 })
 
 describe('the code of the client examples', () => {
-  // The bundler gives a page that imports `pageExample` all of them, whatever it shows
+  // The bundler gives a page all the client examples once a server file it imports loads one
   it('is with a component page and not with the landing page', () => {
-    const importers = readdirSync('developer/app', { recursive: true, encoding: 'utf8' })
-      .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
-      .filter((file) => readFileSync(`developer/app/${file}`, 'utf8').includes("/pageExample'"))
-    expect(importers).toEqual(['showcase/[slug]/page.tsx'])
+    const files = readdirSync('developer/app', { recursive: true, encoding: 'utf8' }).filter(
+      (file) => file.endsWith('.tsx') && !/\.(test|client)\.tsx$/.test(file),
+    )
+    const having = (text: string) =>
+      files.filter((file) => readFileSync(`developer/app/${file}`, 'utf8').includes(text))
+    expect(having('.examples.client.tsx`')).toEqual(['showcase/pageExample.tsx'])
+    expect(having("/pageExample'")).toEqual(['showcase/[slug]/page.tsx'])
   })
 })
 
