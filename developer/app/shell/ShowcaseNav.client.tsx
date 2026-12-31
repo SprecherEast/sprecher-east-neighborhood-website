@@ -26,7 +26,8 @@ const resultText = (groups: NavGroup[]) => {
 const withSlash = (path: string) => (path.endsWith('/') ? path : `${path}/`)
 
 /**
- * The showcase's side navigation: its groups and their components, the open page's group open and its component marked.
+ * The showcase's side navigation: its groups and their components, with the open page's group open. A component that has
+ * the page to itself is marked.
  * A search box filters them as the reader types and shows the configurations it finds too; Enter goes to the best
  * match. It stands in the rail beside the showcase on a wide screen and in the header's menu on a small one.
  */
@@ -83,8 +84,9 @@ export function ShowcaseNav({ groups, onNavigate }: ShowcaseNavProps) {
         {shown.map((group) => {
           const open = searching || holdsPage(group)
           return (
-            // A new key opens every group a search leaves and the open page's, and closes them again after
-            <li key={`${group.slug}|${open}`}>
+            // A new key opens every group a search leaves, also one the reader closed. Following a link keeps the key,
+            // so the link that was followed keeps focus
+            <li key={`${group.slug}|${searching}`}>
               <Disclosure variant="nav" summary={group.title} defaultOpen={open}>
                 <ul>
                   {group.components.map((component) => (

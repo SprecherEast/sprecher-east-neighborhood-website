@@ -36,7 +36,7 @@ export type AreaChartProps = {
   days: string[]
   /** What it shows, with every value, for screen readers: "Finished per day: 0, 2, 5" */
   label: string
-  /** Done work or open work, each with a colour of its own */
+  /** Done work or open work, each with a color of its own */
   tone: keyof typeof TONES
   /** The top of the scale; share it between pictures read side by side. Defaults to the tallest value */
   max?: number

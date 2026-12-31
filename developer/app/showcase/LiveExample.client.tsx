@@ -10,7 +10,7 @@ import { defaultSettings } from '@/platform/ui/example'
 import { CodeBlock } from '@/platform/richtext/CodeBlock'
 
 import type { ShowcaseExample } from '../shell/showcaseIndex'
-import { ClientExample, type ExampleValues } from './ClientExample.client'
+import { ChangedExample, type ExampleValues } from './ClientExample.client'
 import { ExampleSettings } from './ExampleSettings.client'
 import { Boundary } from './WhenNear.client'
 
@@ -22,6 +22,9 @@ function forgetClosedBanners() {
     // Storage is blocked, so nothing was remembered
   }
 }
+
+/** Keys that only pass through an example, or leave it. */
+const PASSING = new Set(['Tab', 'Shift', 'Escape'])
 
 export type LiveExampleProps = Pick<
   ShowcaseExample,
@@ -51,7 +54,9 @@ export function LiveExample({ settings, source, problem, children, ...example }:
     }
   }, [])
 
-  const startOver = () => {
+  const startOver = (event: React.MouseEvent<HTMLElement>) => {
+    // The button goes away, so focus goes to the example's card instead of nowhere
+    event.currentTarget.closest('article')?.focus({ preventScroll: true })
     forgetClosedBanners()
     setChanged(null)
     setUsed(false)
@@ -65,15 +70,13 @@ export function LiveExample({ settings, source, problem, children, ...example }:
         data-example
         className="overflow-x-auto border-y border-border bg-background p-4"
         onClickCapture={use}
-        onKeyDownCapture={use}
+        onKeyDownCapture={({ key }) => {
+          if (!PASSING.has(key)) use()
+        }}
       >
         <Fragment key={run}>
           <Boundary fallback={problem}>
-            {changed ? (
-              <ClientExample {...example} values={changed} fallback={children} />
-            ) : (
-              children
-            )}
+            {changed ? <ChangedExample {...example} values={changed} start={children} /> : children}
           </Boundary>
         </Fragment>
       </div>

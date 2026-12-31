@@ -19,7 +19,7 @@ export type ToastProps = {
   message: React.ReactNode
   /** A short heading above the message */
   title?: React.ReactNode
-  /** The kind of notice: the Alert's colours and its own icon. None keeps the neutral look */
+  /** The kind of notice: the Alert's colors and its own icon. None keeps the neutral look */
   tone?: AlertTone
   /** A decorative Lucide icon in place of the tone's own */
   icon?: React.ReactNode
@@ -47,7 +47,7 @@ export type ToastProps = {
    * Where it sits: `screen` at the bottom of the screen; `above` directly above the nearest
    * positioned (`relative`) container, touching its top edge; `panel` inside that container, a
    * little in from its top edge and smaller, so it reads as a note on the panel; `floor` at the
-   * bottom centre of the screen, 26 px up, a snug notice that rises 20 px into place.
+   * bottom center of the screen, 26 px up, a snug notice that rises 20 px into place.
    */
   placement?: 'screen' | 'above' | 'panel' | 'floor'
 }

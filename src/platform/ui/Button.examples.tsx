@@ -26,7 +26,7 @@ const SIZES: Record<Exclude<Size, 'icon' | 'icon-sm'>, string> = {
 export const Default = defineExample({
   purpose: 'The main action on a page: one primary button for each view',
   settings: {
-    label: { kind: 'text', default: 'Join the neighborhood list' },
+    label: { kind: 'text', default: 'Join the list' },
     variant: {
       kind: 'choice',
       options: [

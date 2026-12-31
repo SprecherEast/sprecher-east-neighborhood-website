@@ -59,17 +59,16 @@ describe('the landing page of the showcase', () => {
 
     const [own, small] = [components[0], { ...components[1], examples: [examples[0]] }]
     const page = { slug: 'x', href: '/x/', title: 'X', own: null, waiting: [] }
-    expect(wordsOf({ ...page, shown: [small, small] }, false)).toEqual({
-      title: '2 smaller components',
+    expect(wordsOf({ ...page, shown: [small, small] })).toEqual({
+      title: 'X',
       line: `${small.name}, ${small.name}`,
-      foot: '2 examples',
+      foot: '2 components, 2 examples',
     })
-    expect(wordsOf({ ...page, shown: [small, small] }, true).title).toBe('2 components')
-    expect(wordsOf({ ...page, shown: [small] }, true)).toMatchObject({
+    expect(wordsOf({ ...page, shown: [small] })).toMatchObject({
       title: small.name,
       foot: '1 example',
     })
-    expect(wordsOf({ ...page, own, shown: [own] }, false).title).toBe(own.name)
+    expect(wordsOf({ ...page, own, shown: [own] }).title).toBe(own.name)
   })
 
   it('names the components without an example once, in a closed list, each leading to its place', async () => {

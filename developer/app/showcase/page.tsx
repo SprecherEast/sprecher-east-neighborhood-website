@@ -29,12 +29,7 @@ function Group({ group, previews }: { group: ShowcaseGroup; previews: Drawings }
       </Text>
       <PanelGrid>
         {pages.map((page) => (
-          <PagePanel
-            key={page.slug}
-            page={page}
-            preview={previews.get(page.slug)}
-            alone={pages.length === 1}
-          />
+          <PagePanel key={page.slug} page={page} preview={previews.get(page.slug)} />
         ))}
       </PanelGrid>
     </section>

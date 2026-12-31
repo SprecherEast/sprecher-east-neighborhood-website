@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { GALLERY, INDEX_PATH, navOf, readShowcase } from './showcaseIndex'
 
+const BRITISH =
+  /colour|grey|centre|neighbour|favour|behaviour|licence|(organ|real|recogn|custom)is/i
 const ROOT = path.resolve(__dirname, '../../..')
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, INDEX_PATH), 'utf8')) as {
   components: {
@@ -36,10 +38,16 @@ describe('the showcase as the developer pages read it', () => {
     expect(without, 'a component needs a /** … */ comment right above its export').toEqual([])
     for (const { name, description } of components) {
       expect(description, name).not.toMatch(/`|\n|#\d/)
-      expect(description, `${name} in American spelling`).not.toMatch(
-        /colour|grey|centre|neighbour|favour|behaviour|licence|(organ|real|recogn|custom)is/i,
-      )
     }
+  })
+
+  it('is in American spelling, in what it says of a component and of its properties', () => {
+    const british = components.flatMap(({ name, description, properties }) =>
+      [{ name: '', description }, ...properties]
+        .filter((said) => BRITISH.test(said.description))
+        .map((said) => `${name} ${said.name}: ${said.description}`),
+    )
+    expect(british).toEqual([])
   })
 
   it('names every file that uses a component, without the gallery that shows them all', () => {

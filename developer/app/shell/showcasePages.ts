@@ -30,7 +30,7 @@ export function pagesOf({ slug, title, components }: ShowcaseGroup): ShowcasePag
     {
       slug,
       href: pageHref(slug),
-      title,
+      title: pages.length > 0 ? `More ${title.toLowerCase()}` : title,
       own: null,
       shown: rest.filter(({ examples }) => examples.length > 0),
       waiting: rest.filter(({ examples }) => examples.length === 0),

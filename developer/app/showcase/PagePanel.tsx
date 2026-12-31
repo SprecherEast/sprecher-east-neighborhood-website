@@ -25,29 +25,23 @@ export function PanelGrid({ children }: { children: React.ReactNode }) {
 
 const count = (many: number, one: string) => `${many} ${one}${many === 1 ? '' : 's'}`
 
-/** What a panel says: a component's name and what it is, or how many smaller ones share the page and their names. */
-export function wordsOf({ own, shown }: ShowcasePage, alone: boolean) {
-  const examples = shown.reduce((sum, component) => sum + component.examples.length, 0)
+/** What a panel says: a component's name and what it is, or the page's title and the names of the ones that share it. */
+export function wordsOf({ title, own, shown }: ShowcasePage) {
+  const examples = count(
+    shown.reduce((sum, component) => sum + component.examples.length, 0),
+    'example',
+  )
   const single = own ?? (shown.length === 1 ? shown[0] : null)
   return {
-    title: single?.name ?? count(shown.length, alone ? 'component' : 'smaller component'),
+    title: single?.name ?? title,
     line: single?.description ?? shown.map(({ name }) => name).join(', '),
-    foot: count(examples, 'example'),
+    foot: single ? examples : `${count(shown.length, 'component')}, ${examples}`,
   }
 }
 
 /** A page of the showcase as a panel that leads to it: a preview, its name, a line on it and how much it shows. */
-export function PagePanel({
-  page,
-  preview,
-  alone,
-}: {
-  page: ShowcasePage
-  preview: React.ReactNode
-  /** It is its group's only page */
-  alone: boolean
-}) {
-  const { title, line, foot } = wordsOf(page, alone)
+export function PagePanel({ page, preview }: { page: ShowcasePage; preview: React.ReactNode }) {
+  const { title, line, foot } = wordsOf(page)
   return (
     <CardGridItem className={cn(SUBGRID_FOUR_ROWS, SHARED_ROWS_SPACE_4.item)}>
       <Card as="article" interactive padding="none" className={SUBGRID_FOUR_ROWS}>

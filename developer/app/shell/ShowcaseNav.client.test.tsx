@@ -159,6 +159,22 @@ describe('ShowcaseNav', () => {
     expect(groups.map((group) => group.open)).toEqual([false, true])
   })
 
+  it('keeps focus on a link that leads to another page of its group', () => {
+    open.path = '/showcase/actions/'
+    const { container, rerender } = render(<ShowcaseNav groups={GROUPS} />)
+    const button = screen.getByRole('link', { name: 'Button' })
+    button.focus()
+    open.path = '/showcase/button/'
+    rerender(<ShowcaseNav groups={GROUPS} />)
+    expect(document.activeElement).toBe(button)
+
+    // To another group's page: that group opens, this one closes
+    open.path = '/showcase/badges/'
+    rerender(<ShowcaseNav groups={GROUPS} />)
+    const groups = [...container.querySelectorAll('details')]
+    expect(groups.map((group) => group.open)).toEqual([false, true])
+  })
+
   it('passes an axe check, whole and filtered', async () => {
     const { container } = render(<ShowcaseNav groups={GROUPS} />)
     await expectAccessible(container)

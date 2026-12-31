@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -38,6 +38,7 @@ async function show(component: string, name: string) {
     <LiveExample {...{ file, name, kind, settings, source }} problem={PROBLEM}>
       {await drawn({ file, name, kind })}
     </LiveExample>,
+    { wrapper: ({ children }) => <article tabIndex={-1}>{children}</article> },
   )
   return { ...view, example: found(view.container.querySelector<HTMLElement>('[data-example]')) }
 }
@@ -65,6 +66,24 @@ describe('an example to try', () => {
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'label' }).value).toBe(start)
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
   }, 20_000)
+
+  it('hands focus to its card when "Start over" goes away', async () => {
+    const { container } = await show('Button', 'Default')
+    await userEvent.click(screen.getByRole('switch', { name: 'disabled' }))
+    screen.getByRole('button', { name: 'Start over' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toBe(container.querySelector('article'))
+  })
+
+  it('does not count passing through with the Tab key as use', async () => {
+    const { example } = await show('Button', 'Default')
+    within(example).getByRole('button').focus()
+    await userEvent.tab()
+    await userEvent.tab({ shift: true })
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeTruthy()
+  })
 
   it('shows the code it was drawn from', async () => {
     const { source } = exampleOf('Button', 'Sizes')
@@ -103,7 +122,8 @@ describe('an example to try', () => {
         As it starts
       </LiveExample>,
     )
-    await userEvent.type(screen.getByRole('textbox', { name: 'label' }), 'b')
+    // Its load is waited for by React, so the typing has to be too
+    await act(() => userEvent.type(screen.getByRole('textbox', { name: 'label' }), 'b'))
     expect(await screen.findByText('This example did not load.')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.getByText('As it starts')).toBeTruthy()

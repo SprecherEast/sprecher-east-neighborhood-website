@@ -27,6 +27,11 @@ describe('the pages of the showcase', () => {
     expect(new Set(slugs).size).toBe(slugs.length)
   })
 
+  it('have a title each, so no two panels say the same', () => {
+    const titles = pages.map(({ title }) => title)
+    expect(new Set(titles).size).toBe(titles.length)
+  })
+
   it('are where the links to their components and configurations lead', () => {
     for (const { href, shown, waiting } of pages) {
       for (const component of [...shown, ...waiting]) {

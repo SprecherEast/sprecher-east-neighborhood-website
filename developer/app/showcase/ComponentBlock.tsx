@@ -55,7 +55,12 @@ export function ComponentBlock({
       id={id}
       tabIndex={-1}
       {...(own ? { 'aria-label': name } : { 'aria-labelledby': `name-of-${id}` })}
-      className={cn('@container rounded-2xl', LANDING, 'target:ring-0')}
+      // On its own page everything is this component's, so there is nothing to tell apart
+      className={cn(
+        '@container rounded-2xl ring-offset-8 ring-offset-background',
+        LANDING,
+        own && 'target:ring-0 target:ring-offset-0',
+      )}
     >
       {!own && (
         <>

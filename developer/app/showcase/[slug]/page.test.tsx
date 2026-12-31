@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,6 +26,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// The page waits for its client examples, so drawing it has to be waited for too
+const open = async (slug: string) => {
+  const page = await Page(at(slug))
+  const view = await act(async () => render(<main>{page}</main>))
+  await screen.findByRole('heading', { level: 1 })
+  return view
+}
 const at = (slug: string) => ({ params: Promise.resolve({ slug }) })
 const pages = readShowcase(process.cwd()).flatMap(pagesOf)
 const BUTTON = found(pages.find(({ slug }) => slug === 'button'))
@@ -44,7 +51,7 @@ describe('the pages of the showcase', () => {
   it.each(pages.map(({ slug }) => slug))(
     'draw every configuration of %s once, at the place its link leads to, with no id twice',
     async (slug) => {
-      const { container } = render(await Page(at(slug)))
+      const { container } = await open(slug)
       const { shown, waiting } = found(pages.find((page) => page.slug === slug))
       const examples = shown.flatMap((component) => component.examples)
       expect([...container.querySelectorAll('article[id]')].map(({ id }) => id)).toEqual(
@@ -60,7 +67,7 @@ describe('the pages of the showcase', () => {
   )
 
   it("name a component's options as the index declares them", async () => {
-    render(await Page(at('button')))
+    await open('button')
     const properties = found(screen.getByRole('heading', { name: 'Properties' }).parentElement)
     // A shared page has one per component: as landmarks they would all be called the same
     expect(screen.queryByRole('region', { name: 'Properties' })).toBeNull()
@@ -75,7 +82,7 @@ describe('the pages of the showcase', () => {
   })
 
   it('list the files that use a component over the page, and Escape closes them', async () => {
-    render(await Page(at('button')))
+    await open('button')
     const { usedBy } = found(BUTTON.own)
     const trigger = screen.getByRole('button', { name: `Used in ${usedBy.length} files` })
     await userEvent.click(trigger)
@@ -91,7 +98,7 @@ describe('the pages of the showcase', () => {
   })
 
   it('head each smaller component of a group, then name those with no example yet', async () => {
-    render(await Page(at(GROUP.slug)))
+    await open(GROUP.slug)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(GROUP.title)
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       ...GROUP.shown.map(({ name }) => name),
@@ -106,7 +113,7 @@ describe('the pages of the showcase', () => {
   })
 
   it.each(['button', GROUP.slug])('pass an axe check (%s)', async (slug) => {
-    const { container } = render(<main>{await Page(at(slug))}</main>)
+    const { container } = await open(slug)
     await expectAccessible(container)
   })
 })

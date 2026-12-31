@@ -23,14 +23,14 @@ export type SwitchControlProps = Omit<
   defaultChecked?: boolean
   /** Called with the new value each time the switch is turned */
   onCheckedChange?: (checked: boolean) => void
-  /** Greys the switch out and stops it taking a press or a key */
+  /** Grays the switch out and stops it taking a press or a key */
   disabled?: boolean
   /** The name the value is sent under in a form */
   name?: string
   /** What a form receives when the switch is on (`on` when left out) */
   value?: string
   /**
-   * The colour of the track while on (any CSS colour), for a switch that stands for a colour drawn elsewhere, such as
+   * The color of the track while on (any CSS color), for a switch that stands for a color drawn elsewhere, such as
    * a line on a chart; the thumb is then white. Without it the track is the theme's fill.
    */
   colour?: string
