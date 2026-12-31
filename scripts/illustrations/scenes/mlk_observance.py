@@ -33,7 +33,8 @@ def swag(x0, y0, x1, y1, drop):
     mid = (x0 + x1) / 2
     low = max(y0, y1) + drop
     g = f'<path d="M{x0},{y0} L{x1},{y1} Q{x1 - 6},{low - 8} {mid},{low} Q{x0 + 6},{low - 8} {x0},{y0} Z" fill="{VELVET}" {O}/>'
-    g += "".join(f'<path d="M{x0 + 10 + k * 9},{y0 + 3} Q{mid},{low * f + (y0 + y1) / 2 * (1 - f):.0f} {x1 - 10 - k * 9},{y1 + 3}" fill="none" stroke="{VELVET_DARK}" stroke-width="5"/>' for k, f in enumerate((1.12, .82, .5)))
+    rim = lambda x: y0 + (y1 - y0) * (x - x0) / (x1 - x0) - 5              # the folds start and end above the swag's top edge, under the arch
+    g += "".join(f'<path d="M{x0 + 10 + k * 9},{rim(x0 + 10 + k * 9):.0f} Q{mid},{low * f + (y0 + y1) / 2 * (1 - f):.0f} {x1 - 10 - k * 9},{rim(x1 - 10 - k * 9):.0f}" fill="none" stroke="{VELVET_DARK}" stroke-width="5"/>' for k, f in enumerate((1.12, .82, .5)[:3 if y0 == y1 else 2]))
     return g + outlined(f"M{x0},{y0} Q{x0 + 6},{low - 8} {mid},{low} Q{x1 - 6},{low - 8} {x1},{y1}", FRINGE, 8, 2)
 
 
@@ -57,13 +58,13 @@ def theater():
 
 
 def singer(x, y, s, shirt, skin, hair, long, pose):
-    """One singer facing us: "sheet" holds a song sheet, "clap" claps, "rest" folds the hands, "down" lets
-    the arms hang, "behind" keeps the hands behind the back."""
+    """One singer facing us: "sheet" holds a song sheet, "clap" claps, "rest" folds the hands, "behind"
+    keeps them behind the back."""
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
     g = f'<g transform="translate({x},{y}) scale({s:.3f})">{long_hair(hair, o)}</g>' if long else ""
     body = person(x, y, s, shirt=shirt, pants=TROUSERS, skin=skin, hair=hair, arm="none")
     at = lambda a, b: (x + a * s, y + b * s)
-    hand, elbow = {"sheet": ((13, -124), (31, -126)), "clap": ((4, -138), (32, -130)), "rest": ((5, -108), (28, -128)), "down": ((30, -100), (31, -130)), "behind": ((14, -112), (32, -130))}[pose]
+    hand, elbow = {"sheet": ((13, -124), (31, -126)), "clap": ((4, -138), (32, -130)), "rest": ((5, -108), (28, -128)), "behind": ((14, -112), (26, -128))}[pose]
     sheet = f'<rect x="{x - 15 * s:.1f}" y="{y - 154 * s:.1f}" width="{30 * s:.1f}" height="{32 * s:.1f}" fill="{PAPER}" stroke="{NAVY}" stroke-width="2.5"/>' if pose == "sheet" else ""
     arms = "".join(arm((at(d * 22, -159), at(d * elbow[0], elbow[1]), at(d * hand[0], hand[1])), shirt, skin, s) for d in (-1, 1))
     return g + (arms + body if pose == "behind" else body + sheet + arms)
@@ -77,13 +78,13 @@ def choir(x0, x1):
     poses = ("sheet", "rest", "clap", "sheet", "clap")
     # hands stay whole: behind another singer they are up, clapping or with a sheet; beside the director they
     # are behind the back
-    near = {(0, 3): "behind", (0, 4): "behind", (1, 2): "clap", (1, 3): "clap", (1, 4): "clap"}
+    near = {(0, 3): "behind", (0, 4): "behind", (1, 2): "clap", (1, 3): "clap", (1, 4): "clap", (2, 5): "clap"}
     n, g = 8, ""
     gap = (x1 - x0) / (n - .5)
     for row in (3, 2, 1, 0):
         y = FLOOR - row * STEP
         if row:   # the riser this row stands on
-            g += f'<rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 112:.0f}" height="{STEP + 4}" fill="{RISER}" {O}/><rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 112:.0f}" height="9" fill="{SILVER}" {O}/>'
+            g += f'<rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 117:.0f}" height="{STEP + 4}" fill="{RISER}" {O}/><rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 117:.0f}" height="9" fill="{SILVER}" {O}/>'
         for k in range(n):
             x = round(x0 + gap * (k + (.5 if row % 2 else 0)), 1)
             i = k * 3 + row * 5
@@ -92,13 +93,14 @@ def choir(x0, x1):
             skin = skins[(k + row) % 4]
             hair = hairs[skin][(k // 2 + row) % len(hairs[skin])]
             g += singer(x, y, round(s * (1 + .03 * ((i * 7) % 5 - 2) / 2), 3), worn[(k + 2 * row) % len(worn)], skin, hair, (k * 2 + row) % 3 == 0, near.get((row, k), "clap" if row and poses[i % 5] == "rest" else poses[i % 5]))
-    place("choir on risers", x0 - 38, FLOOR - 3 * STEP - 206, x1 + 74, FLOOR + 6)
+        if row == 3: g += end_rail(x1 + 49, y + 2)   # behind the nearer rows
+    place("choir on risers", x0 - 38, FLOOR - 3 * STEP - 206, x1 + 79, FLOOR + 6)
     return g
 
 
-def end_rail(x, y, w=30, h=118):
+def end_rail(x, y, w=18, h=118):
     """The safety rail at the end of the top riser: a closed loop on two posts, with a bar across the middle."""
-    return outlined(f"M{x},{y} V{y - h + 12} q0,-12 12,-12 H{x + w - 12} q12,0 12,12 V{y} M{x},{y - h * .5:.0f} H{x + w}", SILVER, 5, 2.5)
+    return outlined(f"M{x},{y} V{y - h + w / 2:g} q0,-{w / 2:g} {w / 2:g},-{w / 2:g} q{w / 2:g},0 {w / 2:g},{w / 2:g} V{y} M{x},{y - h * .5:.0f} H{x + w}", SILVER, 5, 2.5)
 
 
 def director(x, y):
@@ -106,8 +108,9 @@ def director(x, y):
     s = s_person(PPM * 1.06, 1.74)
     g = person(x, y, s, shirt=CREAM, pants=TROUSERS, skin=SKIN_DARK, hair=ESPRESSO, arm="none", back=True)
     at = lambda a, b: (x + a * s, y + b * s)
-    (l, v), (rr, _), (m, b) = at(-20.5, -112), at(20.5, -112), at(0, -80)
-    g += f'<path d="M{l:.1f},{v:.1f} L{l - 3:.1f},{b:.1f} H{rr + 3:.1f} L{rr:.1f},{v:.1f}" fill="{CREAM}" {O}/><path d="M{m:.1f},{at(0, -164)[1]:.1f} V{b:.1f}" stroke="{ARCH_SHADE}" stroke-width="3"/>'   # the jacket's hem and back seam
+    o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
+    g += (f'<g transform="translate({x},{y}) scale({s:.3f})"><path d="M-23,-166 Q0,-172 23,-166 L23.5,-80 Q0,-76 -23.5,-80 Z" fill="{CREAM}" {o}/>'   # a jacket to the hip,
+          f'<path d="M0,-164 V-81" stroke="{ARCH_SHADE}" stroke-width="2.5"/></g>')                                                                 # with a seam down the back
     return g + "".join(arm((at(d * 21, -158), at(d * 43, -136), at(d * 62, -170)), CREAM, SKIN_DARK, s) for d in (-1, 1))
 
 
@@ -117,8 +120,8 @@ def lectern(x, y):
     g = outlined(f"M{x + 8},{y - h:.0f} q2,-34 -16,-44", SILVER, 4, 2) + f'<ellipse cx="{x - 11}" cy="{y - h - 46:.0f}" rx="9" ry="6" fill="{SILVER}" {O}/>'
     g += f'<path d="M{x - 22},{y - h + 30:.0f} H{x + 22} L{x + 26},{y - 10} H{x - 26} Z" fill="{LIGHT_WOOD}" {O}/><path d="M{x},{y - h + 34:.0f} V{y - 12}" stroke="{LIGHT_WOOD2}" stroke-width="4"/>'
     g += f'<rect x="{x - 36}" y="{y - 12}" width="72" height="12" fill="{LIGHT_WOOD2}" {O}/>'
-    g += f'<path d="M{x - 38},{y - h:.0f} H{x + 38} L{x + 46},{y - h + 36:.0f} H{x - 46} Z" fill="{CUT_WOOD}" {O}/>'
-    place("lectern", x - 46, y - h - 52, x + 46, y)
+    g += f'<path d="M{x - 35},{y - h:.0f} H{x + 35} L{x + 42},{y - h + 36:.0f} H{x - 42} Z" fill="{CUT_WOOD}" {O}/>'
+    place("lectern", x - 42, y - h - 52, x + 42, y)
     return g
 
 
@@ -137,7 +140,7 @@ def neighbor(x, crown, s, shirt, skin, hair, style="short"):
 # the row in front of us: how far below the tallest, shirt, skin, hair, how it is worn
 HOUSE = ((4, DENIM, SKIN_LIGHTEST, CHESTNUT, "long"), (0, MUSTARD, SKIN_DARKEST, ESPRESSO, "curls"), (13, BERRY, SKIN_DARK, ESPRESSO, "short"),
          (13, PINE, SKIN_LIGHT, FROST, "bald"), (2, TAN, SKIN_DARKEST, VIOLET, "wrap"), (12, LINEN, SKIN_LIGHTEST, FROST, "bun"),
-         (3, BLUE, SKIN_LIGHT, UMBER, "short"), (8, MOSS, SKIN_DARK, ESPRESSO, "long"), (1, CREAM, SKIN_LIGHTEST, HAZEL, "short"),
+         (18, BLUE, SKIN_LIGHT, UMBER, "short"), (8, MOSS, SKIN_DARK, ESPRESSO, "long"), (1, CREAM, SKIN_LIGHTEST, HAZEL, "short"),
          (11, VIOLET, SKIN_DARKEST, ESPRESSO, "bun"), (5, SILVER, SKIN_LIGHT, SANDY, "long"), (2, FERN, SKIN_DARK, ESPRESSO, "bald"),
          (9, CARROT, SKIN_LIGHTEST, ASH, "curls"), (4, BERRY, SKIN_DARKEST, "#2f8f8a", "wrap"), (0, DENIM, SKIN_LIGHT, CHESTNUT, "short"))
 
@@ -153,7 +156,7 @@ def seats():
 
 def scene_mlk_observance():
     x0, x1 = 88, 648
-    c = choir(x0, x1) + end_rail(x1 + 42, FLOOR - 3 * STEP + 2)
-    c += director(round(x0 + (x1 - x0) / 7.5 * 3.5), 848) + lectern(757, 848)
+    c = choir(x0, x1)
+    c += director(round(x0 + (x1 - x0) / 7.5 * 3.5), 848) + lectern(762, 834)
     c = focal_group(c, "the community choir on its risers", 35)
     return theater() + lowered(c + seats(), 1) + panel(*PANEL)
