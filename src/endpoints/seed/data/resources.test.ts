@@ -28,4 +28,18 @@ describe('seeded resources: facts a neighbor relies on', () => {
 
     expect(hosts).not.toContain('board.countyofdane.com')
   })
+
+  // The live records get the same addresses from the `resource_links` migration (#2207)
+  it.each([
+    ['Door Creek Park', 'https://www.cityofmadison.com/parks/find-a-park/door-creek'],
+    ['Elvehjem Sanctuary', 'https://www.cityofmadison.com/parks/find-a-park/elvehjem-sanctuary'],
+    ['Pinney Branch', 'https://www.madisonpubliclibrary.org/locations/pinney-library'],
+    ['Recycling & Trash', 'https://www.cityofmadison.com/streets/trash-recycling'],
+    [
+      'Neighborhood Associations',
+      'https://www.cityofmadison.com/dpced/planning/neighborhoods/organizations',
+    ],
+  ])('links %s to its own page', (title, url) => {
+    expect(byTitle(new RegExp(title))?.url).toBe(url)
+  })
 })

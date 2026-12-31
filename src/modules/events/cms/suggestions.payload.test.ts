@@ -22,7 +22,7 @@ let h: Awaited<ReturnType<typeof bootSuggestionHarness>>
 
 beforeAll(async () => {
   h = await bootSuggestionHarness('events')
-}, 60_000)
+})
 
 const event = (n: number): SuggestedEvent => ({
   ...suggestedItem(n, h.categoryIds),

@@ -11,6 +11,7 @@ import { toThisWeekRequest, type StoredEventsThisWeekBlock } from './mappers'
 import {
   findEventDraftBySlug,
   findEventPage,
+  findEventSlug,
   findEventsAfter,
   findUpcomingEvents,
   getEventBySlug,
@@ -32,6 +33,7 @@ export const eventsAdapter: EventsAdapter<StoredEventsThisWeekBlock> = {
     findUpcoming: findUpcomingEvents,
     findInWindow: findEventsInWindow,
     getBySlug: getEventBySlug,
+    findSlug: findEventSlug,
     listSlugs: listEventSlugs,
     listCategoryIds,
   },

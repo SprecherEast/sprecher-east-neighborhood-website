@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
 
 import { MAX_PAGE } from '@/platform/lib'
-import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/payload/adminRoutes'
+import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/lib/adminRoutes'
 
 import { config, isValidPagingPath, proxy } from './proxy'
 
@@ -11,6 +11,8 @@ describe('isValidPagingPath', () => {
   it.each([
     '/posts/page/1',
     `/posts/page/${MAX_PAGE}`,
+    '/past-news/page/2',
+    `/past-news/page/${MAX_PAGE}`,
     '/events/list/upcoming/2',
     '/events/list/past/1',
     '/events/category/civic',
@@ -26,6 +28,10 @@ describe('isValidPagingPath', () => {
     '/posts/page/02',
     `/posts/page/${MAX_PAGE + 1}`,
     '/posts/page/2/extra',
+    '/past-news/page/zz',
+    '/past-news/page/0',
+    `/past-news/page/${MAX_PAGE + 1}`,
+    '/past-news/page/2/extra',
     '/events/list/x1/1',
     '/events/list/upcoming/zz',
     '/events/list/upcoming',
@@ -47,6 +53,7 @@ describe('isValidPagingPath', () => {
     expect(isValidPagingPath('/posts/page')).toBe(true)
     expect(isValidPagingPath('/events/list')).toBe(true)
     expect(isValidPagingPath('/posts/some-post')).toBe(true)
+    expect(isValidPagingPath('/past-news')).toBe(true)
     expect(isValidPagingPath('/events')).toBe(true)
     expect(isValidPagingPath('/events/category')).toBe(true)
   })
@@ -133,6 +140,8 @@ describe('matcher', () => {
   it.each([
     '/posts/page/2',
     '/posts/page/zz',
+    '/past-news/page/2',
+    '/past-news/page/zz',
     '/events/list/upcoming/1',
     '/events/list/x1/1',
     '/events/category/civic',

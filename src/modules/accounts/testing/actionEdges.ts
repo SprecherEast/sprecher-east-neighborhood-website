@@ -1,13 +1,12 @@
 import type * as PayloadModule from 'payload'
 import { vi } from 'vitest'
 
-// For the server action tests: the edges are replaced (Payload's operations, its Next.js sign-in
-// helper and Next's request APIs); the actions, use cases, data functions and Payload's own cookie
-// generators under them run for real. A test file mocks with these factories, then imports the
-// actions:
+// For the server action tests: the edges are replaced (Payload's operations and Next's request
+// APIs, which the actions reach through the Web request port's Next.js adapter); the actions, use
+// cases, data functions and Payload's own cookie generators under them run for real. A test file
+// mocks with these factories, then imports the actions:
 //
 //   vi.mock('payload', async (importActual) => payloadWithEdges(await importActual()))
-//   vi.mock('@payloadcms/next/auth', () => nextAuthWithEdges())
 //   vi.mock('@payload-config', () => ({ default: {} }))
 //   vi.mock('next/headers', () => nextHeadersWithEdges())
 //   vi.mock('next/server', async (importActual) => nextServerWithEdges(await importActual()))
@@ -26,8 +25,6 @@ export const edges = {
   sendEmail: vi.fn(),
   verifyEmail: vi.fn(),
   logoutOperation: vi.fn(),
-  /** `login` from `@payloadcms/next/auth`: Payload's sign-in, which also sets the cookie */
-  signInHelper: vi.fn(),
   deleteCookie: vi.fn(),
   /** A cookie the request sent: none unless a test says so */
   getCookie: vi.fn(),
@@ -67,8 +64,6 @@ export const nextHeadersWithEdges = () => ({
   headers: async () => requestHeaders,
   cookies: async () => ({ get: edges.getCookie, set: edges.setCookie, delete: edges.deleteCookie }),
 })
-
-export const nextAuthWithEdges = () => ({ login: edges.signInHelper })
 
 /**
  * Work the use cases handed to the background tasks port, which the actions bind to the Next.js

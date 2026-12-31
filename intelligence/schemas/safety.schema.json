@@ -3,11 +3,17 @@
   "$id": "https://sprechereast.com/intelligence/schemas/safety.schema.json",
   "title": "What counts as a safety item (safety.yaml)",
   "type": "object",
-  "required": ["version", "meaning", "sources"],
+  "required": ["version", "meaning", "routine", "sources"],
   "additionalProperties": false,
   "properties": {
     "version": { "type": "integer", "minimum": 1 },
     "meaning": { "type": "string", "minLength": 1, "maxLength": 900 },
+    "routine": {
+      "description": "What may go live without the owner (#1658): the owner's definition, judged by meaning by the separate reviewer.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 900
+    },
     "sources": {
       "description": "Ids of sources in sources.yaml whose items are safety by nature; every item from one is held for a person. Each must name a registered source (checked at load and by check-intelligence).",
       "type": "array",

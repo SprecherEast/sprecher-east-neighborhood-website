@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test'
 
-import { BILL_POST_PATH as POST, BILL_WIDTHS as WIDTHS } from './support/billRows'
+import { BILL_POST_PATH as POST, BILL_WIDTHS as WIDTHS, valueBox } from './support/billRows'
 import { expect, test } from './support/test'
 
 // The Estimate button on each panel of the whole bill (#1417): the only thing that opens a toast,
@@ -23,7 +23,7 @@ for (const width of WIDTHS) {
     await page.locator('[data-city]').scrollIntoViewIfNeeded()
     await page.waitForTimeout(800)
     await expect(accept).toHaveCount(0)
-    const value = page.getByRole('textbox', { name: 'Enter your assessed value' })
+    const value = await valueBox(page)
     await value.fill('$750,000')
     await page.getByRole('button', { name: 'Estimate', exact: true }).click()
     await page.getByRole('button', { name: '2026', exact: true }).click()

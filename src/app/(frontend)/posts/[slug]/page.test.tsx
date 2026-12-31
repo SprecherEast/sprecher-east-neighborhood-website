@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { documentHref } from '@/platform/lib/documentHref'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { READING_COLUMN } from '@/platform/ui/layoutSizes'
 
@@ -11,9 +12,15 @@ const mocks = vi.hoisted(() => ({
   richText: vi.fn(),
   redirects: vi.fn(),
   forumPrompt: vi.fn(),
+  draft: { isEnabled: false },
 }))
-vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: false }) }))
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: mocks.draft.isEnabled }) }))
+// The listener talks to Payload's admin and the Next router, which a page test has no use for
+vi.mock('@/platform/payload/site/LivePreviewListener.client', () => ({
+  LivePreviewListener: () => <div data-testid="live-preview" />,
+}))
 vi.mock('@/modules/news/server', () => ({
+  postHref: ({ slug }: { slug: string }) => documentHref('posts', slug),
   findRecentPosts: async () => [],
   getPostBySlug: mocks.getPostBySlug,
   listPostSlugs: async () => [],
@@ -22,6 +29,7 @@ vi.mock('@/modules/news/server', () => ({
   postJsonLd: () => ({}),
   SidebarPosts: () => null,
 }))
+vi.mock('@/platform/seo/generateMeta', () => ({ generateMeta: async () => ({}) }))
 vi.mock('@/modules/events/server', () => ({
   findUpcomingEvents: async () => [],
   SidebarEvents: () => null,
@@ -38,15 +46,20 @@ vi.mock('@/modules/site/server', () => ({
     mocks.forumPrompt(props)
     return null
   },
+}))
+vi.mock('../../redirects', () => ({
   PayloadRedirects: (props: unknown) => {
     mocks.redirects(props)
     return null
   },
 }))
-import PostPage from './page'
+import PostPage, { generateMetadata } from './page'
 
 afterEach(cleanup)
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  mocks.draft.isEnabled = false
+})
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) })
 
@@ -105,6 +118,19 @@ describe('/posts/[slug]', () => {
     expect(screen.queryByText(/stronger Sprecher East community/)).toBeNull()
   })
 
+  it('mounts the Live Preview listener only in draft mode (#1864)', async () => {
+    const content = { root: { type: 'root', children: [] } }
+    mocks.getPostBySlug.mockResolvedValue({ slug: 'park-cleanup', title: 'Park cleanup', content })
+
+    render(await PostPage(params('park-cleanup')))
+    expect(screen.queryByTestId('live-preview')).toBeNull()
+
+    cleanup()
+    mocks.draft.isEnabled = true
+    render(await PostPage(params('park-cleanup')))
+    expect(screen.getByTestId('live-preview')).toBeTruthy()
+  })
+
   it('follows a redirect, or answers 404, when there is no such post', async () => {
     mocks.getPostBySlug.mockResolvedValue(null)
 
@@ -112,5 +138,44 @@ describe('/posts/[slug]', () => {
 
     expect(mocks.redirects).toHaveBeenCalledWith({ url: '/posts/gone' })
     expect(mocks.richText).not.toHaveBeenCalled()
+  })
+})
+
+// The addresses the page names, pinned as they were before `documentHref` made them (#2067)
+describe('/posts/[slug] addresses', () => {
+  const content = { root: { type: 'root', children: [] } }
+
+  it.each([
+    ['park-cleanup', '/posts/park-cleanup'],
+    ['caf%C3%A9-night', '/posts/café-night'],
+  ])(
+    'looks up a redirect for %s at %s, when there is no post and when there is',
+    async (slug, url) => {
+      mocks.getPostBySlug.mockResolvedValue(null)
+      render(await PostPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ url })
+
+      cleanup()
+      mocks.getPostBySlug.mockResolvedValue({
+        slug: 'park-cleanup',
+        title: 'Park cleanup',
+        content,
+      })
+      render(await PostPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ disableNotFound: true, url })
+    },
+  )
+
+  it('names the post’s page as its og:url', async () => {
+    mocks.getPostBySlug.mockResolvedValue({
+      kind: 'post',
+      slug: 'park-cleanup',
+      title: 'Park cleanup',
+      content,
+    })
+
+    const meta = await generateMetadata(params('park-cleanup'))
+
+    expect(meta.openGraph?.url).toBe('/posts/park-cleanup')
   })
 })

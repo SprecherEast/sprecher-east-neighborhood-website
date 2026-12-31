@@ -1,0 +1,42 @@
+[
+  {
+    "name": "setDraftPictures",
+    "description": "Put pictures from the site’s approved library on a draft your own run filed with submitSuggestion, while it still waits for review, named by collection, id and exact title. Never on another agent’s draft or anything that is or was live. The first picture is the cover (card and link preview); each other one replaces a line [picture: name] in the draft’s text. It never uploads or fetches a picture. Calling it again replaces what it placed. Answers {\"status\":\"pictures-set\",\"collection\",\"id\",\"cover\",\"inText\"}.",
+    "input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "enum": ["events", "posts"],
+          "description": "posts or events."
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The item’s id in that collection."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The draft’s exact title, as you filed it."
+        },
+        "pictures": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "description": "Names of pictures in the approved library, in order: the first is the cover; each other one goes where the draft’s text has a line [picture: name]."
+        }
+      },
+      "required": ["collection", "id", "title", "pictures"],
+      "additionalProperties": false
+    }
+  }
+]

@@ -1,6 +1,8 @@
 // Sign in with Google (#188, decision 0020): the providers, when each is on, and the
 // rule for what a provider's answer may do to an account. Pure: no Payload, no Next.js.
 
+import type { AccountId } from './ids'
+
 /**
  * The providers the site can sign in with: OpenID Connect providers, so another one is a new entry
  * here and in `data/oauthProviders.ts`. Only Google is on (#312).
@@ -9,19 +11,10 @@ export const SOCIAL_PROVIDERS = ['google'] as const
 
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number]
 
-/** Set in the context of every create from a provider: the users collection then forces the
- * guest role (`guestOnlyFromProviders`). */
-export const SOCIAL_SIGN_IN_CONTEXT = 'socialSignIn'
-
 /** The provider's name as residents read it on the buttons. */
 export const SOCIAL_PROVIDER_NAMES: Record<SocialProvider, string> = {
   google: 'Google',
 }
-
-/** The account field that holds each provider's subject: the identity, never the email. */
-export const SOCIAL_SUBJECT_FIELDS = {
-  google: 'googleSub',
-} as const satisfies Record<SocialProvider, string>
 
 /** The `.env.local` keys each provider needs. A provider is on only when both are set. */
 const PROVIDER_KEYS: Record<SocialProvider, { id: string; secret: string }> = {
@@ -55,12 +48,6 @@ export function parseSocialProvider(value: unknown): SocialProvider | null {
 /** The query parameter `/login` reads to show how a provider sign-in ended. */
 export const SOCIAL_RESULT_PARAM = 'social'
 
-/** Where a provider sends the person back, on this site's own address. */
-export const socialCallbackPath = (provider: SocialProvider) => `/auth/${provider}/callback`
-
-/** Where a sign-in with a provider starts. */
-export const socialStartPath = (provider: SocialProvider) => `/auth/${provider}`
-
 /** What a provider said about the person, once its answer was checked. */
 export type SocialProfile = {
   provider: SocialProvider
@@ -72,13 +59,19 @@ export type SocialProfile = {
   name: string | null
 }
 
-/** An account the rule may act on, as much of it as the rule needs. */
-export type SocialAccount = {
-  id: number
+/**
+ * What the sign-in rule needs to know about an account: its role, whether its address is
+ * verified, and until when it is locked (`null` for never). Passkey sign-in reads it through the
+ * store's `signInStanding` (#1893).
+ */
+export type SignInStanding = {
   role: string
   verified: boolean
   lockedUntil: Date | null
 }
+
+/** An account the rule may act on, as much of it as the rule needs. */
+export type SocialAccount = SignInStanding & { id: AccountId }
 
 /**
  * Why a sign-in with a provider didn't open an account. Fixed codes only: the page shows a fixed
@@ -89,7 +82,7 @@ export type SocialSignInFailure = 'failed' | 'no-email' | 'unavailable' | 'too-m
 /** What to do with a provider's answer. */
 export type SocialDecision =
   /** A returning person, found by the provider's subject */
-  | { kind: 'sign-in'; accountId: number }
+  | { kind: 'sign-in'; accountId: AccountId }
   /** A verified email no account uses: a new guest account, already verified */
   | { kind: 'create-verified' }
   /**
@@ -107,7 +100,7 @@ const SIGN_IN_ROLES = new Set(['admin', 'editor', 'guest', 'resident'])
  * Whether an account may be signed in to at all, by any way but its password: not locked (#140),
  * verified, and not an agent. Passkey sign-in (decision 0021) asks the same.
  */
-export function canSignInTo(account: SocialAccount, now: Date): boolean {
+export function canSignInTo(account: SignInStanding, now: Date): boolean {
   const locked = account.lockedUntil !== null && account.lockedUntil > now
   return !locked && account.verified && SIGN_IN_ROLES.has(account.role)
 }

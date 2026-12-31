@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sprechereast.com/intelligence/schemas/review.schema.json",
-  "title": "Review output: the separate reviewer's judgment of one draft",
-  "description": "What the reviewer returns for one draft (prompts/review.md). `judgment` has exactly the shape the site's publish rule reads (src/modules/agents/domain/publishRule.ts, readJudgment), with one stage per check; `links` is one line per link for the run's report. The scout records both and never sends the judgment with the draft (scheduled-run.md). The schema holds the rule that unsure is never routine: a link that doesn't plainly land fails the links stage, and any stage, topic or flag that isn't clear makes the whole judgment not routine.",
+  "title": "Review output: the separate reviewer's judgment of one draft, as recordReview takes it",
+  "description": "What the reviewer returns for one draft (prompts/review.md). `record` is exactly the arguments recordReview takes (src/modules/agents/cms/tools/reviews.ts): the draft's collection, id and exact title, the version token findReviewQueue gave, unchanged, and a `judgment` in the shape the site's publisher reads (readReviewJudgment in src/modules/agents/domain/review.ts), with one stage per check. `links` is one line per link, the reviewer's own working, never sent. The schema holds the rule that unsure is never routine: a link that doesn't plainly land fails the links stage, and any stage, topic or flag that isn't clear makes the whole judgment not routine.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["judgment", "links"],
+  "required": ["record", "links"],
   "properties": {
-    "judgment": { "$ref": "#/$defs/judgment" },
+    "record": { "$ref": "#/$defs/record" },
     "links": {
-      "description": "Every link in the draft's text and official links, once each, in the order they appear.",
+      "description": "Every link the draft shows, once each: its text's links in the order they appear, then its registration link and its source link, the same links the site's publisher checks again.",
       "type": "array",
       "minItems": 1,
       "maxItems": 30,
@@ -19,7 +19,7 @@
         "required": ["words", "url", "finalUrl", "status", "lands", "note"],
         "properties": {
           "words": {
-            "description": "The link's own words in the draft, or the official link's label when it has none.",
+            "description": "The link's own words in the draft; for the registration or source link, what it is.",
             "type": "string",
             "minLength": 1,
             "maxLength": 200
@@ -65,16 +65,21 @@
       "then": {
         "type": "object",
         "properties": {
-          "judgment": {
+          "record": {
             "type": "object",
             "properties": {
-              "stages": {
-                "type": "array",
-                "contains": {
-                  "type": "object",
-                  "properties": {
-                    "stage": { "const": "links" },
-                    "verdict": { "enum": ["safety", "uncertain"] }
+              "judgment": {
+                "type": "object",
+                "properties": {
+                  "stages": {
+                    "type": "array",
+                    "contains": {
+                      "type": "object",
+                      "properties": {
+                        "stage": { "const": "links" },
+                        "verdict": { "enum": ["safety", "uncertain"] }
+                      }
+                    }
                   }
                 }
               }
@@ -85,6 +90,25 @@
     }
   ],
   "$defs": {
+    "record": {
+      "description": "recordReview's arguments, every one and nothing else: the draft as findReviewQueue named it, and the judgment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collection", "id", "title", "version", "judgment"],
+      "properties": {
+        "collection": { "$ref": "common.schema.json#/$defs/collection" },
+        "id": { "$ref": "common.schema.json#/$defs/documentId" },
+        "title": {
+          "description": "The draft's exact title, as findReviewQueue gave it.",
+          "$ref": "draft.schema.json#/properties/title"
+        },
+        "version": {
+          "description": "The version token findReviewQueue gave with the draft, unchanged: a review of any other is refused.",
+          "$ref": "review-input.schema.json#/properties/draft/properties/version"
+        },
+        "judgment": { "$ref": "#/$defs/judgment" }
+      }
+    },
     "verdict": {
       "description": "The publish rule's verdicts (VERDICTS): only routine can publish.",
       "enum": ["routine", "safety", "uncertain"]

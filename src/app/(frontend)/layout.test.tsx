@@ -7,7 +7,7 @@ vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-poppins' }
 const draft = vi.hoisted(() => ({ isEnabled: false }))
 vi.mock('next/headers', () => ({ draftMode: async () => draft }))
 vi.mock('@/modules/site/server', () => ({ SiteHeader: () => null, SiteFooter: () => null }))
-vi.mock('@/platform/ui/AdminBar.client', () => ({ AdminBar: () => null }))
+vi.mock('@/platform/payload/site/AdminBar.client', () => ({ AdminBar: () => null }))
 vi.mock('@/modules/accounts/server', () => ({
   AccountMenu: () => null,
   AccountProvider: ({ children }: { children: ReactNode }) => children,

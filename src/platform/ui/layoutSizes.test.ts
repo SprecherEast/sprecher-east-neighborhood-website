@@ -7,6 +7,7 @@ import {
   CHART_LARGE_WIDTH,
   CHART_SMALL_WIDTH,
   FIGURE_GAP,
+  HEADER_BAR,
   HERO_BELOW_GAP,
   HERO_BOTTOM_SPACE,
   HERO_FADE_LENGTH,
@@ -25,6 +26,7 @@ import {
   SUBGRID_FOUR_ROWS,
   SUBGRID_THREE_ROWS,
   READING_WIDTH_LG,
+  WIDE_QUERY,
 } from './layoutSizes'
 
 const globalsCss = readFileSync(join(process.cwd(), 'src/app/(frontend)/globals.css'), 'utf8')
@@ -51,6 +53,19 @@ describe('layout sizes', () => {
     expect(CHART_LARGE_WIDTH).toContain('max-w-[var(--chart-large-width)]')
     expect(FIGURE_GAP).toBe('my-[var(--figure-gap)]')
     expect(LEGEND_GAP).toBe('-mt-[calc(var(--figure-gap)_-_var(--legend-gap))]')
+  })
+
+  it("name the theme's `lg` as a media query, so script and stylesheet change layout at one width", () => {
+    const lg = /--breakpoint-lg:\s*([\d.]+rem)/.exec(globalsCss)?.[1]
+    // 960px, so a phone's "desktop site" mode (about 980px) gets the desktop layout (#545)
+    expect(lg).toBe('60rem')
+    expect(WIDE_QUERY).toBe(`(min-width: ${lg})`)
+  })
+
+  it('keep the look of the header bar (#2152)', () => {
+    expect(HEADER_BAR).toBe(
+      'sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md',
+    )
   })
 
   it('give the article picture and the row beside it the same two widths (#1333)', () => {

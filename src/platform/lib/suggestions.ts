@@ -86,12 +86,6 @@ export type SuggestionIntake<Suggestion extends SuggestedItem> = {
 
   /** Stores the suggestion as the caller and files it as `filing` says. */
   store(suggestion: Suggestion, filing: Filing): Promise<StoreAnswer>
-
-  /**
-   * Sets a stored item back to an unpublished suggestion waiting for review. The reason replaces
-   * the item's decision record: a held item is told by why it was held, not by what came before.
-   */
-  hold(id: ItemId, decision: string): Promise<void>
 }
 
 /**
@@ -135,8 +129,8 @@ export type Provenance = {
   agentRunId: string | null
 }
 
-/** The latest draft of a post: what the owner's tool reads and may change. */
-export type PostDraft = {
+/** What the latest draft of any item holds: what the owner's tool reads and may change. */
+export type ItemDraft = {
   title: string
   summary: string
   previewTitle: string | null
@@ -148,8 +142,11 @@ export type PostDraft = {
   categoryIds: readonly ItemId[]
 }
 
-/** An event's draft: a post's and the day, the times and where to register. */
-export type EventDraft = PostDraft & {
+/** A post's draft: an item's and the last day, `YYYY-MM-DD`, it is current news, `null` for none. */
+export type PostDraft = ItemDraft & { currentUntil: string | null }
+
+/** An event's draft: an item's and the day, the times and where to register. */
+export type EventDraft = ItemDraft & {
   day: string
   timeStart: string | null
   timeEnd: string | null
@@ -167,6 +164,12 @@ export type ReviewedItem<Draft> = {
   draft: Draft
   /** The two pictures of the live version; both `null` while nothing is live. */
   livePictures: { coverId: ItemId | null; previewImageId: ItemId | null }
+  /**
+   * Every field in which the latest version differs from the live one, by the store's own names,
+   * fields the draft above doesn't carry included (#2208); `null` while nothing is live, or when
+   * the latest version isn't known (`latestVersion`).
+   */
+  differsFromLive: readonly string[] | null
   provenance: Provenance
 }
 
@@ -181,9 +184,32 @@ export type ListedItem = { id: ItemId; title: string }
 export type SaveAnswer =
   { status: 'saved'; slug: string | null; refreshed: boolean } | { status: 'refused' }
 
+/**
+ * What publishing did: a save's answer; `stale` when the caller named the version it read and
+ * another version is the latest, or went live in its place (`LiveCheck`); or `liveUnreviewed` when
+ * the item went live and the version named can't be confirmed as the one live, nor the item taken
+ * back.
+ */
+export type PublishAnswer = SaveAnswer | LiveCheck
+
+/**
+ * What taking back or saving a draft did: a save's answer, or `stale` when the version named is no
+ * longer the latest.
+ */
+export type VersionedSaveAnswer = SaveAnswer | { status: 'stale' }
+
+/**
+ * What `confirmLive` found of a publish that named a version: `confirmed` when it went live from
+ * that version; `stale` when it didn't, and none of the item stays live but what someone published
+ * just before (left as they published it); `liveUnreviewed` when it can't tell which version went
+ * live, or another one did and taking the item back failed: then the item may be live with a
+ * version nobody reviewed, the store has logged it as an error, and the caller asks again later.
+ */
+export type LiveCheck = { status: 'confirmed' } | { status: 'stale' } | { status: 'liveUnreviewed' }
+
 /** The way to act on an item the owner names, once the caller's rules have allowed it. */
 export type ReviewDesk<Draft, Changes> = {
-  /** The item, or `null` for an id the store never gave. */
+  /** The item, or `null` for an id the store never gave; a read that fails throws, never `null`. */
   read(id: ItemId): Promise<ReviewedItem<Draft> | null>
 
   /**
@@ -202,26 +228,52 @@ export type ReviewDesk<Draft, Changes> = {
    */
   markdownOf(body: RichTextValue): Promise<string>
 
-  /** Makes the latest draft live; `approve` also takes it out of the review queue. */
+  /**
+   * Makes the latest draft live; `approve` also takes it out of the review queue. With `version`
+   * (a `latestVersion` the caller read), only that version: when another is the latest it answers
+   * `stale` and changes nothing; once written, it answers as `confirmLive` finds, so a save that
+   * landed between the check and the write and went live is taken back at once. It throws only
+   * before its write: anything failing after it answers `liveUnreviewed`.
+   */
   publish(
     id: ItemId,
-    how: { decision: string; approve: boolean; sourceRunId?: string },
-  ): Promise<SaveAnswer>
+    how: { decision: string; approve: boolean; sourceRunId?: string; version?: string },
+  ): Promise<PublishAnswer>
 
-  /** Returns a published item to the review queue as a draft. */
-  takeBack(id: ItemId, how: { decision: string }): Promise<SaveAnswer>
+  /**
+   * Which version the publish recorded with `decision` put live, asked of the version history: the
+   * version right below the one that publish wrote. When it is `version`, unchanged, `confirmed`.
+   * When it is a version someone else published, the item stays live as they published it, `stale`.
+   * Any other version is `stale` too, and an item still live is taken back to the review queue at
+   * once, with a fixed line (`TAKEN_BACK_UNREVIEWED`). A history that can't be read, or that
+   * doesn't show that publish's version and the one below it, answers `liveUnreviewed`, as does a
+   * take-back that fails. An id that names nothing is `stale`. Never throws.
+   */
+  confirmLive(id: ItemId, how: { decision: string; version: string }): Promise<LiveCheck>
+
+  /**
+   * Returns a published item to the review queue as a draft. With `version` (a `latestVersion` the
+   * caller read), only while that version is the latest: otherwise it answers `stale` and changes
+   * nothing, so a save that landed since the caller read the item is not taken back (#1977). It
+   * narrows that window rather than closing it: a save landing between the store's own read and its
+   * write is taken back with the item.
+   */
+  takeBack(id: ItemId, how: { decision: string; version?: string }): Promise<VersionedSaveAnswer>
 
   /**
    * Saves changes to the latest draft. With `versionOnly`, the live version stays as it was and
    * only a draft version is saved: a revision waiting to go live. Without it, the item must not be
    * live: a full save on a live item answers `refused` and changes nothing, so a save can never
    * put a change on the site or take the item off it (take it back, or save a version only).
+   * With `version` (a `latestVersion` the caller read), only while that version is the latest:
+   * otherwise it answers `stale` and changes nothing (#2208); as for `takeBack`, a save landing
+   * between the store's own read and its write is not seen.
    */
   saveDraft(
     id: ItemId,
     changes: Changes,
-    how: { decision: string; versionOnly: boolean },
-  ): Promise<SaveAnswer>
+    how: { decision: string; versionOnly: boolean; version?: string },
+  ): Promise<VersionedSaveAnswer>
 }
 
 /** A published item, as the run log names it. */

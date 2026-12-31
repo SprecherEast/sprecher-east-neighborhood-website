@@ -27,7 +27,7 @@ describe('readExamples: what an example may import', () => {
       "import config from '@payload-config'",
       "import { findPosts } from '@/modules/news'",
       "import { y } from '@/platform/service/email'",
-      "import { y } from '@/platform/lib/cn'",
+      "import { y } from '@/platform/lib/paging'",
       "import { y } from '@/platform/richtext/RichText'",
       "import { y } from '@/platform/uikit/x'",
       "import { headers } from 'next/headers'",

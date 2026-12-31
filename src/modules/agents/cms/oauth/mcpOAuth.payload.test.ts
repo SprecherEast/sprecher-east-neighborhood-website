@@ -10,8 +10,14 @@ import { createMcpKey, mcpClient } from '@/platform/payload/testing/mcpRequest'
 
 import { TOO_MANY_REQUESTS } from '../../domain/oauth/constants'
 import { bearerChallenge } from '../../domain/oauth/metadata'
-import { hashToken } from '../../domain/oauth/secrets'
-import { exchange, RESOURCE, registerClient, signIn, onlyDoc } from '../../testing/oauthFlow'
+import {
+  exchange,
+  onlyDoc,
+  registerClient,
+  RESOURCE,
+  signIn,
+  storedToken,
+} from '../../testing/oauthFlow'
 
 /**
  * An OAuth access token at `/api/mcp` (#1501): it acts as the client's agent account with the
@@ -56,7 +62,7 @@ beforeAll(async () => {
     user: agent,
     overrideAccess: false,
   })
-}, 60_000)
+})
 
 const accessToken = async () => (await signIn(payload, admin, clientId)).body.access_token
 const toolNames = async (token: string | null) => {
@@ -66,16 +72,7 @@ const toolNames = async (token: string | null) => {
     names: (body?.result?.tools ?? []).map((t: { name: string }) => t.name).sort() as string[],
   }
 }
-const row = async (kind: string, token: string) =>
-  onlyDoc(
-    await payload.find({
-      collection: 'oauth-tokens',
-      where: { tokenHash: { equals: hashToken(token, payload.secret) }, kind: { equals: kind } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    }),
-  )
+const row = (kind: 'access' | 'refresh', token: string) => storedToken(payload, kind, token)
 
 describe('a valid access token', () => {
   it('is read whatever the case of the scheme (RFC 7235 schemes ignore case)', async () => {
@@ -247,7 +244,7 @@ describe('a request that is not let in', () => {
     expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true)
     expect(statuses[60]).toBe(429)
     expect(JSON.stringify(answers[60]?.body)).toContain(TOO_MANY_REQUESTS)
-  }, 60_000)
+  })
 })
 
 describe('the API-key path', () => {

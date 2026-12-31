@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest'
 
 import { connectGoogleSchema, decideFinishLink, decideStartLink } from './googleLink'
 import { RECENT_SIGN_IN_WINDOW_MS } from './signInSession'
+import { testAccountId } from '../testing/ids'
 
 const now = new Date('2026-11-20T12:00:00Z')
 const ago = (ms: number) => new Date(now.getTime() - ms)
 
 describe('decideStartLink', () => {
   it('needs a session whose sign-in is recent', () => {
-    expect(decideStartLink({ accountId: 7, signedInAt: ago(1000), now })).toEqual({ ok: true })
+    expect(decideStartLink({ accountId: testAccountId(7), signedInAt: ago(1000), now })).toEqual({
+      ok: true,
+    })
     expect(
-      decideStartLink({ accountId: 7, signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS), now }),
+      decideStartLink({
+        accountId: testAccountId(7),
+        signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS),
+        now,
+      }),
     ).toEqual({
       ok: true,
     })
@@ -19,19 +26,25 @@ describe('decideStartLink', () => {
   it('asks for a new sign-in when the session is old, unknown, in the future or missing', () => {
     const again = { ok: false, result: 'sign-in-again' }
     expect(
-      decideStartLink({ accountId: 7, signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS + 1), now }),
+      decideStartLink({
+        accountId: testAccountId(7),
+        signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS + 1),
+        now,
+      }),
     ).toEqual(again)
-    expect(decideStartLink({ accountId: 7, signedInAt: null, now })).toEqual(again)
-    expect(decideStartLink({ accountId: 7, signedInAt: ago(-1000), now })).toEqual(again)
+    expect(decideStartLink({ accountId: testAccountId(7), signedInAt: null, now })).toEqual(again)
+    expect(decideStartLink({ accountId: testAccountId(7), signedInAt: ago(-1000), now })).toEqual(
+      again,
+    )
     expect(decideStartLink({ accountId: null, signedInAt: ago(1000), now })).toEqual(again)
   })
 })
 
 describe('decideFinishLink', () => {
-  const session = { accountId: 7, signedInAt: ago(60_000) }
+  const session = { accountId: testAccountId(7), signedInAt: ago(60_000) }
   const finish = (over: Partial<Parameters<typeof decideFinishLink>[0]> = {}) =>
     decideFinishLink({
-      flowAccountId: 7,
+      flowAccountId: testAccountId(7),
       session,
       linkedAccountId: null,
       emailVerified: true,
@@ -46,13 +59,18 @@ describe('decideFinishLink', () => {
   it('asks for a new sign-in when it went old while the person was at Google, or is gone', () => {
     const again = { kind: 'refuse', result: 'sign-in-again' }
     expect(
-      finish({ session: { accountId: 7, signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS + 1) } }),
+      finish({
+        session: { accountId: testAccountId(7), signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS + 1) },
+      }),
     ).toEqual(again)
     expect(finish({ session: null })).toEqual(again)
   })
 
   it('refuses a callback whose flow belongs to another account than the session', () => {
-    expect(finish({ flowAccountId: 8 })).toEqual({ kind: 'refuse', result: 'failed' })
+    expect(finish({ flowAccountId: testAccountId(8) })).toEqual({
+      kind: 'refuse',
+      result: 'failed',
+    })
   })
 
   it('refuses a Google email Google didn’t verify, the same rule as signing in', () => {
@@ -60,8 +78,14 @@ describe('decideFinishLink', () => {
   })
 
   it('refuses a Google identity that is already on any account, this one included', () => {
-    expect(finish({ linkedAccountId: 9 })).toEqual({ kind: 'refuse', result: 'taken' })
-    expect(finish({ linkedAccountId: 7 })).toEqual({ kind: 'refuse', result: 'taken' })
+    expect(finish({ linkedAccountId: testAccountId(9) })).toEqual({
+      kind: 'refuse',
+      result: 'taken',
+    })
+    expect(finish({ linkedAccountId: testAccountId(7) })).toEqual({
+      kind: 'refuse',
+      result: 'taken',
+    })
   })
 })
 

@@ -4,7 +4,8 @@ import { Alert } from '@/platform/ui/Alert'
 import { BrandLogo } from '@/platform/ui/BrandLogo'
 import { Button } from '@/platform/ui/Button'
 
-import { SOCIAL_PROVIDER_NAMES, socialStartPath, type SocialProvider } from '../domain/socialSignIn'
+import { SOCIAL_PROVIDER_NAMES, type SocialProvider } from '../domain/socialSignIn'
+import { socialStartPath } from '../paths'
 import { SIGN_IN_BUTTON_SIZE } from './signInButton'
 import { parseSocialResult, SOCIAL_SIGN_IN_MESSAGES } from './socialSignInMessages'
 

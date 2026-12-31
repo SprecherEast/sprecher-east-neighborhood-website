@@ -1,7 +1,8 @@
 import { APIError } from 'payload'
 import { describe, expect, it } from 'vitest'
 
-import { CONFIRM_ON_ACCOUNT_PAGE, CURRENT_PASSWORD_CONFIRMED } from '../domain/passwordConfirmation'
+import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
+import { CONFIRM_ON_ACCOUNT_PAGE } from '../domain/passwordConfirmation'
 import { requireCurrentPassword } from './requireCurrentPassword'
 
 type HookArgs = Parameters<typeof requireCurrentPassword>[0]

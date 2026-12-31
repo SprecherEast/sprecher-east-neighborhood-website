@@ -9,7 +9,7 @@ import { Button } from '@/platform/ui'
 import { Text } from '@/platform/ui/Text'
 
 import { disconnectGoogle } from '../actions'
-import { googleCardPath } from '../domain/googleLink'
+import { googleCardPath } from './googleCardAddress'
 import { accountActionOutcome } from './accountActionOutcome'
 import { AccountNotice } from './AccountNotice.client'
 import { ConfirmDialog } from './ConfirmDialog.client'

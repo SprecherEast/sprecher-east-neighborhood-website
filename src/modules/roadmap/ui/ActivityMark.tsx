@@ -1,7 +1,7 @@
 import { Circle } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /**
  * Whether anything was finished this week, by shape and in words: a filled dot when something

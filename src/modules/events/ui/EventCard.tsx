@@ -2,7 +2,7 @@ import React from 'react'
 import { MapPin, Clock, Calendar } from 'lucide-react'
 
 import { Media } from '@/platform/ui/Media'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Badge, BadgeList } from '@/platform/ui/Badge'
 import { Card, CardBody, CardFooter, CardMedia, CardTitle } from '@/platform/ui/Card'
 import { DateBadge } from '@/platform/ui/DateBadge'
@@ -11,6 +11,7 @@ import { MetaList, type IconMetaItem } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import type { EventSummary } from '../domain/types'
+import { eventHref } from './eventsHref'
 import { EventTitleLabels } from './EventTitleLabels'
 
 /** A place on one line, cut with an ellipsis, so cards in a row stay level (#873); the event page has it in full. */
@@ -30,7 +31,7 @@ export const EventCard: React.FC<{
 
   if (!slug) return null
 
-  const href = `/events/${slug}`
+  const href = eventHref(slug)
 
   if (compact) {
     return (
@@ -54,13 +55,15 @@ export const EventCard: React.FC<{
 
   return (
     <Card as="article" padding="none" interactive>
-      {/* Image area with date badge overlay; a size container, so the badge keeps its share (#1829) */}
+      {/* Image area with date badge overlay; a size container, so the badge keeps its share (#1829).
+          The hover zoom grows from the top-left corner, so the drawing moves away from the badge,
+          which doesn't zoom, and never under it (#1842). */}
       <CardMedia className="@container">
         {image ? (
           <Media
             resource={image}
             fill
-            imgClassName="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+            imgClassName="h-full w-full origin-top-left object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 to-surface">

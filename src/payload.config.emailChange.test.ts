@@ -17,7 +17,7 @@ import {
  * API, and check what was stored. Payload runs on an in-memory SQLite database.
  */
 
-// The fixed refusal text (src/modules/accounts/domain/emailChange.ts)
+// The fixed refusal text (accounts.emailChange.notAllowed in the message catalog)
 const EMAIL_CHANGE_NOT_ALLOWED = 'Your email can’t be changed this way. Ask an admin for help.'
 
 let config: SanitizedConfig

@@ -13,6 +13,13 @@ const accessText = (access) => (access ? `${access.name} (${access.file})` : '')
 export const edgeTypeOf = (operation) =>
   READS.has(operation) ? 'reads' : WRITES.has(operation) ? 'writes' : 'uses'
 
+/** The gap for a port the reference could not follow to its implementation (#2016). */
+export const portGap = (node, port) => ({
+  kind: 'reference-target-missing',
+  node,
+  message: `calls the port "${port}", whose implementation was not found in the source, so what it reaches is not known`,
+})
+
 /**
  * `{ nodes, edges, gaps }`. `holderId` is the module that holds the tools, `endpointId` the AI
  * agent endpoint, `contentTypeIds` the ids of the collections and globals.
@@ -28,7 +35,11 @@ export function buildTools({ mcp, contentTypeIds, holderId, endpointId }) {
     nodes.push(makeNode({ ...node, id, type: 'mcp-tool', module: holderId }))
     edges.push(makeEdge({ from: holderId, to: id, type: 'contains' }))
     edges.push(makeEdge({ from: endpointId, to: id, type: 'exposes' }))
-    for (const { slug, operations } of reaches) {
+    for (const { slug, operations, port } of reaches) {
+      if (port) {
+        gaps.push(portGap(id, port))
+        continue
+      }
       const target = known.get(slug)
       if (!target) {
         gaps.push({
@@ -76,7 +87,11 @@ export function buildTools({ mcp, contentTypeIds, holderId, endpointId }) {
         })),
         facts: [{ label: 'Kind', value: 'written for this site' }],
       },
-      tool.collections.map((reach) => ({ slug: reach.collection, operations: reach.operations })),
+      tool.collections.map((reach) => ({
+        slug: reach.collection,
+        operations: reach.operations,
+        port: reach.port,
+      })),
     )
   }
   return { nodes, edges, gaps }

@@ -2,14 +2,9 @@
 // party, the switch, the challenge's lifetime and the label. Pure: no Payload, no Next.js and no
 // WebAuthn library, which never sees an account.
 
+import type { AccountId, PasskeyId } from './ids'
 import { isRecentSignIn } from './signInSession'
-import { canSignInTo, type SocialAccount } from './socialSignIn'
-
-/** The collection that holds the saved passkeys. */
-export const PASSKEYS = 'passkeys'
-
-/** The collection that holds the one-time challenges. */
-export const PASSKEY_CHALLENGES = 'passkey-challenges'
+import { canSignInTo, type SignInStanding } from './socialSignIn'
 
 /** What a challenge is for: adding a passkey (a signed-in account) or signing in with one. */
 export const CHALLENGE_PURPOSES = ['add', 'sign-in'] as const
@@ -36,8 +31,8 @@ export type PasskeyDeviceType = 'singleDevice' | 'multiDevice'
 
 /** A saved passkey, as the rules read it. The public key is base64url text. */
 export type StoredPasskey = {
-  id: number
-  accountId: number
+  id: PasskeyId
+  accountId: AccountId
   credentialId: string
   publicKey: string
   counter: number
@@ -51,14 +46,6 @@ export type StoredPasskey = {
 
 /** What the data layer saves: the id and the times are set there. */
 export type NewPasskey = Omit<StoredPasskey, 'id' | 'addedAt' | 'lastUsedAt'>
-
-/** A challenge row taken once: what the answer is checked against. */
-export type TakenChallenge = {
-  id: number
-  purpose: ChallengePurpose
-  challenge: string
-  accountId: number | null
-}
 
 /** The relying party: the site's own host as the ID, and its exact address as the origin. */
 export type RelyingParty = { id: string; origin: string }
@@ -169,7 +156,7 @@ export function decideAddPasskey({
   signedInAt,
   now,
 }: {
-  accountId: number | null
+  accountId: AccountId | null
   existingCount: number
   signedInAt: Date | null
   now: Date
@@ -197,8 +184,8 @@ export function decideRemovePasskey({
   signedInAt,
   now,
 }: {
-  accountId: number | null
-  passkeyOwnerId: number | null
+  accountId: AccountId | null
+  passkeyOwnerId: AccountId | null
   signedInAt: Date | null
   now: Date
 }): { ok: true } | { ok: false; reason: RemovePasskeyRefusal } {
@@ -210,9 +197,10 @@ export function decideRemovePasskey({
 
 /**
  * Who a passkey signs in, once the library has verified the answer: the credential's owner, when
- * the answer's user handle equals the handle stored for that owner, and the account may be signed
- * in to (not locked, verified, not an agent). One answer for every refusal, so no one can tell
- * which check failed.
+ * the answer's user handle equals the handle stored for that owner, and the owner may be signed in
+ * to (not locked, verified, not an agent). `owner` is the standing the store answered for the
+ * passkey's own account (`signInStanding`), so it can name no other one. One answer for every
+ * refusal, so no one can tell which check failed.
  */
 export function decideUsePasskey({
   passkeyOwnerId,
@@ -221,13 +209,13 @@ export function decideUsePasskey({
   owner,
   now,
 }: {
-  passkeyOwnerId: number
+  passkeyOwnerId: AccountId
   ownerHandle: string | null
   answerHandle: string | null
-  owner: SocialAccount | null
+  owner: SignInStanding | null
   now: Date
-}): { ok: true; accountId: number } | { ok: false } {
+}): { ok: true; accountId: AccountId } | { ok: false } {
   if (!ownerHandle || !answerHandle || ownerHandle !== answerHandle) return { ok: false }
-  if (!owner || owner.id !== passkeyOwnerId || !canSignInTo(owner, now)) return { ok: false }
-  return { ok: true, accountId: owner.id }
+  if (!owner || !canSignInTo(owner, now)) return { ok: false }
+  return { ok: true, accountId: passkeyOwnerId }
 }

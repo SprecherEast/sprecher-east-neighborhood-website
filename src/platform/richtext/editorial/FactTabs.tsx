@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { joinLastWords } from '@/platform/lib/joinLastWords'
 import { CertaintyBadge } from '@/platform/ui/CertaintyBadge'
 import { Chart } from '@/platform/ui/chart/Chart'

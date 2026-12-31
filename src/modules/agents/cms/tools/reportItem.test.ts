@@ -43,7 +43,6 @@ beforeEach(() => {
   flows = {
     requireOwnRun: vi.fn(),
     reportItem: vi.fn(async () => ({ status: 'reported', runId: 'scout-1', id: '42' })),
-    checkSourceRun: vi.fn(),
     mayReportOn: vi.fn(),
   }
 })
@@ -79,7 +78,7 @@ describe('reportItem', () => {
 
   it('is given the reportItem flow and nothing else', async () => {
     await tool().handler(ARGS, req)
-    for (const name of ['requireOwnRun', 'checkSourceRun', 'mayReportOn'] as const) {
+    for (const name of ['requireOwnRun', 'mayReportOn'] as const) {
       expect(flows[name]).not.toHaveBeenCalled()
     }
     expect(Object.keys(flowsOf(flowsFor, ['reportItem'])(req))).toEqual(['reportItem'])

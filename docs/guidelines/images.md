@@ -102,8 +102,8 @@ used through the [`make-illustration`](../../.agents/skills/make-illustration/SK
     thin. What a place carries (a road's lanes, a building's parts) matches the real place.
 20. **Real subjects are reused exactly.** A subject with an agreed illustration keeps that exact
     outline in every picture. Anything the owner supplies (a photo, an aerial) is traced faithfully.
-    When nothing is supplied, draw a sensible illustration of the subject with no invented named
-    landmark; do not stop to ask for a photo. Mockups come first, and a look is agreed before the
+    When nothing is supplied, find photographs yourself (rule 29) and invent no named landmark; do
+    not stop to ask for a photo. Mockups come first, and a look is agreed before the
     finals are made.
 21. **An approved picture stays as approved.** A later request changes only what was asked.
 22. **Finish check at card size.** Look at every final at the size the card shows it, with
@@ -115,8 +115,10 @@ checked by the generator and in the author's written critique before anyone sees
 
 23. **The scene shows the subject.** With the panel hidden, a neighbor can say what the item is
     about. Each scene has one focal subject drawn large, taken from the item itself, not generic
-    people on a street. A subject the post names is the real place, drawn
-    faithfully from photographs and kept as an agreed outline; a kind of project or event is one the
+    people on a street. It is one subject in one place a person could really come across: things the
+    item mentions that would never stand together are never put side by side in one scene (the
+    owner's direction, 2026-12-28, voice, recorded on #2185). A subject the post names is the real
+    place, kept as an agreed outline; a kind of project or event is one the
     source documents, never an invented one, with the source named in the scene's comment.
 24. **One real-world scale.** People, vehicles, buildings and objects in a scene share one scale, and
     buildings are larger than people. The generator fails a scene whose parts cannot all be true to
@@ -133,25 +135,33 @@ checked by the generator and in the author's written critique before anyone sees
     and the look is agreed before the final is made; a new subject is mocked up with two concepts.
     For a routine item that publishes itself (the owner's decision, 2026-12-13, voice, #1973), a
     reviewer that had no part in the picture agrees the look in his place, so the item isn't held
-    for him. Before the library pull request merges, it judges the rendered picture at card size and
-    at phone and desktop widths, for an event with the date badge laid over its corner, against
-    these rules and the rules of the item's own kind: the news scenes are the model for a post and
+    for him. It says first what the picture alone shows and what each element is for, then compares
+    that with the item and its photographs; what it finds is redone and looked at afresh by a new
+    reviewer until nothing is left ([how](../../.agents/skills/make-illustration/references/picture-review.md);
+    the owner's direction, 2026-12-28, voice, recorded on #2185). Before the library pull request
+    merges, it also judges the picture at card size and at phone and desktop widths, for an event
+    with the date badge laid over its corner, against these rules and the rules of the item's own kind: the news scenes are the model for a post and
     an event alike (rule 5), and an event keeps its date badge fully visible over a clear corner
     (rule 1). For a new subject it picks the stronger of the two concepts, and an outline it passes
     counts as agreed under rule 20 until the owner asks for a redraw. The picture then joins the
-    approved library through its own pull request, merged when that review passes and the checks
-    are green. Once the picture is placed on the draft, the item's own review checks it again on the
-    card and page ([the scout's reviewer](../../intelligence/prompts/review.md), picture stage).
-    Whatever the reviewer is unsure of, and every picture for an item that is not routine, goes to
-    the owner as above; an item whose picture is unsure stays a draft.
+    approved library through a pull request that changes only `src/modules/agents/pictures/` and
+    `scripts/illustrations/`, merged when that review passes and the checks are green. The item's own
+    review looks at it again, and it is placed and goes live in
+    [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
+    A picture the reviewer is unsure of goes back to the chief of staff, who has it redone or a new
+    concept drawn; its item stays a draft, and the owner isn't asked. Every picture for an item that is
+    not routine goes to the owner as above.
 28. **Text sits centred in its part.** The day on a calendar page, the word on a sign or board, the
     lettering on a building: centred in the area meant for it by the ink the font draws, with even
     clear space, never touching an edge or the header band. Place lettering stays readable at phone
     width. Parts draw such text only through
     `parts.text_in`, and the build fails text that is off centre or crowds its area (the owner's
     direction, 2026-11-27, chat, recorded on #1561).
-29. **Familiar on sight.** Look the subject up before drawing it, and draw what neighbors will
-    recognise when they meet it: the place's real shape, colours and sign with its real name in plain
+29. **Familiar on sight.** Every illustration starts from several real photographs of its subject,
+    whether a place, an event or an object, and the author records which ones and what each shows
+    (the owner's direction, 2026-12-28, voice, recorded on #2185). When the subject has none yet, use
+    its venue, its earlier years or the same kind of thing, and say so. Photographs are for looking,
+    never copied into the site. Draw what neighbors will recognise when they meet it: the place's real shape, colours and sign with its real name in plain
     lettering, the event's own things, the act's kind of music and what it is touring with. A picture
     that gives that heads-up beats a generic one. A logo, brand mark, mascot or a real person's
     likeness is never drawn, because those belong to their owners: the real name in plain lettering

@@ -36,7 +36,7 @@ let clientId: string
 
 beforeAll(async () => {
   ;({ payload, admin, agent, clientId } = await bootOAuth())
-}, 60_000)
+})
 
 describe('registering a client', () => {
   it('gives it an ID made by the server, which an edit cannot change', async () => {

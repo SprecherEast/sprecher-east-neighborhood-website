@@ -33,8 +33,8 @@ const keeping = (...emails: string[]) => vi.fn(async () => new Set(emails))
  */
 const verification = (more: Partial<Parameters<typeof createEmailVerification>[0]> = {}) =>
   createEmailVerification({
-    onConfirmed: [],
-    keepers: [],
+    onConfirmedFor: () => [],
+    keepersFor: () => [],
     emailSenderFor: payloadEmailSender,
     humanVerifier: checkOff,
     ...more,
@@ -107,17 +107,17 @@ describe('the confirmer, as cms.ts binds it', () => {
       { id: 1, email: 'ana@example.com', confirmedAt: '2026-10-21T00:00:00.000Z' },
       { id: 2, email: 'ben@example.com', confirmedAt: null },
     )
-    const { emailConfirmer } = verification()
-    expect(await emailConfirmer.isConfirmed('Ana@Example.com', req)).toBe(true)
-    expect(await emailConfirmer.isConfirmed('ben@example.com', req)).toBe(false)
-    expect(await emailConfirmer.isConfirmed('cy@example.com', req)).toBe(false)
-    expect(await emailConfirmer.isConfirmed('not an address', req)).toBe(false)
+    const confirmer = verification().emailConfirmerFor(req)
+    expect(await confirmer.isConfirmed('Ana@Example.com')).toBe(true)
+    expect(await confirmer.isConfirmed('ben@example.com')).toBe(false)
+    expect(await confirmer.isConfirmed('cy@example.com')).toBe(false)
+    expect(await confirmer.isConfirmed('not an address')).toBe(false)
   })
 
   it('counts as unconfirmed when the database fails, logging no address', async () => {
     const { payload, req } = fakeRequest()
     payload.find.mockRejectedValueOnce(new TypeError('SELECT … ana@example.com'))
-    expect(await verification().emailConfirmer.isConfirmed('ana@example.com', req)).toBe(false)
+    expect(await verification().emailConfirmerFor(req).isConfirmed('ana@example.com')).toBe(false)
     expect(payload.logger.error).toHaveBeenCalledWith(
       'Checking an email confirmation failed (TypeError)',
     )
@@ -125,14 +125,14 @@ describe('the confirmer, as cms.ts binds it', () => {
 
   it('sends a link and logs nothing', async () => {
     const { payload, sent, req } = fakeRequest()
-    await verification().emailConfirmer.request('ana@example.com', req)
+    await verification().emailConfirmerFor(req).request('ana@example.com')
     expect(sent).toHaveLength(1)
     expect(payload.logger.warn).not.toHaveBeenCalled()
   })
 
   it('keeps a new link before emailing it through the sender, in the asking request', async () => {
     const { docs, payload, sent, req } = fakeRequest()
-    await verification().emailConfirmer.request('Ana@Example.com', req)
+    await verification().emailConfirmerFor(req).request('Ana@Example.com')
 
     expect(docs).toEqual([
       expect.objectContaining({
@@ -151,10 +151,10 @@ describe('the confirmer, as cms.ts binds it', () => {
   })
 
   it('limits links per connection by the client IP of the request that asked', async () => {
-    const { emailConfirmer } = verification()
+    const { emailConfirmerFor } = verification()
     const here = fakeRequest()
-    for (let i = 0; i < 5; i++) await emailConfirmer.request(`person${i}@example.com`, here.req)
-    await emailConfirmer.request('person5@example.com', here.req)
+    for (let i = 0; i < 5; i++) await emailConfirmerFor(here.req).request(`person${i}@example.com`)
+    await emailConfirmerFor(here.req).request('person5@example.com')
 
     expect(here.sent).toHaveLength(5)
     expect(here.payload.logger.warn).toHaveBeenCalledExactlyOnceWith(
@@ -162,13 +162,13 @@ describe('the confirmer, as cms.ts binds it', () => {
     )
 
     const elsewhere = fakeRequest({ ip: '198.51.100.4' })
-    await emailConfirmer.request('person6@example.com', elsewhere.req)
+    await emailConfirmerFor(elsewhere.req).request('person6@example.com')
     expect(elsewhere.sent).toHaveLength(1)
   })
 
   it('logs why nothing was sent, without the address', async () => {
     const { payload, req } = fakeRequest()
-    await verification().emailConfirmer.request('not an address', req)
+    await verification().emailConfirmerFor(req).request('not an address')
     expect(payload.logger.warn).toHaveBeenCalledWith('No confirmation email sent: invalid-address')
   })
 
@@ -176,7 +176,7 @@ describe('the confirmer, as cms.ts binds it', () => {
     const { payload, req } = fakeRequest()
     payload.sendEmail.mockRejectedValueOnce(new Error('SMTP down for ana@example.com'))
     await expect(
-      verification().emailConfirmer.request('ana@example.com', req),
+      verification().emailConfirmerFor(req).request('ana@example.com'),
     ).resolves.toBeUndefined()
     expect(payload.logger.error).toHaveBeenCalledWith(
       'Requesting an email confirmation failed (Error)',
@@ -186,10 +186,10 @@ describe('the confirmer, as cms.ts binds it', () => {
   it('never passes the caller’s transaction to its own reads and writes', async () => {
     const { payload, req } = fakeRequest()
     req.transactionID = 'caller-tx'
-    const { emailConfirmer } = verification()
+    const confirmer = verification().emailConfirmerFor(req)
 
-    await emailConfirmer.isConfirmed('ana@example.com', req)
-    await emailConfirmer.request('ana@example.com', req)
+    await confirmer.isConfirmed('ana@example.com')
+    await confirmer.request('ana@example.com')
 
     const calls = [payload.find, payload.create, payload.delete].flatMap((fn) => fn.mock.calls)
     expect(calls.length).toBeGreaterThan(0)
@@ -216,14 +216,17 @@ function withLink() {
 
 describe('following a link, as cms.ts binds it', () => {
   it('runs each listener once with the confirmed address, in the confirming request', async () => {
-    const listener = vi.fn(async (_email: string, _req: PayloadRequest) => {})
+    const listener = vi.fn(async (_address: string) => {})
+    const onConfirmedFor = vi.fn((_req: PayloadRequest) => [listener])
     const fake = withLink()
 
     const req = post({ token: fake.token }, fake)
-    const response = await confirmEndpoint({ onConfirmed: [listener] }).handler(req)
+    const response = await confirmEndpoint({ onConfirmedFor }).handler(req)
 
     expect(await response.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
-    expect(listener).toHaveBeenCalledExactlyOnceWith('ana@example.com', req)
+    // Bound to the confirming request, so its writes stay in that request's transaction (#1903)
+    expect(onConfirmedFor).toHaveBeenCalledExactlyOnceWith(req)
+    expect(listener).toHaveBeenCalledExactlyOnceWith('ana@example.com')
     expect(fake.sent.map((email) => [email.to, email.subject])).toEqual([
       ['ana@example.com', 'Welcome to Sprecher East'],
     ])
@@ -254,7 +257,7 @@ describe('following a link, as cms.ts binds it', () => {
       throw new TypeError('ana@example.com')
     })
 
-    const response = await confirmEndpoint({ onConfirmed: [failing] }).handler(
+    const response = await confirmEndpoint({ onConfirmedFor: () => [failing] }).handler(
       post({ token: fake.token }, fake),
     )
 
@@ -269,7 +272,8 @@ describe('following a link, as cms.ts binds it', () => {
 describe('the retention task, as cms.ts binds it', () => {
   it('deletes what the rules and keepers no longer keep, and logs counts only', async () => {
     const keeper = keeping('kept@example.com')
-    const { retentionTask } = verification({ keepers: [keeper] })
+    const keepersFor = vi.fn((_req: PayloadRequest) => [keeper])
+    const { retentionTask } = verification({ keepersFor })
 
     const { docs, payload, req } = fakeRequest()
     const longAgo = new Date(0).toISOString()
@@ -282,7 +286,9 @@ describe('the retention task, as cms.ts binds it', () => {
       output: { unconfirmed: 0, confirmed: 1 },
     })
     expect(docs.map((doc) => doc.email)).toEqual(['kept@example.com'])
-    expect(keeper).toHaveBeenCalledWith(['old@example.com', 'kept@example.com'], req)
+    // Bound to the task's own request, the one its deletes run in (#1903)
+    expect(keepersFor).toHaveBeenCalledExactlyOnceWith(req)
+    expect(keeper).toHaveBeenCalledExactlyOnceWith(['old@example.com', 'kept@example.com'])
     expect(payload.logger.info).toHaveBeenCalledWith(
       'Retention: deleted 0 unconfirmed and 1 confirmed email confirmations',
     )

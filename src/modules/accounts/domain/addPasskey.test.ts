@@ -4,7 +4,6 @@ import {
   addPasskeySchema,
   passkeyLabelSchema,
   registrationAnswerSchema,
-  toChallengeId,
   type RegistrationAnswer,
 } from './addPasskey'
 
@@ -72,19 +71,6 @@ describe('addPasskeySchema', () => {
     expect(addPasskeySchema.safeParse({ answer, label: 'you@help.example' }).success).toBe(false)
     expect(addPasskeySchema.safeParse({ label: 'My phone' }).success).toBe(false)
   })
-})
-
-describe('toChallengeId', () => {
-  it('reads the row identifier a challenge cookie carries', () => {
-    expect(toChallengeId({ cid: 12 })).toBe(12)
-  })
-
-  it.each([null, {}, { cid: '12' }, { cid: 0 }, { cid: -1 }, { cid: 1.5 }, { cid: 2 ** 60 }])(
-    'refuses %j',
-    (data) => {
-      expect(toChallengeId(data)).toBeNull()
-    },
-  )
 })
 
 describe('passkeyLabelSchema', () => {

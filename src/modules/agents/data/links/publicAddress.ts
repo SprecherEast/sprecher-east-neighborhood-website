@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { BlockList, isIP } from 'node:net'
 
 /*
@@ -8,7 +6,8 @@ import { BlockList, isIP } from 'node:net'
  * Node's own `BlockList` does the matching. IPv4 is public unless it falls in a range below; IPv6
  * is public only inside global unicast (2000::/3), which already leaves out loopback, the
  * unspecified address, IPv4-mapped and -compatible forms, NAT64, unique-local (fc00::/7),
- * link-local (fe80::/10) and multicast (ff00::/8), and then not in a range below.
+ * link-local (fe80::/10) and multicast (ff00::/8), and then not in a range below. No `server-only`
+ * guard: the link check loads it for the publisher's job, which `cms.ts` binds (#1976).
  */
 
 /** IPv4 ranges that are not public (the IANA special-purpose registry, RFC 6890 and after). */

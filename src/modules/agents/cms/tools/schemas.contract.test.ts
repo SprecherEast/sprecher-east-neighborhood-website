@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
 
 import { AUDIENCES, TITLE_MAX_LENGTH } from '@/platform/lib'
@@ -12,8 +11,10 @@ import {
   RUN_STATUSES,
   SOURCE_CHECK_STATUSES,
 } from '../../domain/runs'
+import { REVIEW_STAGES } from '../../domain/review'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
-import { AgentRuns } from '../agentRuns'
+import { intelligenceSchemas } from '../../testing/intelligenceSchemas'
+import { createAgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
 
 /**
@@ -22,24 +23,18 @@ import { reportItemInput, submitSuggestionInput } from './schemas'
  * of values match, so the two can't drift apart silently.
  */
 
+const AgentRuns = createAgentRuns(() => ({ decisionsOfRun: async () => [] }))
+
 const root = path.resolve(__dirname, '../../../../..')
-const schemaDir = path.join(root, 'intelligence/schemas')
 // js-yaml comes with eslint and has no types here; JSON_SCHEMA keeps dates as strings
 const yaml = createRequire(import.meta.url)('js-yaml') as {
   load: (text: string, options: { schema: unknown }) => unknown
   JSON_SCHEMA: unknown
 }
 
-const ajv = new Ajv2020({ allErrors: true, strict: true })
-const schemas: Record<string, { $id: string } & Record<string, unknown>> = {}
-for (const name of readdirSync(schemaDir).filter((n) => n.endsWith('.schema.json'))) {
-  const schema = JSON.parse(readFileSync(path.join(schemaDir, name), 'utf8'))
-  ajv.addSchema(schema)
-  schemas[name] = schema
-}
+const { schemas, validator: schemaOf } = intelligenceSchemas()
 const validator = (name: string) => {
-  const check = ajv.getSchema(schemas[name].$id)
-  if (!check) throw new Error(`${name} doesn't compile`)
+  const check = schemaOf(name)
   return (value: unknown) => check(value) === true
 }
 const suggestionValid = validator('suggestion.schema.json')
@@ -83,6 +78,14 @@ const REPORT = {
   sourceUrl: 'https://e.com/a',
 }
 const long = (n: number) => 'x'.repeat(n + 1)
+// A post, which alone may say the day it stays current until (#1817)
+const POST_SAMPLE = {
+  ...SUGGESTION,
+  collection: 'posts',
+  startsAt: null,
+  allDay: null,
+  venue: null,
+}
 
 /** The submit evals' items that become a suggestion, as the submit stage builds its arguments. */
 function evalSuggestions(): Record<string, unknown>[] {
@@ -135,6 +138,10 @@ describe('submitSuggestion arguments', () => {
     ['a long category slug', { ...SUGGESTION, categories: [`p${'-a'.repeat(50)}`] }],
     // What Payload's slug field makes of "Sports & Recreation" and "Kids_Club"
     ['slugs Payload makes', { ...SUGGESTION, categories: ['sports--recreation', 'kids_club'] }],
+    ['a post current until a day', { ...POST_SAMPLE, activeUntil: '2026-12-08' }],
+    ['a post current until a time', { ...POST_SAMPLE, activeUntil: '2026-12-08T12:00:00Z' }],
+    ['a post current until no day', { ...POST_SAMPLE, activeUntil: null }],
+    ['an event current until a day', { ...SUGGESTION, activeUntil: '2026-12-08' }],
   ]
 
   it('found the evals’ suggestions', () => {
@@ -205,6 +212,10 @@ describe('the lists of values', () => {
     expect([...RUN_STATUSES]).toEqual(runSchema.properties.status.enum)
     const checked = runSchema.properties.sourcesChecked.items?.properties ?? {}
     expect([...SOURCE_CHECK_STATUSES]).toEqual(checked.status.enum)
+    const review = schemas['review.schema.json'] as unknown as {
+      $defs: { stage: { properties: { stage: { enum: string[] } } } }
+    }
+    expect([...REVIEW_STAGES].sort()).toEqual([...review.$defs.stage.properties.stage.enum].sort())
   })
 
   it('name the same run fields as the agent-runs collection', () => {
@@ -212,8 +223,9 @@ describe('the lists of values', () => {
       fields.flatMap((f) => (f && typeof f === 'object' && 'name' in f ? [String(f.name)] : []))
     const field = (name: string) =>
       AgentRuns.fields.find((f) => 'name' in f && f.name === name) as { fields: unknown[] }
-    // `agent`, `reviewItems` and the keeper mark are the site's own, on top of the contract
-    const siteOwn = ['agent', 'reviewItems', 'isKeeper', 'keptFor']
+    // `agent`, `reviewItems`, `reviews`, the keeper mark and the publisher's decisions are the
+    // site's own, on top of the contract
+    const siteOwn = ['agent', 'reviewItems', 'reviews', 'isKeeper', 'keptFor', 'publisherDecisions']
     const own = named(AgentRuns.fields).filter((n) => !siteOwn.includes(n))
     expect(own.sort()).toEqual(Object.keys(runSchema.properties).sort())
     expect(named(field('sourcesChecked').fields).sort()).toEqual(Object.keys(checked()).sort())

@@ -11,6 +11,7 @@ import {
   toRelyingParty,
 } from './passkeys'
 import { RECENT_SIGN_IN_WINDOW_MS } from './signInSession'
+import { testAccountId } from '../testing/ids'
 
 const now = new Date('2026-11-19T12:00:00.000Z')
 const ago = (ms: number) => new Date(now.getTime() - ms)
@@ -92,7 +93,7 @@ describe('toChallengeExpiry', () => {
 })
 
 describe('decideAddPasskey: who may add one', () => {
-  const base = { accountId: 7, existingCount: 0, signedInAt: ago(60_000), now }
+  const base = { accountId: testAccountId(7), existingCount: 0, signedInAt: ago(60_000), now }
 
   it('lets a signed-in account with a recent sign-in add one', () => {
     expect(decideAddPasskey(base)).toEqual({ ok: true })
@@ -148,14 +149,19 @@ describe('decideAddPasskey: who may add one', () => {
 })
 
 describe('decideRemovePasskey: who may remove one', () => {
-  const base = { accountId: 7, passkeyOwnerId: 7, signedInAt: ago(60_000), now }
+  const base = {
+    accountId: testAccountId(7),
+    passkeyOwnerId: testAccountId(7),
+    signedInAt: ago(60_000),
+    now,
+  }
 
   it('lets an account with a recent sign-in remove its own passkey', () => {
     expect(decideRemovePasskey(base)).toEqual({ ok: true })
   })
 
   it('refuses another account’s passkey', () => {
-    expect(decideRemovePasskey({ ...base, passkeyOwnerId: 8 })).toEqual({
+    expect(decideRemovePasskey({ ...base, passkeyOwnerId: testAccountId(8) })).toEqual({
       ok: false,
       reason: 'not-yours',
     })
@@ -201,7 +207,7 @@ describe('decideRemovePasskey: who may remove one', () => {
     expect(
       decideRemovePasskey({
         ...base,
-        passkeyOwnerId: 8,
+        passkeyOwnerId: testAccountId(8),
         signedInAt: ago(RECENT_SIGN_IN_WINDOW_MS + 1),
       }),
     ).toEqual({ ok: false, reason: 'sign-in-again' })
@@ -214,9 +220,9 @@ describe('decideRemovePasskey: who may remove one', () => {
 })
 
 describe('decideUsePasskey: who may sign in with one', () => {
-  const owner = { id: 7, role: 'guest', verified: true, lockedUntil: null }
+  const owner = { role: 'guest', verified: true, lockedUntil: null }
   const base = {
-    passkeyOwnerId: 7,
+    passkeyOwnerId: testAccountId(7),
     ownerHandle: 'handle-of-seven',
     answerHandle: 'handle-of-seven',
     owner,
@@ -224,7 +230,7 @@ describe('decideUsePasskey: who may sign in with one', () => {
   }
 
   it('signs in the credential’s owner when the handle matches', () => {
-    expect(decideUsePasskey(base)).toEqual({ ok: true, accountId: 7 })
+    expect(decideUsePasskey(base)).toEqual({ ok: true, accountId: testAccountId(7) })
   })
 
   it('refuses a handle that is not the owner’s', () => {
@@ -236,7 +242,6 @@ describe('decideUsePasskey: who may sign in with one', () => {
     ['no handle stored for the owner', { ownerHandle: null }],
     ['both handles empty', { ownerHandle: '', answerHandle: '' }],
     ['no owner found', { owner: null }],
-    ['an owner other than the credential’s', { owner: { ...owner, id: 8 } }],
   ])('refuses %s', (_name, over) => {
     expect(decideUsePasskey({ ...base, ...over })).toEqual({ ok: false })
   })
@@ -252,6 +257,9 @@ describe('decideUsePasskey: who may sign in with one', () => {
 
   it('lets an account whose lock has passed sign in', () => {
     const past = { ...owner, lockedUntil: new Date(now.getTime() - 1) }
-    expect(decideUsePasskey({ ...base, owner: past })).toEqual({ ok: true, accountId: 7 })
+    expect(decideUsePasskey({ ...base, owner: past })).toEqual({
+      ok: true,
+      accountId: testAccountId(7),
+    })
   })
 })

@@ -8,7 +8,8 @@ const root = path.dirname(fileURLToPath(import.meta.url))
  * Unit tests: pure rules and guards, run in Node with no network and no database file. The few
  * tests that must send real API requests boot Payload on in-memory SQLite (`file::memory:`).
  * Test files sit next to the code they test as `*.test.ts`. Component tests are `*.test.tsx`
- * and start with `// @vitest-environment jsdom`.
+ * and start with `// @vitest-environment jsdom`. Tests that start a real database are named
+ * `*.payload.test.ts(x)` and get a longer time limit, set in `vitest.setup.ts`.
  */
 export default defineConfig({
   resolve: {
@@ -32,7 +33,7 @@ export default defineConfig({
     ],
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
-    // Every test starts clean: spies, stubbed env vars and stubbed globals are undone after each.
+    // Every test starts clean: spies, stubbed env vars and stubbed globals are undone before each.
     restoreMocks: true,
     unstubEnvs: true,
     unstubGlobals: true,

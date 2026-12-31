@@ -47,6 +47,8 @@ export type Seeded = {
   eventIds: Record<string, ItemId>
   /** The id the store gave each category, by key */
   categoryIds: Record<string, ItemId>
+  /** Takes the event at `slug` off the site, as deleting it does, between two reads */
+  remove(slug: string): Promise<void>
 }
 
 /** A store under test: `seed` replaces every event and category it holds with these. */

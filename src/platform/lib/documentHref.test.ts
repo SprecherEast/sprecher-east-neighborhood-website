@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { documentHref, HOME_PAGE_SLUG } from './documentHref'
+import { documentHref, HOME_PAGE_SLUG, safeDocumentHref } from './documentHref'
 
 describe('documentHref', () => {
   it('serves pages at the root and the home page at /', () => {
@@ -19,4 +19,18 @@ describe('documentHref', () => {
     expect(documentHref('posts', HOME_PAGE_SLUG)).toBe('/posts/home')
     expect(documentHref('events', HOME_PAGE_SLUG)).toBe('/events/home')
   })
+})
+
+describe('safeDocumentHref', () => {
+  it('is the content’s address for a safe slug', () => {
+    expect(safeDocumentHref('pages', 'about')).toBe('/about')
+    expect(safeDocumentHref('posts', 'hello')).toBe('/posts/hello')
+  })
+
+  it.each([null, undefined, '', '//evil.example', '/\\evil.example', '/evil.example', '../admin'])(
+    'is nothing for the slug %j, which is not one safe part of an address',
+    (slug) => {
+      expect(safeDocumentHref('posts', slug)).toBeNull()
+    },
+  )
 })

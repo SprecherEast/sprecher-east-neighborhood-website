@@ -134,8 +134,14 @@ the page loads.
 
 - **Checked twice before it goes live, by two people.** The author opens every link a change adds
   or edits; then a reviewer who had no part in it opens each one again on the final version,
-  without relying on the author's check. Content published through the connector is checked once
-  more on the live page, so a cache can't hide an old link.
+  without relying on the author's check. On the automatic path, that reviewer is a
+  fresh agent, and another opens every link again on the live page, so a cache can't hide an old one
+  ([the daily publishing run](../../intelligence/daily-publishing.md#the-order)).
+- **One exception: a wrong link on a live item.** The chief of staff corrects its address without a second
+  reader or a question first (the owner's decision, 2026-12-12;
+  [decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). Two checks
+  remain: the new page is opened before, to confirm it is what the words promise, and the link is opened
+  again on the live page after.
 - **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
@@ -169,17 +175,18 @@ through the site's AI connector, and nothing is published without its illustrati
   admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
-  ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
-  on the automatic path as #1976 settles), so the card, the page and the link preview show it from
-  the first moment it is live.
-- **Every link checked twice, then once more live,** as
+  ([images](images.md)), placed before it is published, so the card, the page and the link preview show
+  it from the first moment it is live.
+- **Every link checked twice,** and once more on the live page, as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision
   (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
-  the [brand voice](brand-voice.md) and the [image rules](images.md) goes live through the
-  site's publisher without waiting for him, once that publisher is in place (#1976); an agent never
-  presses publish for it. Safety items,
-  money and politics, anything uncertain and changes to live items still wait for him. How it works
+  the [brand voice](brand-voice.md) and the [image rules](images.md) goes live
+  without waiting for him, in [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
+  That run is off until #2202 is done; meanwhile the chief of staff publishes them
+  ([how](../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). Safety items,
+  money and politics, anything uncertain and changes to live items still wait for him, except a wrong link's address and the last
+  day of a post's news ([decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 
 ## Agent Coordination

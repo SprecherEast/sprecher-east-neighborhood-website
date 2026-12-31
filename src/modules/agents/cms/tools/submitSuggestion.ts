@@ -1,12 +1,9 @@
 import { APIError, NotFound, type PayloadRequest } from 'payload'
 
 import type { BodyProblems } from '@/platform/lib'
-import { payloadCategoryStore } from '@/platform/payload/categoryStore'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { refusalCause } from '@/platform/payload/suggestionStore'
 
 import type { SubmitRefusal, Submitted } from '../../domain/ports'
-import { pickCategoryPicture } from '../../domain/suggestion'
 import type { SuggestionFlowsFor } from '../flows'
 import { callerOfRequest } from '../scopes'
 import { answerId, toToolAnswer } from './runs'
@@ -28,19 +25,6 @@ export function bodyRefusal({ refused, unread }: BodyProblems): APIError {
     null,
     true,
   )
-}
-
-/**
- * The image a suggestion filed under these categories gets, by their ids: what `setPictures`
- * (#1671) puts back as the cover when it takes its pictures out. The same rule the use case applies
- * (`pickCategoryPicture`), on the content base's categories store; it moves with `setPictures`.
- */
-export async function categoryImage(req: PayloadRequest, ids: readonly number[]) {
-  if (ids.length === 0) return null
-  const chosen = ids.map(toItemId)
-  const lineage = await payloadCategoryStore(async () => req.payload).findLineage(chosen)
-  const picture = pickCategoryPicture(chosen, lineage)
-  return picture === null ? null : toStoredId(picture)
 }
 
 /**

@@ -57,15 +57,16 @@
       "src/modules/site/domain/nav.ts",
       "src/modules/site/domain/forum.ts",
       "src/modules/site/domain/cacheTags.ts",
-      "src/modules/site/ui/SiteHeader.tsx",
+      "src/modules/site/domain/redirect.ts",
+      "src/modules/site/ui/headerButtons.ts",
       "src/modules/site/ui/SiteHeaderBar.client.tsx",
       "src/modules/site/ui/HeaderNav.client.tsx",
       "src/modules/site/ui/SiteFooter.tsx",
-      "src/modules/site/ui/Logo.tsx",
       "src/modules/site/ui/ForumPrompt.tsx",
       "src/modules/site/ui/PayloadRedirects.tsx",
       "src/modules/site/application/getForumUrl.ts",
-      "src/modules/site/application/getRedirectTarget.ts"
+      "src/modules/site/application/getRedirectTarget.ts",
+      "src/modules/site/application/joinItemAddresses.ts"
     ]
   },
   {
@@ -73,6 +74,7 @@
     "paths": [
       "src/platform/ui/README.md",
       "src/platform/ui/index.*",
+      "src/platform/ui/cn.*",
       "src/platform/ui/layoutSizes.*",
       "src/platform/ui/scrollMargin.*",
       "src/platform/ui/motion.client.*",
@@ -88,6 +90,7 @@
       "src/platform/ui/Button.*",
       "src/platform/ui/ButtonRow.*",
       "src/platform/ui/BrandLogo.*",
+      "src/platform/ui/Logo.*",
       "src/platform/ui/SegmentedControl.*",
       "src/platform/ui/TextDivider.*",
       "src/platform/ui/Link.*",
@@ -191,6 +194,7 @@
       "src/platform/ui/Toast.*",
       "src/platform/ui/Alert.*",
       "src/platform/ui/ProgressBar.*",
+      "src/platform/ui/PagePlaceholder.*",
       "src/platform/ui/Dismissible.*",
       "src/platform/ui/ConfirmedEmail.*"
     ]
@@ -201,8 +205,10 @@
       "src/platform/ui/page-behaviors/**",
       "src/platform/ui/VersionCheck.*",
       "src/platform/ui/LoadMore.*",
-      "src/platform/ui/AdminBar.*",
-      "src/platform/ui/LivePreviewListener.*"
+      "src/platform/ui/NavigationProgress.*",
+      "src/platform/ui/navigationPending.*",
+      "src/platform/ui/LinkPending.*",
+      "src/platform/ui/RouteLink.*"
     ]
   },
   {
@@ -353,7 +359,12 @@
   },
   {
     "note": "src/modules/news/README.md",
-    "paths": ["src/modules/news/**", "src/app/(frontend)/posts/**", "src/app/(frontend)/search/**"]
+    "paths": [
+      "src/modules/news/**",
+      "src/app/(frontend)/posts/**",
+      "src/app/(frontend)/past-news/**",
+      "src/app/(frontend)/search/**"
+    ]
   },
   {
     "note": "src/app/README.md",

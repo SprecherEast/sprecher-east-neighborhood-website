@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { GlassPanel } from '@/platform/ui/GlassPanel'
 import { Media } from '@/platform/ui/Media'
 

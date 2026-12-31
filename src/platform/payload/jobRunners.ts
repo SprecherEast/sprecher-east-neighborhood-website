@@ -21,6 +21,19 @@ export const SCHEDULED_PUBLISH_RUNNER_CRON = '* * * * *'
 export const SCHEDULED_PUBLISH_RUN_LIMIT = 10
 
 /**
+ * The queue of the AI agent publisher (#1976): its task, `publishReviewedDrafts`, is scheduled into
+ * it every 15 minutes, and nothing else runs there.
+ */
+export const AGENT_PUBLISHER_QUEUE = 'agent-publisher'
+
+/**
+ * How often the runner looks for a due pass of the publisher: every 5 minutes, so a scheduled pass
+ * starts within 5 minutes of its time. One pass per run: a pass asks links over the network and can
+ * take a minute or more, and the runner never starts while its previous run is still going.
+ */
+export const AGENT_PUBLISHER_RUNNER_CRON = '*/5 * * * *'
+
+/**
  * The job runners Payload starts inside the app's one PM2 process (`jobs.autoRun`): no separate
  * worker and no system cron (decisions 0010 and 0011). Payload starts them on the first request
  * through its own routes after a start (any `/api/` request, the admin), never during
@@ -37,4 +50,5 @@ export const JOB_RUNNERS: RunnerConfig[] = [
     // `accessPolicy.test.ts`), so skip Payload's scheduling pass and its stats read every minute
     disableScheduling: true,
   },
+  { cron: AGENT_PUBLISHER_RUNNER_CRON, queue: AGENT_PUBLISHER_QUEUE, limit: 1 },
 ]

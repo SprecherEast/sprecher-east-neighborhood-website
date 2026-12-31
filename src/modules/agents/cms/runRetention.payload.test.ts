@@ -43,7 +43,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   scout = await createAccount(payload, 'agent', 'scout')
   migrationRow = await recordRunLinksMigration(payload, MIGRATED_AT)
-}, 60_000)
+})
 
 describe('the retention task', () => {
   const run = async (runId: string, ageDays: number) => {

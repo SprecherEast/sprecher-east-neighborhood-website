@@ -220,6 +220,8 @@ describe('collections', () => {
       // Admin-only in every operation: AI tools allowed to sign in, and what they were issued (#1501)
       'oauth-clients',
       'oauth-tokens',
+      // Staff read it, and no API write reaches it, admins included: the server records reviews (#2043)
+      'agent-reviews',
       'payload-kv',
     ])
     const unreviewed = config.collections
@@ -263,10 +265,11 @@ describe('jobs', () => {
     expect(await (access.run as AccessFn)(admin)).toBe(true)
   })
 
-  it('run the retention queue and scheduled publishing in the app (#274, #141)', () => {
+  it('run the retention queue, scheduled publishing and the publisher in the app (#274, #141, #1976)', () => {
     expect(config.jobs.autoRun).toEqual([
       { cron: '*/10 * * * *', queue: 'retention' },
       { cron: '* * * * *', queue: 'default', limit: 10, disableScheduling: true },
+      { cron: '*/5 * * * *', queue: 'agent-publisher', limit: 1 },
     ])
     const scheduled = (config.jobs.tasks ?? [])
       .filter((task) => task.schedule?.some((schedule) => schedule.queue === 'retention'))
@@ -281,7 +284,12 @@ describe('jobs', () => {
     // The every-minute runner only runs what editors scheduled: no task schedules itself there
     const scheduleQueues = (config.jobs.tasks ?? []).flatMap((task) => task.schedule ?? [])
     expect(new Set(scheduleQueues.map((schedule) => schedule.queue))).toEqual(
-      new Set(['retention']),
+      new Set(['retention', 'agent-publisher']),
     )
+    // The publisher's queue runs its one task, one job at a time
+    const publisher = (config.jobs.tasks ?? []).filter((task) =>
+      task.schedule?.some((schedule) => schedule.queue === 'agent-publisher'),
+    )
+    expect(publisher.map((task) => task.slug)).toEqual(['publishReviewedDrafts'])
   })
 })

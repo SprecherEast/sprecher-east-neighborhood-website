@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isActivePath, isHeaderButtonPath, toPathname } from './nav'
+import { isActivePath, toPathname } from './nav'
 
 describe('toPathname', () => {
   it('drops the query, the fragment and trailing slashes', () => {
@@ -41,17 +41,5 @@ describe('isActivePath', () => {
   it('never marks an outside link or one with no path', () => {
     expect(isActivePath('/events', 'https://example.org/events')).toBe(false)
     expect(isActivePath('/events', '#top')).toBe(false)
-  })
-})
-
-describe('isHeaderButtonPath', () => {
-  it('is true for the contact page, which the header shows as a button', () => {
-    expect(isHeaderButtonPath('/contact')).toBe(true)
-    expect(isHeaderButtonPath('/contact/?from=nav')).toBe(true)
-  })
-
-  it('is false for other pages', () => {
-    expect(isHeaderButtonPath('/contact-us')).toBe(false)
-    expect(isHeaderButtonPath('/events')).toBe(false)
   })
 })

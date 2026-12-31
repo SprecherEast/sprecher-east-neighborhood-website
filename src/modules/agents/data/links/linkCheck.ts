@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { Resolver } from 'node:dns/promises'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'

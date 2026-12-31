@@ -24,8 +24,13 @@ export { message } from './messages'
 export { isSingleAddress, parseEmailAddress } from './emailAddress'
 export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
-export { appendDecision, lastDecision } from './decisionRecord'
+export { appendDecision, lastDecision, TAKEN_BACK_UNREVIEWED } from './decisionRecord'
 export type { AddressedEmail, EmailSender } from './emailSender'
+export type {
+  ConfirmedEmailKeeper,
+  EmailConfirmedListener,
+  EmailConfirmer,
+} from './emailConfirmation'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
 export {
   listLimit,
@@ -49,13 +54,16 @@ export type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   ListedItem,
+  LiveCheck,
   PostChanges,
   PostDraft,
   Provenance,
   PublishedByRun,
   PublishedItem,
   PublishedItems,
+  PublishAnswer,
   ReviewDesk,
   ReviewedItem,
   ReviewState,
@@ -65,5 +73,8 @@ export type {
   SuggestedItem,
   SuggestionIntake,
   Suggestions,
+  VersionedSaveAnswer,
 } from './suggestions'
+export type { SuggestedPost } from './suggestedPost'
 export type { ActionResult } from './actionResult'
+export type { CookieFlags, CookieScope, WebCookies, WebRequest } from './webRequest'

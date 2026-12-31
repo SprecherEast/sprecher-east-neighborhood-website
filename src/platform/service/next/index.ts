@@ -3,3 +3,4 @@
 // and `application/` (L3, #1837), so a use case takes the port and never the framework. Server-only.
 export { nextBackgroundTasks } from './nextBackgroundTasks'
 export { oncePerRequest, oncePerRequestByValue } from './requestMemo'
+export { nextWebRequest } from './nextWebRequest'

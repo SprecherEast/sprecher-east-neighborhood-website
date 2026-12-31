@@ -44,6 +44,7 @@ describe('the target ports of section 3.2', () => {
       'chart-adapter',
       'categorized',
       'account-reference',
+      'data-links',
       'suggestion-intake',
       'image-ref',
       'permissions',
@@ -92,6 +93,15 @@ describe('the target ports of section 3.2', () => {
     }
   })
 
+  it('narrows by files that exist, so a moved or deleted file never leaves a selector matching nothing', () => {
+    const root = new URL('../../', import.meta.url)
+    for (const p of PORTS) {
+      for (const file of p.resolves.flatMap((s) => s.files ?? [])) {
+        expect(fs.existsSync(new URL(file, root)), `${p.key}: ${file}`).toBe(true)
+      }
+    }
+  })
+
   it('lists the two ports that already exist with the file they are declared in', () => {
     const existing = PORTS.filter((p) => p.replaces.length === 0 && !p.source)
     expect(existing.map((p) => [p.key, p.file])).toEqual([
@@ -132,6 +142,17 @@ describe('portInstances', () => {
       usedBy: { paths: ['src/modules/agents/application'] },
       implementedBy: { paths: ['src/modules/agents/data/oauth/authorizationServer.ts'] },
       boundIn: ['src/modules/agents/server.ts', 'src/modules/agents/actions.ts'],
+    })
+  })
+
+  it('draws the account reference where Accounts declares it and the Payload root binds it (#1880)', () => {
+    expect(instances.find((i) => i.id === 'port:account-reference:accounts')).toMatchObject({
+      file: 'src/modules/accounts/domain/accountReference.ts',
+      implementedBy: { paths: ['src/modules/accounts'] },
+      boundIn: ['src/payload.config.ts'],
+    })
+    expect(instances.find((i) => i.id === 'port:data-links:accounts')).toMatchObject({
+      file: 'src/modules/accounts/cms/dataLinks.ts',
     })
   })
 })
@@ -186,6 +207,16 @@ describe('selects', () => {
     expect(
       selects(port, finding({ rule: 'L8', area: 'contact', target: 'payload.sendEmail' })),
     ).toBe(false)
+  })
+
+  it('takes a D2 finding on an area’s type, in any area, for that area’s declared data links (#1879)', () => {
+    const toPosts = finding({ rule: 'D2', area: 'site', target: 'collection:posts' })
+    expect(selects(byId.get('port:data-links:news'), toPosts)).toBe(true)
+    expect(selects(byId.get('port:data-links:events'), toPosts)).toBe(false)
+    const toEvents = finding({ rule: 'D2', area: 'news', target: 'collection:events' })
+    expect(selects(byId.get('port:data-links:events'), toEvents)).toBe(true)
+    const toCategories = finding({ rule: 'D2', area: 'news', target: 'collection:categories' })
+    expect(selects(byId.get('port:data-links:news'), toCategories)).toBe(false)
   })
 
   it('gives Contact forms’ own email sends to its storage ports, not the shared email sender (#1882)', () => {

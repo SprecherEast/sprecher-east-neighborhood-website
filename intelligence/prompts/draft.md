@@ -13,7 +13,7 @@ as review items from the submit stage.
 ## Input
 
 One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verification` and
-`$.curation`. Use only facts that are in
+`$.curation`. `$.run` holds the run's date (`$.run.today`). Use only facts that are in
 `$.candidate`, confirmed in `$.verification`, or reasoned in `$.curation.whyItMatters` and
 `$.curation.residentAction`.
 
@@ -33,7 +33,20 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    attributed to them ("Alder O'Brien writes ...").
 3. For events, copy the confirmed facts: `$.startsAt`, `$.endsAt` and `$.allDay` (ISO 8601 with
    the America/Chicago offset) from `$.candidate`, and `$.venue` and `$.address` from
-   `$.verification.location`. For posts, those are null.
+   `$.verification.location`. For posts, those are null. When a post's news ends, so that after
+   some day it no longer helps a neighbor (a deadline to apply or comment, a holiday, a closure, a
+   seasonal service), set `$.activeUntil` to its last day, `YYYY-MM-DD`: the day after, the post
+   moves to Past news (#1817). Judge by what the news means, whatever its subject or wording. The
+   last day is the one after which nothing in the post still helps a neighbor, so with several
+   dates it is the latest that still matters. A period the official page states ends on its last
+   calendar day. The day comes only from an official source, in `$.candidate` or
+   `$.verification.evidence`; never guess it or work it out from how such things usually go. When
+   no official source gives it, set `$.activeUntil` to null and say in `$.missing` that the last
+   day was not given, so an editor can find it. News with no end has no last day, and nothing to
+   note. News whose last day is before `$.run.today` is over: it is `past`, which curate rejects, so
+   it is never drafted as current news. If one is accepted all the same, keep its real last day,
+   never a later one, set `$.confidence` to `low` and say in `$.missing` that it is over; the
+   review then holds it.
 4. Copy `$.curation.audiences` into `$.audience`. Put the official pages in `$.officialLinks` (at
    most three, primary sources first) and link them in the body too. Keep a registration,
    application or document link only when `$.verification.evidence` shows it opened that exact
@@ -57,14 +70,19 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    itself publishes about this item: no logos, ads, stock banners or images from other sites. They
    are links for the editor to ask about; the site never copies them. Leave it empty when there
    are none.
-8. Set `$.confidence`: `high` when everything is confirmed, `medium` with minor gaps, `low`
+8. Leave the item's own illustration out of the text. Once the draft is filed, the scout places it
+   as the cover from the approved picture library
+   ([placing the picture](../scheduled-run.md#placing-the-picture)), so `$.bodyMarkdown` holds no
+   `[picture: name]` line: a line no picture replaces keeps the item from going live, and the filed
+   text can't be changed.
+9. Set `$.confidence`: `high` when everything is confirmed, `medium` with minor gaps, `low`
    otherwise.
-9. For an incident, hazard or safety item an editor approved, follow coverage.md, "Public interest and
-   context": a calm factual title and summary, attribution, confirmed or reported, no trend
-   claim, the place as precisely as the source gives it, what is not known in `$.missing`, and
-   no `$.imageCandidates` that dramatize it (police tape, a stock crime photo): a picture of the
-   place, or the source's own image if it does not dramatize.
-10. Never state an end time, duration, address or price the input doesn't give. List every
+10. For an incident, hazard or safety item an editor approved, follow coverage.md, "Public interest and
+    context": a calm factual title and summary, attribution, confirmed or reported, no trend
+    claim, the place as precisely as the source gives it, what is not known in `$.missing`, and
+    no `$.imageCandidates` that dramatize it (police tape, a stock crime photo): a picture of the
+    place, or the source's own image if it does not dramatize.
+11. Never state an end time, duration, address or price the input doesn't give. List every
     missing or unconfirmed fact in `$.missing`, in plain words ("start time not
     published", "address not confirmed"), from `$.verification.unknowns`. The submit stage sends
     these to the editor as a review note.

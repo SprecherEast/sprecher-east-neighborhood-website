@@ -35,7 +35,7 @@ const open = async (email?: string | string[]) =>
 
 describe('/sign-up', () => {
   it('sends a signed-in user to their account', async () => {
-    mocks.getCurrentUser.mockResolvedValue({ id: 7, email: 'a@example.com', name: null })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7', email: 'a@example.com', name: null })
     await expect(SignUpPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
       'NEXT_REDIRECT /account',
     )

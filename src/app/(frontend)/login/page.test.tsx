@@ -47,7 +47,7 @@ afterEach(cleanup)
 
 describe('/login', () => {
   it('sends a signed-in user to their account', async () => {
-    mocks.getCurrentUser.mockResolvedValue({ id: 7, email: 'a@example.com', name: null })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7', email: 'a@example.com', name: null })
     await expect(LoginPage(page())).rejects.toThrow('NEXT_REDIRECT /account')
   })
 
@@ -58,7 +58,7 @@ describe('/login', () => {
     render(await LoginPage(page({ next: APPROVE })))
     expect(screen.getByRole('form', { name: 'Log in' }).getAttribute('data-return')).toBe(APPROVE)
     cleanup()
-    mocks.getCurrentUser.mockResolvedValue({ id: 7, email: 'a@example.com', name: null })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7', email: 'a@example.com', name: null })
     await expect(LoginPage(page({ next: APPROVE }))).rejects.toThrow(`NEXT_REDIRECT ${APPROVE}`)
   })
 
@@ -74,7 +74,7 @@ describe('/login', () => {
       '/account',
     )
     cleanup()
-    mocks.getCurrentUser.mockResolvedValue({ id: 7, email: 'a@example.com', name: null })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7', email: 'a@example.com', name: null })
     await expect(LoginPage(page({ next }))).rejects.toThrow('NEXT_REDIRECT /account')
   })
 

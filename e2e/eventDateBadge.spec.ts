@@ -11,11 +11,18 @@ import { expect, test } from './support/test'
 // illustration generator keeps (#1347). Its small shadow reaches a few pixels further, inside it.
 const css = readFileSync('src/app/(frontend)/globals.css', 'utf8')
 const REACH = Number(/--picture-badge-reach: ([\d.]+);/.exec(css)?.[1])
-const SHADOW = Number(
-  /--picture-badge-scale: min\(1rem, \(100cqw \* var\(--picture-badge-reach\) - (\d+)px\)/.exec(
+const SCALE =
+  /--picture-badge-scale: min\(([\d.]+)rem, \(100cqw \* var\(--picture-badge-reach\) - (\d+)px\)/.exec(
     css,
-  )?.[1],
-)
+  )
+// Its largest type size, its card size, and its shadow's reach
+const CAP_PX = Number(SCALE?.[1]) * 16
+const SHADOW = Number(SCALE?.[2])
+// The smallest empty corner any event drawing in use leaves, as a share of its width (measured on
+// 2026-12-11, #1840): the reach must stay under it so the badge never touches a drawing
+const SMALLEST_CORNER = 0.178
+// The tile is 3.5em, so at its card size it is this wide
+const FULL_TILE = 3.5 * CAP_PX
 // Its month stays at the site's smallest label size; narrower than 20rem, the tile is too small for
 // that month, so the badge isn't drawn (#1840)
 const SMALLEST_PICTURE = 20 * 16
@@ -59,8 +66,9 @@ const expectInCorner = (m: { width: number; right: number; bottom: number }, lab
 test.describe('the date badge over an event picture', () => {
   test('reads its corner and shadow from the stylesheet', () => {
     expect(REACH).toBeGreaterThan(0.1)
-    expect(REACH).toBeLessThan(0.2)
+    expect(REACH).toBeLessThan(SMALLEST_CORNER)
     expect(SHADOW).toBeGreaterThan(0)
+    expect(CAP_PX).toBeGreaterThanOrEqual(16)
   })
 
   for (const width of WIDTHS) {
@@ -80,6 +88,10 @@ test.describe('the date badge over an event picture', () => {
       // Its month stays readable and inside the tile, at the site's smallest label size
       expect(m.month, `${width}px: month size`).toBe(MONTH_PX)
       expect(m.monthInside, `${width}px: month inside the tile`).toBe(true)
+      // It grows to its card size wherever the corner has room for it (#1842)
+      if (REACH * m.width >= 4 * CAP_PX + SHADOW) {
+        expect(m.right - m.left, `${width}px: full size`).toBeCloseTo(FULL_TILE, 0)
+      }
     })
   }
 
@@ -116,6 +128,24 @@ test.describe('the date badge over an event picture', () => {
       expectInCorner(m, `${width}px card`)
       expect(m.month, `${width}px card: month size`).toBe(MONTH_PX)
       expect(m.monthInside, `${width}px card: month inside the tile`).toBe(true)
+
+      // The card zooms its picture on hover; from the top-left corner, so the drawing only moves
+      // away from the badge, which doesn't zoom (#1842). Its corner stays where the badge measures from.
+      await card.hover()
+      await page.waitForTimeout(400)
+      const zoomed = await card.evaluate((article) => {
+        const box = (article.querySelector('.\\@container') as Element).getBoundingClientRect()
+        const img = article.querySelector('img') as HTMLImageElement
+        const r = img.getBoundingClientRect()
+        return {
+          origin: getComputedStyle(img).transformOrigin,
+          left: r.left - box.left,
+          top: r.top - box.top,
+        }
+      })
+      expect(zoomed.origin, `${width}px card: zoom from the top-left corner`).toBe('0px 0px')
+      expect(Math.abs(zoomed.left), `${width}px card: zoomed picture's left edge`).toBeLessThan(0.5)
+      expect(Math.abs(zoomed.top), `${width}px card: zoomed picture's top edge`).toBeLessThan(0.5)
     })
   }
 })

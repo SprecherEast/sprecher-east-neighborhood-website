@@ -48,7 +48,7 @@ const ROWS_1_6 = [
     'shell',
     ['src/endpoints/seed/index.ts', 'src/endpoints/seed/data/events.ts'],
   ],
-  ['src/platform/lib/', 'kernel', ['src/platform/lib/cn.ts', 'src/platform/lib/content.ts']],
+  ['src/platform/lib/', 'kernel', ['src/platform/lib/paging.ts', 'src/platform/lib/content.ts']],
   ['src/platform/ui/', 'design', ['src/platform/ui/Button/Button.tsx']],
   [
     'src/platform/theme/, src/themes/',
@@ -60,7 +60,11 @@ const ROWS_1_6 = [
     'design',
     ['src/cssVariables.js', 'src/imageQualities.js'],
   ],
-  ['src/platform/payload/', 'services', ['src/platform/payload/roles.ts']],
+  [
+    'src/platform/payload/',
+    'services',
+    ['src/platform/payload/roles.ts', 'src/platform/payload/site/AdminBar.client.tsx'],
+  ],
   ['src/platform/richtext/', 'services', ['src/platform/richtext/RichText.tsx']],
   ['src/platform/email/', 'services', ['src/platform/email/smtp.ts']],
   ['src/platform/turnstile/', 'services', ['src/platform/turnstile/verify.ts']],

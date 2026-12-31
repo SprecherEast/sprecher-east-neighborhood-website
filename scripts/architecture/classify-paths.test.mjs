@@ -23,6 +23,9 @@ describe('classify: area and layer', () => {
     })
     expect(classify('src/modules/news/index.ts').layer).toBe('index.ts')
     expect(classify('src/modules/news/index.test.ts').layer).toBeNull()
+    // the area's address file sits beside the entry files (L11, #1981)
+    expect(classify('src/modules/accounts/paths.ts').layer).toBe('paths.ts')
+    expect(classify('src/modules/verification/domain/paths.ts').layer).toBe('domain/')
   })
 
   it('names the platform folder as the area', () => {
@@ -31,7 +34,7 @@ describe('classify: area and layer', () => {
       area: 'payload',
       layer: null,
     })
-    expect(classify('src/platform/lib/cn.ts').area).toBe('lib')
+    expect(classify('src/platform/lib/paging.ts').area).toBe('lib')
   })
 
   it('makes each document folder its own area', () => {

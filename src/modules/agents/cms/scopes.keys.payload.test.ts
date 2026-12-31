@@ -27,6 +27,7 @@ const SUGGEST = [
   'createAgentRuns',
   'findAgentRuns',
   'reportItem',
+  'setDraftPictures',
   'submitSuggestion',
   'updateAgentRuns',
 ]
@@ -39,7 +40,7 @@ beforeAll(async () => {
   ;({ payload, config } = await bootPayload())
   mcp = mcpClient(config)
   admin = await createAccount(payload, 'admin', 'ana')
-}, 60_000)
+})
 
 describe('an API key', () => {
   const key = (n: number) => `scope-suite-key-${n}-0123456789abcdef`
@@ -78,7 +79,7 @@ describe('an API key', () => {
         enableAPIKey: true,
         apiKey: key(3),
         events: { find: true },
-        'payload-mcp-tool': { reportItem: true, submitSuggestion: false },
+        'payload-mcp-tool': { reportItem: true, submitSuggestion: false, setDraftPictures: false },
         scopes: ['read', 'suggest'],
       },
       user: admin,

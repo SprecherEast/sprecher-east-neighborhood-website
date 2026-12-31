@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react'
 
 import { Field } from '@/platform/ui'
 
-import { toSearchHref } from '../domain/search'
+import { toSearchHref } from './searchHref'
 
 /** How long typing pauses before the results follow it. */
 const SEARCH_PAUSE_MS = 200

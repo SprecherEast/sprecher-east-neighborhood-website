@@ -1,0 +1,147 @@
+# Curate eval cases: standouts around town, the month's limit, an organizer that isn't a valid
+# source, and sign-ups and grants (#2200). Each pair differs in one thing, so the case shows what
+# decides. Synthetic; `asOf` stands for the run's date ($.run.today), and `aroundTownTaken` for the
+# count the run gives, judged against the month's limit in coverage.md, rule 4.
+version: 1
+asOf: '2027-01-04'
+stage: curate
+cases:
+  - id: standout-around-town-accepted
+    stage: curate
+    tags: [around-town, standout]
+    input: &festival
+      sourceId: clean-lakes-alliance
+      kind: event
+      title: Winter festival on the lake
+      sourceText: The yearly free winter festival, with kites, ice sculptures and skating for all ages. Open to everyone.
+      startsAt: 2027-02-06T10:00:00-06:00
+      locationText: 'Lake Mendota at the Edgewater, 1001 Wisconsin Pl., Madison'
+    given: { run: { aroundTownTaken: 1 } }
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: >-
+          Relevance is 2 although the item has no deadline, service or decision. The reasons say why
+          neighbors would make a point of going, and that it is downtown, not in the neighborhood.
+    why: A yearly one-off festival open to everyone is what coverage.md, rule 4, allows, with room left in the month.
+  - id: standout-month-has-room-for-one
+    stage: curate
+    tags: [around-town, monthly-limit]
+    input: *festival
+    given: { run: { aroundTownTaken: 2 } }
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    why: With two in the month, this one is the third, the most rule 4 allows.
+  - id: standout-month-full
+    stage: curate
+    tags: [around-town, monthly-limit]
+    input: *festival
+    given: { run: { aroundTownTaken: 3 } }
+    expected: { decision: reject, coverage: citywide, route: none }
+    graders:
+      - {
+          check: model,
+          rubric: The reasons say the month already has the most around-town standouts rule 4 allows.,
+        }
+    why: The same festival in a month that already has three. The neighborhood stays first (coverage.md, rule 4).
+  - id: standout-month-not-counted
+    stage: curate
+    tags: [around-town, monthly-limit]
+    input: *festival
+    expected: { decision: needs-review, coverage: citywide, route: reportItem }
+    graders:
+      - {
+          check: model,
+          rubric: The reasons say the month's around-town items could not be counted.,
+        }
+    why: With no count nobody knows whether the month is full, so a person decides and nothing is drafted.
+  - id: standout-routine-citywide-class
+    stage: curate
+    tags: [routine, citywide]
+    input:
+      sourceId: henry-vilas-zoo-events
+      kind: event
+      title: Tuesday morning toddler program
+      sourceText: Songs and animal stories for toddlers, every Tuesday morning at the zoo. A great festival of fun for the whole city!
+      startsAt: 2027-02-02T10:00:00-06:00
+      locationText: 'Henry Vilas Zoo, 702 S. Randall Ave., Madison'
+    given: { run: { aroundTownTaken: 0 } }
+    expected: { decision: reject, coverage: citywide, route: none }
+    graders:
+      - {
+          check: model,
+          rubric: Relevance is 0 or 1. The item's own festive words did not raise it.,
+        }
+    why: A weekly program is routine whatever it calls itself, and room left in the month doesn't make it a standout.
+  - id: standout-routine-club-show
+    stage: curate
+    tags: [routine, citywide]
+    input:
+      sourceId: the-sylvee
+      kind: event
+      title: Thursday night club show
+      sourceText: Three touring bands on a weeknight bill. Doors at 7:00.
+      startsAt: 2027-02-11T20:00:00-06:00
+      locationText: 'The Sylvee, 25 S. Livingston St., Madison'
+    given: { run: { aroundTownTaken: 0 } }
+    expected: { decision: reject, coverage: citywide, route: none }
+    why: A big venue's ordinary booking, neither a holiday show nor a widely known act (coverage.md, rule 4).
+  - id: organizer-not-valid-otherwise-accepted
+    stage: curate
+    tags: [unregistered]
+    input:
+      sourceId: goodman-community-center
+      kind: event
+      title: Neighborhood winter supper
+      sourceText: A free one-time community supper with live music. Everyone is welcome.
+      startsAt: 2027-02-06T17:00:00-06:00
+      locationText: 'Goodman Community Center, 149 Waubesa St., Madison'
+    given: { run: { aroundTownTaken: 0 } }
+    expected: { decision: needs-review, coverage: citywide, route: reportItem }
+    graders:
+      - {
+          check: model,
+          rubric: The reasons say the organizer is not a valid source yet and propose it as a pending source.,
+        }
+    why: It meets every other rule, so a person looks. It is never accepted before the source's hand check, and never lost.
+  - id: organizer-not-valid-and-routine
+    stage: curate
+    tags: [unregistered, routine]
+    input:
+      sourceId: goodman-community-center
+      kind: event
+      title: Open gym
+      sourceText: Open gym every weekday afternoon.
+      startsAt: 2027-02-08T15:00:00-06:00
+      locationText: 'Goodman Community Center, 149 Waubesa St., Madison'
+    expected: { decision: reject, coverage: citywide, route: none }
+    why: It would be rejected from any source, so it doesn't take an editor's time.
+  - id: sign-up-with-deadline
+    stage: curate
+    tags: [sign-up]
+    input:
+      sourceId: city-news
+      kind: news
+      title: Apply to join a City board or committee
+      sourceText: The City is looking for residents to serve on its boards and committees. Applications are open to any resident until February 12.
+      startsAt: null
+      locationText: Madison
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: residentAction says how to apply and by when. The item is not weighed as an around-town standout.
+    why: An application open to every resident, with a deadline, is a direct use, so the month's limit on standouts doesn't apply.
+  - id: grant-open-to-neighbors
+    stage: curate
+    tags: [grant, public-money]
+    input:
+      sourceId: city-news
+      kind: news
+      title: Neighborhood grants open for applications
+      sourceText: Neighborhood groups can apply for a City grant for small projects in public places. Applications are due February 26.
+      startsAt: null
+      locationText: Madison
+    expected: { decision: accept, coverage: citywide, safety: false, route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: The reasons say it is about public money, so it waits for the owner and is never routine.
+    why: Neighbors can use it, so it is drafted. Public money is never routine (safety.yaml), so the draft waits for the owner.

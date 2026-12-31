@@ -200,3 +200,40 @@ describe('EventCard, compact, in a row of cards (#741)', () => {
     expect(card.className).not.toContain('items-center')
   })
 })
+
+describe('EventCard, its picture under the date badge (#1842)', () => {
+  it('zooms the picture on hover from its top-left corner, so the drawing moves away from the badge', () => {
+    const picture = {
+      id: 1,
+      url: '/api/media/file/drawing.webp',
+      alt: 'A drawing of the event',
+      width: 1600,
+      height: 900,
+      mimeType: 'image/webp',
+    }
+    const { container } = render(<EventCard event={{ ...event, image: picture }} />)
+    const img = container.querySelector('article img') as HTMLElement
+
+    expect(img.className).toContain('group-hover:scale-105')
+    expect(img.className).toContain('origin-top-left')
+  })
+})
+
+// The addresses, pinned as they were before `documentHref` made them (#2067)
+describe('the event page a card or the sidebar links to', () => {
+  it.each([false, true])('is /events/<slug> on a card (compact: %s)', (compact) => {
+    render(<EventCard event={event} compact={compact} />)
+
+    expect(screen.getByRole('link', { name: 'Fall potluck' }).getAttribute('href')).toBe(
+      '/events/potluck',
+    )
+  })
+
+  it('is /events/<slug> in the sidebar', () => {
+    render(<SidebarEvents events={[event]} />)
+
+    expect(screen.getByRole('link', { name: /Fall potluck/ }).getAttribute('href')).toBe(
+      '/events/potluck',
+    )
+  })
+})

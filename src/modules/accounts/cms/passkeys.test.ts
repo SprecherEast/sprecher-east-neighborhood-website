@@ -1,4 +1,4 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionAfterDeleteHook, Field, PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -8,8 +8,12 @@ import {
   serverOnlyFieldAccess,
 } from '@/platform/payload/roles'
 
-import { Passkeys } from './passkeys'
-import { passkeyRemovedNote } from './passkeyRemovedNote'
+import { testAccountId, testStoredId } from '../testing/ids'
+import { recordingHookFlows } from '../testing/recordingHookFlows'
+import { createPasskeys } from './passkeys'
+
+const flows = recordingHookFlows()
+const Passkeys = createPasskeys({ flowsFor: () => flows })
 
 const named = (fields: Field[]) =>
   fields.filter((f): f is Field & { name: string } => 'name' in f && typeof f.name === 'string')
@@ -74,9 +78,19 @@ describe('Passkeys collection (decision 0021)', () => {
     }
   })
 
-  it('has one hook, the note after an admin’s delete, and no versions', () => {
-    const collection: CollectionConfig = Passkeys
-    expect(collection.hooks).toEqual({ afterDelete: [passkeyRemovedNote] })
-    expect(collection.versions).toBeUndefined()
+  it('has one hook, the note after an admin’s delete through the flows it is given, and no versions', async () => {
+    expect(Object.keys(Passkeys.hooks ?? {})).toEqual(['afterDelete'])
+    const [note] = (Passkeys.hooks?.afterDelete ?? []) as CollectionAfterDeleteHook[]
+    const account = testAccountId(7)
+    await note?.({
+      doc: { id: 3, account: testStoredId(account), label: 'Phone' },
+      id: 3,
+      req: {} as PayloadRequest,
+      collection: {} as never,
+      context: {},
+    })
+    expect(Passkeys.hooks?.afterDelete).toHaveLength(1)
+    expect(flows.removed).toEqual([{ account, label: 'Phone' }])
+    expect(Passkeys.versions).toBeUndefined()
   })
 })

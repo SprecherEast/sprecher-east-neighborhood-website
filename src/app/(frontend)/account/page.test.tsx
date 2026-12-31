@@ -40,9 +40,10 @@ beforeEach(() => {
 
 let searchParams: Promise<Record<string, string | string[] | undefined>> = Promise.resolve({})
 
+// Accounts hands the page text ids, the core's opaque ids (#1908)
 const signedIn = () =>
   accounts.requireUser.mockResolvedValue({
-    id: 7,
+    id: '7',
     email: 'ada@example.com',
     name: 'Ada',
     role: 'resident',
@@ -76,11 +77,11 @@ describe('/account', () => {
   it('shows the passkey card after the password form once the switch is on', async () => {
     signedIn()
     accounts.arePasskeysOn.mockReturnValue(true)
-    accounts.getOwnPasskeys.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    accounts.getOwnPasskeys.mockResolvedValue([{ id: '1' }, { id: '2' }])
     render(await AccountPage({ searchParams }))
     const card = screen.getByRole('region', { name: 'Passkeys' })
     // The list is the session's own account's, read by the id requireUser answered with
-    expect(accounts.getOwnPasskeys).toHaveBeenCalledExactlyOnceWith(7)
+    expect(accounts.getOwnPasskeys).toHaveBeenCalledExactlyOnceWith('7')
     expect(card.getAttribute('data-count')).toBe('2')
     const password = screen.getByRole('form', { name: 'Change password' })
     expect(password.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -99,7 +100,7 @@ describe('/account', () => {
     ).toBeTruthy()
     cleanup()
 
-    accounts.getOwnPasskeys.mockResolvedValue([{ id: 1 }])
+    accounts.getOwnPasskeys.mockResolvedValue([{ id: '1' }])
     render(await AccountPage({ searchParams }))
     expect(
       screen.getByRole('region', { name: 'Passkey offer' }).getAttribute('data-eligible'),
@@ -110,7 +111,7 @@ describe('/account', () => {
     signedIn()
     render(await AccountPage({ searchParams }))
     expect(screen.queryByRole('region', { name: 'Google' })).toBeNull()
-    expect(accounts.getGoogleConnection).toHaveBeenCalledWith(7)
+    expect(accounts.getGoogleConnection).toHaveBeenCalledWith('7')
   })
 
   it('shows the Google card with the session’s account state, and how a connect ended', async () => {

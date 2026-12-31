@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import React from 'react'
 
 import { resolveBandBackdrop, type BandBackdrop as BandBackdropCrops } from '@/platform/lib'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { BandBackdrop } from './BandBackdrop'
 import { DETAIL_GRID, READING_WIDTH } from './layoutSizes'

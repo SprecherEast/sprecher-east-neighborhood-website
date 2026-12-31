@@ -31,7 +31,7 @@ export function kitAllowed(specifier, isKitFile) {
 /**
  * Whether a relative import reaches a file in the same folder that is on the safe list
  * (`isKitFile`), or the format's own file. The safe list is the only list: an examples file sits
- * beside its component, so a relative path is as much a way to `AdminBar` or `RichText` as an
+ * beside its component, so a relative path is as much a way to `Media` or `RichText` as an
  * alias is, in the kit's folder and in rich text's alike.
  */
 export function relativeAllowed(specifier, file, isKitFile) {

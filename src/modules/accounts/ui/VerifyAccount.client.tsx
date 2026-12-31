@@ -10,7 +10,7 @@ import { useRobotCheck } from '@/platform/turnstile/useRobotCheck.client'
 
 import { verifyAccount } from '../actions'
 import { newPasswordSchema, type NewPasswordValues } from '../domain/credentials'
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 import type { VerificationLinkStatus, VerifyAccountFailure } from '../domain/types'
 import { NewPasswordFields } from './NewPasswordFields.client'
 import {

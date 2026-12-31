@@ -1,8 +1,18 @@
-import { chooseNewPassword, logIn, newResident, requestReset, signUp } from './support/account'
+import type { Page } from '@playwright/test'
+
+import {
+  chooseNewPassword,
+  confirmAccount,
+  logIn,
+  newResident,
+  requestReset,
+  sendResetRequest,
+  signUp,
+} from './support/account'
 import { expireResetLink } from './support/db'
 import { expectHeaderSignedIn, expectHeaderSignedOut } from './support/header'
 import { emailsTo, linkTo, nthEmailTo } from './support/mailbox'
-import { expect, expectAccessible, newEmail, newPassword, test } from './support/test'
+import { expect, expectAccessible, hydratedForm, newEmail, newPassword, test } from './support/test'
 
 // The account flows (#311), as a resident goes through them on a phone and on a desktop: sign
 // up, confirm by email, sign in, forget the password and reset it. Each flow also tries the
@@ -33,7 +43,7 @@ test.describe('sign up, confirm and sign in', () => {
     expect(email.subject).toMatch(/confirm/i)
     await page.goto(linkTo(email, '/verify-account'))
     await expectAccessible(page)
-    await page.getByRole('button', { name: 'Confirm My Account' }).click()
+    await confirmAccount(page)
     await expect(page.getByRole('status')).toContainText(/confirmed|verified/i)
 
     await logIn(page, resident.email, resident.password)
@@ -67,7 +77,7 @@ test.describe('sign up, confirm and sign in', () => {
     await expect(page.getByRole('status')).toContainText(/check your email/i)
 
     await page.goto(linkTo(await nthEmailTo(first.email, 2), '/verify-account'))
-    await page.getByRole('button', { name: 'Confirm My Account' }).click()
+    await confirmAccount(page)
     await expect(page.getByText('Choose a password to finish')).toBeVisible()
     await expectAccessible(page)
     const chosen = newPassword()
@@ -98,7 +108,7 @@ test.describe('sign up, confirm and sign in', () => {
 
   test('mistakes on the sign-up form are named, and fixing them works', async ({ page }) => {
     await page.goto('/sign-up')
-    const form = page.getByRole('form', { name: 'Create an account' })
+    const form = await hydratedForm(page, 'Create an account')
     await form.getByRole('button', { name: 'Create Account' }).click()
     await expect(form.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
 
@@ -181,6 +191,39 @@ test.describe('sign in', () => {
   })
 })
 
+/**
+ * The page's scripts run only after it has loaded, as on a slow phone: the first request for each is
+ * answered by a stand-in that asks for the real one a moment after `load`. Holding the response back
+ * would not do, since `load`, and so `page.goto`, waits for it.
+ */
+const runScriptsLate = (page: Page) => {
+  const asked = new Set<string>()
+  return page.route(/\/_next\/static\/.*\.js/, (route) => {
+    const { href, pathname, search } = new URL(route.request().url())
+    if (asked.has(href)) return route.continue()
+    asked.add(href)
+    // The address as the page wrote it: the script loader knows each part by it
+    const src = JSON.stringify(pathname + search)
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: `addEventListener('load', () => setTimeout(() => document.head.append(
+        Object.assign(document.createElement('script'), { src: ${src} })), 2000))`,
+    })
+  })
+}
+
+test.describe('a slow first load', () => {
+  // The helpers press only once React holds the form (#2179): a helper that pressed at once would
+  // have the browser post the form itself, and the page would come back empty
+  test('the log in step waits for the form, so the answer is shown', async ({ page }) => {
+    await runScriptsLate(page)
+    await logIn(page, newEmail('slow'), newPassword())
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'Invalid email or password',
+    )
+  })
+})
+
 test.describe('forgot password and reset', () => {
   test('a resident resets a forgotten password from the emailed link; an unknown email gets the same answer and no email', async ({
     page,
@@ -191,15 +234,8 @@ test.describe('forgot password and reset', () => {
     const nobody = newEmail('nobody')
     await page.goto('/forgot-password')
     await expectAccessible(page)
-    const form = page.getByRole('form', { name: 'Reset password' })
-    await form.getByLabel('Email').fill(nobody)
-    await form.getByRole('button', { name: 'Send Reset Link' }).click()
-    await expect(page.getByRole('status')).toContainText('If that email has an account')
-
-    await page.goto('/forgot-password')
-    await form.getByLabel('Email').fill(resident.email)
-    await form.getByRole('button', { name: 'Send Reset Link' }).click()
-    await expect(page.getByRole('status')).toContainText('If that email has an account')
+    await sendResetRequest(page, nobody)
+    await sendResetRequest(page, resident.email)
 
     // The second email to this resident: the first was the sign-up confirmation
     const reset = linkTo(await nthEmailTo(resident.email, 2), '/reset-password')

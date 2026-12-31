@@ -181,7 +181,9 @@ describe('buildShowcaseIndex', () => {
       build({ readFile: (f) => (f === THING ? kit(name) : files.get(f)) })
 
     expect(reading('Button')).not.toThrow()
-    expect(reading('AdminBar.client')).toThrow(/imports @\/platform\/ui\/AdminBar\.client/)
+    expect(reading('LivePreviewListener.client')).toThrow(
+      /imports @\/platform\/ui\/LivePreviewListener\.client/,
+    )
     expect(reading('../lib/foo')).toThrow(/imports @\/platform\/ui\/\.\.\/lib\/foo/)
   })
 

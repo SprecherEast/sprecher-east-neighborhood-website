@@ -24,7 +24,7 @@ afterEach(cleanup)
 
 describe('/forgot-password', () => {
   it('sends a signed-in user to their account, where they change their password', async () => {
-    mocks.getCurrentUser.mockResolvedValue({ id: 7, email: 'a@example.com', name: null })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7', email: 'a@example.com', name: null })
     await expect(ForgotPasswordPage()).rejects.toThrow('NEXT_REDIRECT /account')
   })
 

@@ -1,0 +1,37 @@
+import clsx from 'clsx'
+import React from 'react'
+
+import { AppLink } from './AppLink'
+import { TOUCH_MIN_HEIGHT } from './layoutSizes'
+
+/** The site's name as its logo: "Sprecher" bold in the brand's color, "East" light beside it. */
+export const Logo = ({ className }: { className?: string }) => {
+  return (
+    <span className={clsx('inline-flex items-baseline gap-1.5 text-xl tracking-tight', className)}>
+      <span className="font-bold text-primary">Sprecher</span>
+      <span className="font-light text-foreground">East</span>
+    </span>
+  )
+}
+
+/**
+ * The name as a link to the home page, in the header, the mobile menu and the footer (#741): one
+ * place that makes it as tall as a tap needs, 44 px on a phone and 36 px from `lg`.
+ */
+export const LogoLink = ({
+  className,
+  logoClassName,
+  onClick,
+}: {
+  className?: string
+  logoClassName?: string
+  onClick?: () => void
+}) => (
+  <AppLink
+    href="/"
+    onClick={onClick}
+    className={clsx('inline-flex shrink-0 items-center', TOUCH_MIN_HEIGHT, className)}
+  >
+    <Logo className={logoClassName} />
+  </AppLink>
+)

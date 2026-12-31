@@ -90,6 +90,17 @@
         }
       ]
     },
+    "activeUntil": {
+      "description": "Posts only, optional (#1817): the last day, YYYY-MM-DD, the post is current news. The next day it leaves the News list for Past news and keeps its address. Set it when the post's news ends, whatever it is about (a deadline to apply or comment, a holiday, a closure, a seasonal service), from an official source only, never guessed: the day after which nothing in the post still helps a neighbor, so the latest of several dates that still matters; when none gives the day, null, with the missing last day named in `missing`. News with no end: null or left out. Events: null or left out.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "audience": {
       "type": "array",
       "items": {
@@ -186,6 +197,22 @@
             "type": "null"
           },
           "address": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "const": "events"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "activeUntil": {
             "type": "null"
           }
         }

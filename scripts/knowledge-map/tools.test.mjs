@@ -37,6 +37,7 @@ const mcp = {
         },
         { collection: 'categories', operations: ['read (access checked)'], why: [] },
         { collection: 'ghost', operations: ['read (access checked)'], why: [] },
+        { port: 'Unbound.lost', file: 'src/agents/ports.ts', operations: [], why: [] },
       ],
     },
   ],
@@ -95,12 +96,18 @@ describe('buildTools', () => {
     expect(edge('module:agents', 'mcp-tool:findEvents', 'contains')).toBeDefined()
   })
 
-  it('lists a reach to something that is not a content type as a gap', () => {
+  it('lists a reach to something that is not a content type, or a port not followed, as a gap', () => {
     expect(gaps).toEqual([
       {
         kind: 'reference-target-missing',
         node: 'mcp-tool:submitSuggestion',
         message: 'reaches "ghost", which is not a content type',
+      },
+      {
+        kind: 'reference-target-missing',
+        node: 'mcp-tool:submitSuggestion',
+        message:
+          'calls the port "Unbound.lost", whose implementation was not found in the source, so what it reaches is not known',
       },
     ])
   })

@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /**
  * One bar on its track: a muted rounded track and, on it, a fill as wide as `width` (a percent, 0 to

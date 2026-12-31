@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { getServerSideURL } from '@/platform/lib/getURL'
 
 import { isPasskeySwitchOn, toRelyingParty, type RelyingParty } from '../domain/passkeys'

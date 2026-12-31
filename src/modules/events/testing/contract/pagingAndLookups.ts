@@ -93,6 +93,37 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       expect(await store.getBySlug('no-such-event')).toBeNull()
     })
 
+    it('gives the slug of an event by its id', async () => {
+      const { store, eventIds } = await harness().seed({ events: SHUFFLED })
+
+      expect(await store.findSlug(eventIds.tomorrow ?? '')).toBe('tomorrow')
+    })
+
+    // Ids are opaque text: one the store never gave names nothing, and is no error (#1826)
+    it.each(['not-an-id', '', '-1', '1.5', '999999'])(
+      'gives nothing for the id %j, which the store never gave',
+      async (id) => {
+        const { store } = await harness().seed({ events: SHUFFLED })
+
+        expect(await store.findSlug(id)).toBeNull()
+      },
+    )
+
+    it('gives nothing for a draft or a deleted event, so a redirect reveals neither', async () => {
+      const { store, eventIds, remove } = await harness().seed({
+        events: [
+          { slug: 'draft', date: day(1), hidden: true },
+          { slug: 'gone', date: day(2) },
+          { slug: 'kept', date: day(3) },
+        ],
+      })
+      await remove('gone')
+
+      expect(await store.findSlug(eventIds.draft ?? '')).toBeNull()
+      expect(await store.findSlug(eventIds.gone ?? '')).toBeNull()
+      expect(await store.findSlug(eventIds.kept ?? '')).toBe('kept')
+    })
+
     it('lists every event’s slug and last edit', async () => {
       const { store } = await harness().seed({ events: SHUFFLED })
       const entries = await store.listSlugs()

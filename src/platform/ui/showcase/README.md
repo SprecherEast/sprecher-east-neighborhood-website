@@ -38,4 +38,6 @@ How the kit is shown: Storybook, and the native showcase built from an examples 
 
 ## Known gaps
 
-- None known.
+- Some components can't be shown without a change to the component or the reader: `Form`, `DateBadge`, `RouteDialog`, `BillToastSlot`, `JsonLd` (its `data` prop), and the `action` of `Field` and `Toast` (the reader reads an attribute of either name as an address); #2165.
+- The same holds for `DateTime`, `PageHeader`, `FeaturedImage`, `Media`, `ImageMedia`, `VideoMedia`, `Figure`, `Breadcrumbs`, `PageBackdrop`, `BandBackdrop` and `ArticlePage`, which reach the environment and so are off the safe list, and for the `action` of `EmptyState`; #2170.
+- `VersionCheck`, `NavigationProgress` and `LinkPending` draw only while something is happening (a new release, a page move), which an example can't bring about; #2172.

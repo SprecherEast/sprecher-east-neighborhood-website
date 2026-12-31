@@ -1,8 +1,8 @@
 /**
  * The end-to-end gate (#868): when a pull request changes the UI, the browser tests are due. The
- * `End-to-end tests` job in `ci.yml` runs this first and runs its steps only when the answer is yes,
- * so the job always reports a result (a skipped job counts as passing and can hide a failure). No
- * model is involved. What counts as a UI change is `uiChanges` in `scripts/behavior-change.mjs`
+ * `End-to-end gate` job in `ci.yml` runs this first and the jobs that walk the flows run only when the
+ * answer is yes; the `End-to-end tests` job then always reports a result (`e2e-verdict.mjs`), because
+ * a skipped job counts as passing and can hide a failure. No model is involved. What counts as a UI change is `uiChanges` in `scripts/behavior-change.mjs`
  * (comment-only and formatting-only edits, tests and docs don't); this file adds what a pull
  * request may say about it and what the job does with it:
  *
@@ -17,7 +17,7 @@
  * - If anything here fails (the API, a list too long to read), the tests run.
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 import { classifyFile } from '../../scripts/behavior-change.mjs'
@@ -37,8 +37,10 @@ const TEST_INFRASTRUCTURE = [
   /^playwright\.config\./,
   /^\.github\/workflows\/ci\.yml$/,
   // The rules that decide, so one diff can't narrow them and change the UI
-  /^\.github\/scripts\/(?:e2e-gate|pr-body|knowledge-sync)\.mjs$/,
+  /^\.github\/scripts\/(?:e2e-gate|e2e-verdict|pr-body|knowledge-sync)\.mjs$/,
   /^scripts\/(?:ui-change|behavior-change)\.mjs$/,
+  // ...and the architecture names ui-change.mjs reads its UI paths from (the kit's site/ folder)
+  /^scripts\/architecture\/vocabulary\.mjs$/,
 ]
 /**
  * Code the suite walks through, or the seed and fixtures it imports: a change to any of it that
@@ -164,13 +166,29 @@ export function gateFor(env, read = { files: pullFiles, body: pullBody }) {
   }
 }
 
+/**
+ * The Playwright version `npm ci` installs, which names the container image the flows run in, so the
+ * image's browsers always match the package (#2140). It goes into the image's name, so anything but
+ * a plain version throws, and the gate then fails instead of running another image.
+ */
+export function playwrightVersion(lock) {
+  const version = lock?.packages?.['node_modules/@playwright/test']?.version
+  if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) {
+    throw new Error(`package-lock.json gives no plain Playwright version (${version})`)
+  }
+  return version
+}
+
 function main(env) {
   const decision = gateFor(env)
   const text = summaryOf(decision)
   console.log(text)
   if (env.GITHUB_STEP_SUMMARY)
     appendFileSync(env.GITHUB_STEP_SUMMARY, `### End-to-end gate\n\n${text}\n`)
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `run=${decision.run}\n`)
+  if (env.GITHUB_OUTPUT) {
+    const playwright = playwrightVersion(JSON.parse(readFileSync('package-lock.json', 'utf8')))
+    appendFileSync(env.GITHUB_OUTPUT, `run=${decision.run}\nplaywright=${playwright}\n`)
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.env)

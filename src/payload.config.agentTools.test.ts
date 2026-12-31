@@ -13,7 +13,7 @@ import { createMcpKey, mcpClient } from '@/platform/payload/testing/mcpRequest'
  * The agents' two MCP tools (#336) over real requests to Payload on in-memory SQLite, with the
  * arguments of `intelligence/schemas/` (#344): `submitSuggestion` stores only unpublished
  * suggested drafts and reports duplicates, and `reportItem` writes only to the agent's own run.
- * Every argument is size-capped.
+ * Every argument is size-capped. The key is offered the suggest tools and never the review tools.
  */
 
 let payload: Payload
@@ -81,6 +81,18 @@ beforeAll(async () => {
     data: { title: 'Story time', slug: 'story-time' },
   })
 }, 60_000)
+
+describe('what a scout’s key is offered', () => {
+  it('the suggest tools, setDraftPictures among them, and never the review tools (#2044)', async () => {
+    const { tools } = await mcp.tools(KEY)
+    expect(tools).toEqual(
+      expect.arrayContaining(['submitSuggestion', 'reportItem', 'setDraftPictures']),
+    )
+    for (const never of ['findReviewQueue', 'recordReview', 'publishItem', 'setPictures']) {
+      expect(tools).not.toContain(never)
+    }
+  })
+})
 
 describe('submitSuggestion', () => {
   it('stores an event as an unpublished suggested draft, with its schedule and source', async () => {

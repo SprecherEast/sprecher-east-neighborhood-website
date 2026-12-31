@@ -6,6 +6,7 @@ import {
   e2eExemption,
   e2eProblems,
   gateFor,
+  playwrightVersion,
   summaryOf,
 } from './e2e-gate.mjs'
 
@@ -86,10 +87,12 @@ describe('e2eDecision: do the browser tests run', () => {
       'playwright.config.ts',
       '.github/workflows/ci.yml',
       '.github/scripts/e2e-gate.mjs',
+      '.github/scripts/e2e-verdict.mjs',
       '.github/scripts/pr-body.mjs',
       '.github/scripts/knowledge-sync.mjs',
       'scripts/ui-change.mjs',
       'scripts/behavior-change.mjs',
+      'scripts/architecture/vocabulary.mjs',
     ]) {
       expect(decide([code(name)]).run, name).toBe(true)
     }
@@ -201,5 +204,29 @@ describe('gateFor: the job environment', () => {
       body: () => '',
     }
     expect(gateFor({ EVENT_NAME: 'push' }, read).reason).toContain('push to main')
+  })
+})
+
+describe('playwrightVersion: the image the flows run in', () => {
+  const lock = (version) => ({ packages: { 'node_modules/@playwright/test': { version } } })
+
+  it('reads the installed version', () => {
+    expect(playwrightVersion(lock('1.65.2'))).toBe('1.65.2')
+  })
+
+  it.each([
+    undefined,
+    '',
+    '1.65',
+    '^1.65.2',
+    '1.65.2-noble@sha256:0',
+    'x/y:1.65.2',
+    '1.65.2\nrun=false',
+  ])('refuses %j', (version) => {
+    expect(() => playwrightVersion(lock(version))).toThrow('Playwright version')
+  })
+
+  it('refuses a lockfile without the package', () => {
+    expect(() => playwrightVersion({})).toThrow('Playwright version')
   })
 })

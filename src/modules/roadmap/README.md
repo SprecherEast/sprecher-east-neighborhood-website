@@ -54,7 +54,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 
 - Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `application/`, `data/`, `ui/`; it imports no other business area (`eslint.boundaries.config.mjs`).
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
-- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Lint enforces all three, in every area ([0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2).
 - **Ported:** the use cases reach the plan only through the plan source port, so lint holds the area to L3, L4 and L12 with no baseline entry. Nothing is left to remove.
 
 ## Decisions

@@ -3,7 +3,7 @@ import type { Payload, Where } from 'payload'
 import { readLineage, type CategoryStore } from '@/platform/lib/categorized'
 import { relationId } from '@/platform/lib/relationId'
 
-import { toItemId, toStoredId } from './storedId'
+import { toItemId, toStoredIds } from './storedId'
 
 /*
  * The categorized trait's store on Payload (decision 0026 §1.7, #1778): the one place an area's
@@ -40,7 +40,7 @@ export function payloadCategoryStore(connect: () => Promise<Payload>): CategoryS
 
   return {
     async findByIds(ids) {
-      const stored = ids.flatMap((id) => toStoredId(id) ?? [])
+      const stored = toStoredIds(ids)
       return stored.length === 0 ? [] : findEntries({ id: { in: stored } })
     },
 
@@ -64,7 +64,7 @@ export function payloadCategoryStore(connect: () => Promise<Payload>): CategoryS
     // A level of parents per read, as the kernel's walk asks for them
     async findLineage(ids) {
       return readLineage(ids, async (level) => {
-        const stored = level.flatMap((id) => toStoredId(id) ?? [])
+        const stored = toStoredIds(level)
         if (stored.length === 0) return []
         const payload = await connect()
         const { docs } = await payload.find({

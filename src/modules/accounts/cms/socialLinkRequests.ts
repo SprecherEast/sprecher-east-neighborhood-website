@@ -2,7 +2,6 @@ import type { CollectionConfig } from 'payload'
 
 import { isNoOne, serverOnlyFieldAccess } from '@/platform/payload/roles'
 
-import { SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
 import { SOCIAL_PROVIDERS } from '../domain/socialSignIn'
 
 /**
@@ -13,7 +12,7 @@ import { SOCIAL_PROVIDERS } from '../domain/socialSignIn'
  * (`data/socialLinkRequests.ts`), and expired rows are deleted by the retention task.
  */
 export const SocialLinkRequests: CollectionConfig = {
-  slug: SOCIAL_LINK_REQUESTS,
+  slug: 'social-link-requests',
   access: {
     read: isNoOne,
     create: isNoOne,

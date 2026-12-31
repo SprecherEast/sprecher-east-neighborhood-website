@@ -1,10 +1,5 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-
 import type { ForgotPasswordValues, ResetPasswordValues } from '../domain/credentials'
-import { USERS } from '../domain/usersCollection'
+import { sitePayload } from './sitePayload'
 
 /**
  * Asks Payload's `forgotPassword` operation to email a reset link. Payload makes the token, sets
@@ -13,9 +8,9 @@ import { USERS } from '../domain/usersCollection'
  * Payload fails, for example when the email can't be sent.
  */
 export async function sendResetLink({ email }: ForgotPasswordValues): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.forgotPassword({
-    collection: USERS,
+    collection: 'users',
     data: { email },
     // As `POST /api/users/forgot-password` runs it: no user, so nothing to bypass
     overrideAccess: false,
@@ -34,9 +29,9 @@ export async function setPasswordFromLink({
   token,
   newPassword,
 }: Pick<ResetPasswordValues, 'token' | 'newPassword'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.resetPassword({
-    collection: USERS,
+    collection: 'users',
     data: { token, password: newPassword },
     // As `POST /api/users/reset-password` runs it: the returned user is read with access rules
     overrideAccess: false,

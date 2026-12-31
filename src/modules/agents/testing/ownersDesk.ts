@@ -4,22 +4,24 @@ import { vi } from 'vitest'
 import type {
   EventDraft,
   ItemId,
+  PostDraft,
   ReviewedItem,
   ReviewState,
   RichTextValue,
   SaveAnswer,
+  VersionedSaveAnswer,
 } from '@/platform/lib'
 import { p, root } from '@/platform/lib/lexicalNodes'
 
 import { ON_REQUEST_PREFIX } from '../domain/publishOnRequest'
 import { REVISION_PREFIX } from '../domain/revision'
-import type { DeskReach, SuggestionStores } from '../cms/tools/suggestionStores'
+import type { SuggestionStores } from '../cms/tools/suggestionStores'
 
 /*
- * Stubbed review desks for the unit tests of the tools on the owner's word (#1873): what each tool
- * asks of the suggestion contract, and the items it reads, in the states the review rules allow or
- * refuse. The whole call through the real MCP handler and the Payload store is in the
- * `*.payload.test.ts` files beside the tools.
+ * Stubbed review desks for the unit tests of the flows on the owner's word (#1873, #1934, #1935):
+ * what each flow asks of the suggestion contract, and the items it reads, in the states the review
+ * rules allow or refuse. The whole call through the real MCP handler and the Payload store is in
+ * the `*.payload.test.ts` files beside the tools.
  */
 
 export const TITLE = 'Door Creek skating'
@@ -27,8 +29,11 @@ export const TITLE = 'Door Creek skating'
 /** A text of plain paragraphs, as the contract carries it. */
 export const textOf = (...lines: string[]) => root(lines.map(p)) as unknown as RichTextValue
 
+/** One draft either desk can give: an event's fields, and a post's last day. */
+type EitherDraft = EventDraft & PostDraft
+
 /** A draft with every field set, so a test sees what a tool changes. */
-export const draftOf = (extra: Partial<EventDraft> = {}): EventDraft => ({
+export const draftOf = (extra: Partial<EitherDraft> = {}): EitherDraft => ({
   title: TITLE,
   summary: 'Skating at Door Creek.',
   previewTitle: null,
@@ -36,6 +41,7 @@ export const draftOf = (extra: Partial<EventDraft> = {}): EventDraft => ({
   body: textOf('Skate rental is five dollars.'),
   coverId: '11',
   previewImageId: '11',
+  currentUntil: null,
   categoryIds: ['3'],
   day: '2026-12-20T00:00:00.000Z',
   timeStart: '6:00 PM',
@@ -59,13 +65,14 @@ const state = (extra: Partial<ReviewState>): ReviewState => ({
 
 const item = (
   reviewState: ReviewState,
-  draft: Partial<EventDraft> = {},
-  livePictures: ReviewedItem<EventDraft>['livePictures'] = { coverId: null, previewImageId: null },
-): ReviewedItem<EventDraft> => ({
+  draft: Partial<EitherDraft> = {},
+  livePictures: ReviewedItem<EitherDraft>['livePictures'] = { coverId: null, previewImageId: null },
+): ReviewedItem<EitherDraft> => ({
   state: reviewState,
   slug: 'door-creek-skating',
   draft: draftOf(draft),
   livePictures,
+  differsFromLive: null,
   provenance: {
     sourceName: 'City of Madison',
     sourceUrl: 'https://example.com/source',
@@ -75,19 +82,21 @@ const item = (
 })
 
 /** A suggestion waiting in the review queue, nothing of it live. */
-export const heldItem = (draft: Partial<EventDraft> = {}) => item(state({}), draft)
+export const heldItem = (draft: Partial<EitherDraft> = {}) => item(state({}), draft)
 
 /** A live item with nothing pending on it. */
-export const liveItem = (draft: Partial<EventDraft> = {}) =>
-  item(
+export const liveItem = (draft: Partial<EitherDraft> = {}) => ({
+  ...item(
     state({ liveStatus: 'published', latestStatus: 'published', moderationStatus: null }),
     draft,
     { coverId: '11', previewImageId: '12' },
-  )
+  ),
+  differsFromLive: [],
+})
 
 /** A live item with a revision these tools drafted pending, named by the revision's title. */
-export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDraft> = {}) =>
-  item(
+export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EitherDraft> = {}) => ({
+  ...item(
     state({
       liveStatus: 'published',
       latestStatus: 'draft',
@@ -98,7 +107,9 @@ export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDr
     }),
     { title, ...draft },
     { coverId: '11', previewImageId: '12' },
-  )
+  ),
+  differsFromLive: ['title'],
+})
 
 /** A live item these tools published, unsaved since. */
 export const publishedOnRequest = () =>
@@ -115,21 +126,15 @@ export const publishedOnRequest = () =>
 const SAVED: SaveAnswer = { status: 'saved', slug: 'door-creek-skating', refreshed: true }
 
 /** A desk that reads `found` and saves everything, recording every call. */
-export function deskOf(found: ReviewedItem<EventDraft> | null) {
+export function deskOf(found: ReviewedItem<EitherDraft> | null) {
   return {
     read: vi.fn(async (_id: ItemId) => found),
     publish: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
     takeBack: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
-    saveDraft: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
+    saveDraft: vi.fn(async (..._args: unknown[]): Promise<VersionedSaveAnswer> => SAVED),
   }
 }
 export type StubDesk = ReturnType<typeof deskOf>
-
-/** The same desk for both collections: the tools pick it by the collection named. */
-export const reachOf = (desk: StubDesk) =>
-  ({ posts: () => desk, events: () => desk }) as unknown as DeskReach<
-    'read' | 'publish' | 'takeBack' | 'saveDraft'
-  >
 
 /** A whole contract per collection, so a test can see which parts a tool is given. */
 export const storesOf = (posts: StubDesk, events: StubDesk) =>

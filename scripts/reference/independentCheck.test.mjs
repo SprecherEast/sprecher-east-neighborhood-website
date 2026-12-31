@@ -9,6 +9,9 @@
  *   read from Payload's own handlers.
  * - Tools: every input field of the site's tools, with its limits read from the zod schema
  *   itself (not from the JSON schema the page is made from).
+ * - Ports (#2016): no page names a port whose implementation the generator could not find. The
+ *   generator still writes the page (a release build never fails over it), so this test is what
+ *   stops the change that adds such a port.
  */
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
@@ -16,6 +19,7 @@ import path from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { GENERATOR_ENV } from '../content-types/environment.mjs'
+import { PORT_NOT_FOLLOWED } from './collectionCells.mjs'
 import { importAgentOptions } from './loadSources.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
@@ -166,5 +170,17 @@ describe('the tools page names the whole-input schemas it says are not listed', 
     }
     expect(read('submitSuggestion.ts')).toContain('submitSuggestionInput.parse')
     expect(read('reportItem.ts')).toContain('reportItemInput.parse')
+  })
+})
+
+describe('every port a tool or task calls is followed (#2016)', () => {
+  it('no generated page names a port whose implementation was not found', () => {
+    const pages = fs
+      .readdirSync(path.join(root, 'docs/reference'), { recursive: true })
+      .filter((name) => name.endsWith('.md'))
+    expect(pages).toContain('mcp-tools.md')
+    // The cell's words in brackets; the intro quotes the same words, which is not a port
+    const named = pages.filter((name) => page(name).includes(`(${PORT_NOT_FOLLOWED})`))
+    expect(named).toEqual([])
   })
 })

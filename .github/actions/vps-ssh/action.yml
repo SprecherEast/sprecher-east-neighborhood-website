@@ -3,7 +3,9 @@ description: >-
   Sets up `ssh vps` for the rest of the job: the deploy key in a file only this user can read,
   keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245). With `tries`,
   then waits until the server answers on the SSH port, and names the runner's address when it never
-  does (#1825).
+  does (#1825). With the three Tailscale inputs, the runner first joins the tailnet as a short-lived `tag:ci` node
+  through GitHub's federated identity, and `ssh vps` goes to the tailnet host, with the public host as the fallback
+  (#2121, .github/scripts/ssh-route.sh). Without them nothing changes. The calling job needs `id-token: write`.
 
 inputs:
   host:
@@ -26,13 +28,62 @@ inputs:
       retries (the preview sweep) keep them.
     required: false
     default: '0'
+  tailnet-host:
+    description: The server's name or address on the tailnet (repository variable VPS_TAILNET_HOST). Empty keeps the public path.
+    required: false
+    default: ''
+  tailscale-client-id:
+    description: Client ID of the Tailscale federated identity (repository variable TS_OAUTH_CLIENT_ID; not secret).
+    required: false
+    default: ''
+  tailscale-audience:
+    description: Audience of the Tailscale federated identity (repository variable TS_AUDIENCE; not secret).
+    required: false
+    default: ''
 
 runs:
   using: composite
   steps:
+    - name: Decide whether to join the tailnet (#2121)
+      id: plan
+      shell: bash
+      env:
+        TAILNET_HOST: ${{ inputs.tailnet-host }}
+        TS_CLIENT_ID: ${{ inputs.tailscale-client-id }}
+        TS_AUDIENCE: ${{ inputs.tailscale-audience }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/ssh-route.sh" plan
+
+    # The official action, pinned to its v4.4.0 commit. Federated identity: GitHub's short-lived OIDC token, no stored
+    # Tailscale secret; the node is ephemeral and logged out when the job ends. `ping` waits until the server answers
+    # on the tailnet. No cache: this job holds the production secrets, so the binary is always the one downloaded and
+    # checked against Tailscale's published SHA-256, never one restored from a cache another job could have written.
+    # A failed join falls back to the public path (the next step).
+    - name: Join the tailnet (#2121)
+      id: join
+      if: steps.plan.outputs.join == 'true'
+      continue-on-error: true
+      uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.tailscale-client-id }}
+        audience: ${{ inputs.tailscale-audience }}
+        tags: tag:ci
+        ping: ${{ inputs.tailnet-host }}
+        use-cache: 'false'
+
+    - name: Choose the SSH route (#2121)
+      id: route
+      shell: bash
+      env:
+        TAILNET_HOST: ${{ inputs.tailnet-host }}
+        PORT: ${{ inputs.port }}
+        JOIN: ${{ steps.plan.outputs.join }}
+        JOINED: ${{ steps.join.outcome }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/ssh-route.sh" pick
+
     - shell: bash
       env:
-        HOST: ${{ inputs.host }}
+        HOST: ${{ steps.route.outputs.route == 'tailnet' && inputs.tailnet-host || inputs.host }}
+        PUBLIC_HOST: ${{ inputs.host }}
         USER_NAME: ${{ inputs.user }}
         PORT: ${{ inputs.port }}
         KEY: ${{ inputs.key }}
@@ -48,9 +99,14 @@ runs:
           echo "::warning title=SSH::VPS_KNOWN_HOSTS is not set, so the server's host key is not checked"
           strict=accept-new
         fi
+        # The host key is pinned under the public host's name (VPS_KNOWN_HOSTS), so the same line checks the server
+        # whichever route ssh takes: the name known_hosts uses for that host and port.
+        alias="$PUBLIC_HOST"
+        [ "${PORT:-22}" = 22 ] || alias="[$PUBLIC_HOST]:$PORT"
         cat > ~/.ssh/config <<EOF
         Host vps
           HostName $HOST
+          HostKeyAlias $alias
           User $USER_NAME
           Port ${PORT:-22}
           IdentityFile ~/.ssh/vps_key
@@ -68,7 +124,9 @@ runs:
     - if: inputs.tries != '0'
       shell: bash
       env:
-        HOST: ${{ inputs.host }}
+        HOST: ${{ steps.route.outputs.route == 'tailnet' && inputs.tailnet-host || inputs.host }}
         PORT: ${{ inputs.port }}
         TRIES: ${{ inputs.tries }}
+        # What a silent runner reports about the web port is the public view, whichever route SSH takes.
+        WEB_URL: http://${{ inputs.host }}/
       run: bash "$GITHUB_ACTION_PATH/../../scripts/wait-for-server.sh"

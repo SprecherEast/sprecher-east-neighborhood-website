@@ -21,7 +21,7 @@ let h: PublishOnRequestHarness
 
 beforeAll(async () => {
   h = await bootPublishOnRequest()
-}, 60_000)
+})
 
 beforeEach(async () => {
   await h.setSwitch(false)

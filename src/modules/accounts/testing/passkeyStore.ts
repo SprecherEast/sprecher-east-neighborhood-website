@@ -2,7 +2,11 @@ import type { Payload } from 'payload'
 
 import { createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
-import type { NewPasskey } from '../domain/passkeys'
+import type { AccountId } from '../domain/ids'
+import { testAccountId } from './ids'
+import { NOW } from './passkeyFixtures'
+
+export { newPasskey, NOW } from './passkeyFixtures'
 
 // Shared setup of the passkey store's tests against real Payload on an in-memory SQLite database
 // (#1313). A test file mocks `server-only` itself, then boots Payload with
@@ -10,28 +14,11 @@ import type { NewPasskey } from '../domain/passkeys'
 
 let counter = 0
 
-/** A guest account, made with access bypassed; gives its id. */
-export async function makeAccount(payload: Payload): Promise<number> {
+/** A guest account, made with access bypassed; gives its id, as the core's id. */
+export async function makeAccount(payload: Payload): Promise<AccountId> {
   const n = ++counter
-  return (await createAccount(payload, 'guest', `person-${n}`)).id
+  return testAccountId((await createAccount(payload, 'guest', `person-${n}`)).id)
 }
 
-/** A passkey to save for an account, with a credential ID no other call makes. */
-export function newPasskey(accountId: number, over: Partial<NewPasskey> = {}): NewPasskey {
-  const n = ++counter
-  return {
-    accountId,
-    credentialId: `credential-${n}`,
-    publicKey: `public-key-${n}`,
-    counter: 0,
-    transports: ['internal', 'hybrid'],
-    deviceType: 'multiDevice',
-    backedUp: true,
-    label: 'My phone',
-    ...over,
-  }
-}
-
-/** Seconds-free clock for the tests: a fixed moment and offsets from it. */
-export const NOW = new Date('2026-11-19T12:00:00.000Z')
+/** Offsets from the tests' fixed moment, `NOW`. */
 export const minutesAfter = (n: number): Date => new Date(NOW.getTime() + n * 60_000)

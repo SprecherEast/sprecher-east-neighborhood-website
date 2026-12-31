@@ -1,11 +1,11 @@
-import { BILL_POST_PATH as POST } from './support/billRows'
+import { BILL_POST_PATH as POST, valueBox } from './support/billRows'
 import { expect, test } from './support/test'
 
 // Changing a number's first digit by deleting it and typing another keeps the number's size (#1172)
 test('replacing the first digit of the home value keeps its size', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(POST)
-  const box = page.getByLabel('Enter your assessed value')
+  const box = await valueBox(page)
   await box.fill('')
   await box.pressSequentially('500000')
   await expect(box).toHaveValue('$500,000')

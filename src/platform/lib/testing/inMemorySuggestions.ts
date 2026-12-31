@@ -1,13 +1,17 @@
+import type { ItemId } from '../itemId'
 import type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   PostChanges,
   PostDraft,
   SuggestedEvent,
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import type { SuggestedPost } from '../suggestedPost'
+import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
 import { markdownOf, readMarkdown } from './inMemoryBodyReader'
@@ -22,8 +26,8 @@ import {
 
 export type { InMemorySuggestionsOptions } from './inMemoryShop'
 
-/** The draft of a suggested post. */
-export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
+/** The fields every draft starts with. */
+const itemDraftOf = (suggestion: SuggestedItem): ItemDraft => ({
   title: suggestion.title,
   summary: suggestion.summary,
   previewTitle: null,
@@ -34,9 +38,15 @@ export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
   categoryIds: suggestion.categoryIds,
 })
 
+/** The draft of a suggested post. */
+export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
+  ...itemDraftOf(suggestion),
+  currentUntil: suggestion.currentUntil ?? null,
+})
+
 /** The draft of a suggested event. */
 export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
-  ...postDraftOf(suggestion),
+  ...itemDraftOf(suggestion),
   day: suggestion.day,
   timeStart: suggestion.timeStart,
   timeEnd: suggestion.timeEnd,
@@ -96,20 +106,6 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       })
       return { status: 'stored', id, published: filing.publish }
     },
-
-    async hold(id, decision) {
-      const item = items.get(id)
-      if (!item) throw new Error(`No item ${id} to hold`)
-      // The reason replaces the record, as the real store does (the kernel's `hold`)
-      item.versions.push({
-        ...latestOf(item),
-        id: shop.nextVersion(),
-        status: 'draft',
-        moderationStatus: 'suggested',
-        publishDecision: decision,
-      })
-      item.live = null
-    },
   }
 }
 
@@ -117,6 +113,15 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
   shop: Shop<Suggestion, Draft, Changes>,
 ): Suggestions<Suggestion, Draft, Changes>['desk'] {
   const { items, save, act } = shop
+  /** Whether the version a caller names is no longer the latest of an item the store has. */
+  const isStale = (id: ItemId, version: string | undefined) => {
+    const item = items.get(id)
+    return (
+      item !== undefined &&
+      version !== undefined &&
+      shop.readOf(item).state.latestVersion !== version
+    )
+  }
   return {
     async read(id) {
       const item = items.get(id)
@@ -136,7 +141,8 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       return markdownOf(body)
     },
 
-    async publish(id, { decision, approve, sourceRunId }) {
+    async publish(id, { decision, approve, sourceRunId, version }) {
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(
           item,
@@ -149,7 +155,29 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       })
     },
 
-    async takeBack(id, { decision }) {
+    async confirmLive(id, { decision, version }) {
+      const item = items.get(id)
+      if (!item) return { status: 'stale' }
+      // As the real store reads the history: the version below the one that publish wrote
+      const newest = [...item.versions].reverse()
+      const endsWithIt = (at: number) => lastDecision(newest[at]?.publishDecision) === decision
+      const at = newest.findIndex(
+        (v, i) => v.status === 'published' && endsWithIt(i) && !endsWithIt(i + 1),
+      )
+      const below = at >= 0 ? newest[at + 1] : undefined
+      if (shop.historyUnreadable || below === undefined) return { status: 'liveUnreviewed' }
+      if (below.id === version) return { status: 'confirmed' }
+      // Someone published another version just before: it stays live as they published it
+      if (below.status === 'published') return { status: 'stale' }
+      if (item.live) {
+        save(item, { status: 'draft', moderationStatus: 'suggested' }, TAKEN_BACK_UNREVIEWED)
+        item.live = null
+      }
+      return { status: 'stale' }
+    },
+
+    async takeBack(id, { decision, version }) {
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(item, { status: 'draft', moderationStatus: 'suggested' }, decision)
         item.live = null
@@ -157,7 +185,8 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       })
     },
 
-    async saveDraft(id, changes, { decision, versionOnly }) {
+    async saveDraft(id, changes, { decision, versionOnly, version }) {
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         // A full save is for an item that is not live: on a live one it would change the site
         if (!versionOnly && item.live) return { status: 'refused' }
@@ -215,7 +244,7 @@ export function inMemorySuggestions<
 
 /** A store of suggested posts. */
 export const inMemoryPostSuggestions = (
-  options: Partial<InMemorySuggestionsOptions<SuggestedItem, PostDraft, PostChanges>> = {},
+  options: Partial<InMemorySuggestionsOptions<SuggestedPost, PostDraft, PostChanges>> = {},
 ) => inMemorySuggestions({ toDraft: postDraftOf, ...options })
 
 /** A store of suggested events. */

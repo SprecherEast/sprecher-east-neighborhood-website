@@ -1,26 +1,28 @@
-import 'server-only'
-
-import { notFound, redirect } from 'next/navigation'
-
 import type { Role } from '@/platform/lib'
 
-import { SIGN_IN_PATH } from '../domain/paths'
-import type { CurrentUser } from '../domain/types'
-import { getCurrentUser } from '../data/session'
+import type { Sessions } from '../domain/ports'
+import type { AccessVerdict } from '../domain/types'
 
-/** The signed-in user. A visitor is sent to the sign-in page instead. */
-export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser()
-  if (!user) redirect(SIGN_IN_PATH)
-  return user
+/**
+ * Whether a page that needs an account may open (#1888): yes with the account signed in in this
+ * browser, or `signed-out` for a visitor. The page turns a no into its answer
+ * (`ui/admitToPage.ts`).
+ */
+export async function requireUser(sessions: Sessions): Promise<AccessVerdict> {
+  const user = await sessions.current()
+  return user ? { ok: true, user } : { ok: false, reason: 'signed-out' }
 }
 
 /**
- * The signed-in user, if their role is one of `roles`. A visitor is sent to the sign-in page;
- * anyone signed in with another role gets the 404 page, so a page they may not use stays hidden.
+ * Whether a page only some roles may use may open: yes when the account signed in here has one of
+ * `roles`; `signed-out` for a visitor, checked first; `wrong-role` for anyone else, so the page
+ * can stay hidden from them.
  */
-export async function requireRole(...roles: [Role, ...Role[]]): Promise<CurrentUser> {
-  const user = await requireUser()
-  if (!roles.includes(user.role)) notFound()
-  return user
+export async function requireRole(
+  sessions: Sessions,
+  ...roles: [Role, ...Role[]]
+): Promise<AccessVerdict> {
+  const verdict = await requireUser(sessions)
+  if (!verdict.ok) return verdict
+  return roles.includes(verdict.user.role) ? verdict : { ok: false, reason: 'wrong-role' }
 }

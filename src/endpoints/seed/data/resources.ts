@@ -104,7 +104,7 @@ export const resourceItems: ResourceItem[] = [
     title: 'Madison Public Library \u2014 Pinney Branch',
     description:
       'Closest public library to Sprecher East. Programs, resources, and community space.',
-    url: 'https://www.madisonpubliclibrary.org/locations/pinney',
+    url: 'https://www.madisonpubliclibrary.org/locations/pinney-library',
     phone: '(608) 224-7100',
     category: 'childcare',
     order: 3,
@@ -134,7 +134,7 @@ export const resourceItems: ResourceItem[] = [
     title: 'Door Creek Park',
     description:
       'Large park on the eastern edge of the neighborhood with trails, playgrounds, and open space.',
-    url: 'https://www.cityofmadison.com/parks/find-a-park/park.cfm?id=1255',
+    url: 'https://www.cityofmadison.com/parks/find-a-park/door-creek',
     category: 'parks',
     order: 1,
   },
@@ -149,7 +149,7 @@ export const resourceItems: ResourceItem[] = [
   {
     title: 'Elvehjem Sanctuary',
     description: 'Nature preserve near the neighborhood with walking trails and wildlife viewing.',
-    url: 'https://www.cityofmadison.com/parks/find-a-park/park.cfm?id=1310',
+    url: 'https://www.cityofmadison.com/parks/find-a-park/elvehjem-sanctuary',
     category: 'parks',
     order: 3,
   },
@@ -158,7 +158,7 @@ export const resourceItems: ResourceItem[] = [
   {
     title: 'City of Madison Neighborhood Associations',
     description: 'Directory of all registered neighborhood associations in Madison.',
-    url: 'https://www.cityofmadison.com/neighborhoods/profile/neighborhoods.cfm',
+    url: 'https://www.cityofmadison.com/dpced/planning/neighborhoods/organizations',
     category: 'community',
     order: 1,
   },
@@ -200,7 +200,7 @@ export const resourceItems: ResourceItem[] = [
     title: 'Streets Division \u2014 Recycling & Trash',
     description:
       'Curbside collection schedules, recycling guidelines, and large item pickup for Madison neighbors.',
-    url: 'https://www.cityofmadison.com/streets/recycling/',
+    url: 'https://www.cityofmadison.com/streets/trash-recycling',
     phone: '(608) 246-4532',
     category: 'utilities',
     order: 3,

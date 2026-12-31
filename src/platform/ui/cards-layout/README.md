@@ -16,6 +16,7 @@ The plain building blocks of a page. Props, variants and where each is used: [ca
 
 ## Behaviors and events
 
+- A `Card` with a link opens it through `AppLink`, so the tap shows the page-move progress bar ([page behaviors](../page-behaviors/README.md), #1966).
 - `CardGrid` is one column on phones, two from `sm`, then `columns` from `lg`, and a list by default so screen readers announce how many cards there are (`CardGrid.tsx`).
 
 ## Shared pieces it uses

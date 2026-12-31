@@ -56,7 +56,7 @@ beforeAll(async () => {
     collection: 'categories',
     data: { title: 'Community', slug: 'community' },
   })
-}, 60_000)
+})
 
 /** The JSON documents in a find answer. */
 const docsIn = (text: string) =>

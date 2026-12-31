@@ -19,14 +19,19 @@ import { seoTab } from '@/platform/payload/seoTab'
 import type { ContentChanged } from '@/platform/lib'
 import { announcePublishedChanges } from '@/platform/payload/contentChangeHooks'
 
-import { populateAuthors } from './populateAuthors'
+import { type AuthorNamesFor, createPopulateAuthors } from './populateAuthors'
 import { POST_CONTENT } from '../domain/contentKind'
 
-/** The posts collection; `payload.config.ts` passes the port its saves are announced through. */
+/**
+ * The posts collection; `payload.config.ts` passes the port its saves are announced through and
+ * Accounts's reader of the authors' names (#1880).
+ */
 export const createPosts = ({
   contentChanged,
+  authorNames,
 }: {
   contentChanged: ContentChanged
+  authorNames: AuthorNamesFor
 }): CollectionConfig<'posts'> => ({
   slug: 'posts',
   defaultSort: '-publishedAt',
@@ -36,6 +41,9 @@ export const createPosts = ({
     slug: true,
     categories: true,
     publishedAt: true,
+    // A related post or a picked one is read as a card too, and the card carries its last current
+    // day (#1817), which the shelf rule reads; no card shows it
+    activeUntil: true,
     meta: {
       image: true,
       description: true,
@@ -126,6 +134,22 @@ export const createPosts = ({
         ],
       },
     },
+    // The last day a post is current (#1817): from the next day it leaves the News list and the
+    // latest-news lists for Past news, keeping its address. Empty keeps it current. The rule is
+    // News's (`domain/current.ts`); this is only where it is stored.
+    {
+      name: 'activeUntil',
+      type: 'date',
+      label: 'Current until',
+      admin: {
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
+        description:
+          'Optional: the last day this post is current news. The next day it moves from the ' +
+          'News list to Past news and keeps its address, so links to it still work. Leave ' +
+          'empty to keep it on the News list.',
+        position: 'sidebar',
+      },
+    },
     {
       name: 'authors',
       type: 'relationship',
@@ -135,9 +159,9 @@ export const createPosts = ({
       hasMany: true,
       relationTo: 'users',
     },
-    // This field is only used to populate the user data via the `populateAuthors` hook
-    // This is because the `user` collection has access control locked to protect user privacy
-    // GraphQL will also not return mutated user data that differs from the underlying schema
+    // This field is only filled by the `populateAuthors` hook, with each author's id and name read
+    // through Accounts (#1880), because accounts are private. GraphQL will also not return mutated
+    // user data that differs from the underlying schema
     {
       name: 'populatedAuthors',
       type: 'array',
@@ -165,7 +189,7 @@ export const createPosts = ({
   hooks: {
     ...announcePublishedChanges(contentChanged, POST_CONTENT),
     beforeChange: [holdSuggestions],
-    afterRead: [populateAuthors],
+    afterRead: [createPopulateAuthors(authorNames)],
   },
   versions: draftVersions(50),
 })

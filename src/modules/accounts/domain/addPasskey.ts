@@ -5,7 +5,12 @@
 import { z } from 'zod'
 
 import { answerEnvelope, text } from './passkeyAnswerFields'
-import { isAllowedPasskeyLabel, PASSKEY_LABEL_MAX_LENGTH } from './passkeys'
+import {
+  isAllowedPasskeyLabel,
+  PASSKEY_LABEL_MAX_LENGTH,
+  type NewPasskey,
+  type StoredPasskey,
+} from './passkeys'
 
 /** The cookie that ties a challenge to the browser that asked for it. `__Host-` in production. */
 export const PASSKEY_CHALLENGE_COOKIE = 'sprecher-east-passkey-challenge'
@@ -43,6 +48,15 @@ export type PasskeyCreationOptions = {
   hints?: string[]
   extensions?: object
 }
+
+/** A passkey the account already has, so the browser doesn't offer the same device twice. */
+export type ExistingCredential = Pick<StoredPasskey, 'credentialId' | 'transports'>
+
+/**
+ * A passkey the ceremony verified, as the store keeps it once it knows the account and the label.
+ * The public key is base64url text of the COSE key.
+ */
+export type VerifiedPasskey = Omit<NewPasskey, 'accountId' | 'label'>
 
 /** What asking for the options answers. */
 export type StartAddPasskeyResult =
@@ -89,9 +103,3 @@ export const addPasskeySchema = z.strictObject({
 })
 
 export type AddPasskeyInput = z.output<typeof addPasskeySchema>
-
-/** The challenge row a signed cookie's data names, or null when it isn't a row's identifier. */
-export function toChallengeId(data: Record<string, unknown> | null): number | null {
-  const id = data?.cid
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
-}

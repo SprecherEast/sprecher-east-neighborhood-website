@@ -3,7 +3,7 @@
 import { Maximize2 } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { toGoogleMapsEmbedUrl } from '@/platform/lib/googleMapsEmbed'
 
 import { Button } from './Button'

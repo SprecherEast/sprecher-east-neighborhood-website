@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /*
  * The frosted-glass panel, one look in light and dark (#1278, #1292): rounded, a faint `on-image`

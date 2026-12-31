@@ -1,6 +1,7 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 
-import { CONFIRM_ON_ACCOUNT_PAGE, CURRENT_PASSWORD_CONFIRMED } from '../domain/passwordConfirmation'
+import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
+import { CONFIRM_ON_ACCOUNT_PAGE } from '../domain/passwordConfirmation'
 import { isOwnAccount } from './isOwnAccount'
 
 /**

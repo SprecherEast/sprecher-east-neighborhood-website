@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { testAccountId } from '../testing/ids'
 import { toCurrentUser } from './mappers'
 
 describe('toCurrentUser', () => {
-  it('keeps only the id, email, name and role', () => {
+  it('keeps only the id, as the core’s id (#1908), email, name and role', () => {
     const user = {
       id: 7,
       email: 'ada@example.com',
@@ -13,7 +14,7 @@ describe('toCurrentUser', () => {
       collection: 'users' as const,
     }
     expect(toCurrentUser(user)).toEqual({
-      id: 7,
+      id: testAccountId(7),
       email: 'ada@example.com',
       name: 'Ada',
       role: 'editor',

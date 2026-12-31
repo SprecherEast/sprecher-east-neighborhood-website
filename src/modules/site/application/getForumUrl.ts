@@ -1,10 +1,10 @@
-import 'server-only'
-
 import { toForumUrl } from '../domain/forum'
-import * as globals from '../data/globals'
+import type { NavigationStore } from '../domain/ports'
 
-/** The forum's address from the footer global, or `null` when none is set or it isn't https. */
-export async function getForumUrl(): Promise<string | null> {
-  const footer = await globals.getFooter()
-  return toForumUrl(footer?.forumUrl)
+/** The forum's address from the footer, or `null` when none is set or it isn't https. */
+export async function getForumUrl(
+  store: Pick<NavigationStore, 'getFooter'>,
+): Promise<string | null> {
+  const { forumAddress } = await store.getFooter()
+  return toForumUrl(forumAddress)
 }

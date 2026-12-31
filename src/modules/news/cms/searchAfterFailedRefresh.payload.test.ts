@@ -19,7 +19,7 @@ let payload: Payload
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-}, 60_000)
+})
 
 afterEach(() => {
   vi.mocked(revalidatePath).mockReset()

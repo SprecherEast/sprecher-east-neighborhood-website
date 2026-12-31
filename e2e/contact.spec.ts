@@ -3,13 +3,14 @@ import type { Page } from '@playwright/test'
 import { expireConfirmationLink } from './support/db'
 import { emailsTo, linkTo, nthEmailTo } from './support/mailbox'
 import { E2E } from './support/settings.mjs'
-import { expect, expectAccessible, newEmail, test } from './support/test'
+import { expect, expectAccessible, hydrated, hydratedForm, newEmail, test } from './support/test'
 
 // The contact flow (#311): a resident writes, confirms their email by the link, and only then
 // does the message reach the neighborhood team (#287). Mistakes and old links are tried too.
 
 /** Fills in the contact form on the page as it stands, and sends it. */
 async function fillAndSend(page: Page, email: string) {
+  await hydratedForm(page, 'Contact Form')
   await page.getByLabel('Full Name').fill('Dee Resident')
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Subject').click()
@@ -42,7 +43,9 @@ test.describe('contact the neighborhood team', () => {
 
     await page.goto(linkTo(confirm, '/confirm-email'))
     await expectAccessible(page)
-    await page.getByRole('button', { name: 'Confirm my email' }).click()
+    const confirmButton = page.getByRole('button', { name: 'Confirm my email' })
+    await hydrated(confirmButton)
+    await confirmButton.click()
     await expect(page.getByRole('status')).toContainText('your email is confirmed')
 
     const toTeam = await nthEmailTo(E2E.ownerEmail, ownerBefore + 1)
@@ -83,6 +86,7 @@ test.describe('contact the neighborhood team', () => {
     page,
   }) => {
     await page.goto('/contact')
+    await hydratedForm(page, 'Contact Form')
     await page.getByRole('button', { name: 'Send Message' }).click()
     await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
     await expect(page.getByText('This field is required').first()).toBeVisible()

@@ -128,3 +128,16 @@ export const SHARED_ROWS_SPACE_4 = { item: 'mb-4', list: '-mb-4 gap-y-0' }
  */
 export const EXPAND_ICON_BUTTON =
   'hidden scripted:inline-flex absolute top-2 right-2 z-10 bg-scrim/60 text-on-image hover:bg-scrim/80'
+
+/**
+ * The bar of a site header: it stays at the top, over the page, on a slightly see-through surface. Shared so
+ * that another header, such as the developer pages' (#1531), is the same bar (#2152); each adds its shadow and what it holds.
+ */
+export const HEADER_BAR =
+  'sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md'
+
+/**
+ * The media query of the theme's `lg` (`--breakpoint-lg` in globals.css), for the scripts that must know it: a header
+ * closes its menu where its links stand in the bar. In rem, like the breakpoint, so it follows the reader's font size.
+ */
+export const WIDE_QUERY = '(min-width: 60rem)'

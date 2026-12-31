@@ -5,7 +5,7 @@ import {
   type BodyReading,
   type Filing,
   type PostChanges,
-  type PostDraft,
+  type ItemDraft,
   type PublishedByRun,
   type ReviewedItem,
   type SaveAnswer,
@@ -15,18 +15,19 @@ import {
 } from '@/platform/lib'
 
 import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
+import { checkLive } from './publishedVersion'
 import { toRichTextValue } from './richTextValue'
-import { toItemId, toStoredId } from './storedId'
-import { provenanceOf, type StoredDoc } from './suggestionFields'
+import { toItemId, toStoredIds } from './storedId'
+import { differingFields, provenanceOf, type StoredDoc } from './suggestionFields'
 import {
   type Collection,
   createWithTicket,
   findPublished,
   findStoredId,
-  holdAsServer,
   isUniqueRefusal,
   readStored,
   sourceIdWhere,
+  type Stored,
   writeAsServer,
 } from './suggestionRecord'
 import { findWaiting } from './waitingSuggestions'
@@ -36,12 +37,12 @@ import { findWaiting } from './waitingSuggestions'
  * access reaches an event's or a post's table to file a suggestion or act on an item the owner
  * names. Each area binds it to its own collection and says how its fields map. Every Payload call
  * is the one the agent tools made before, with the same options: a create is the caller's, with
- * access applied, under the publish rule's ticket; a find that only needs an id, a hold, a read
- * and a write the owner's word allows bypass access, and the write is the server's own, with no
+ * access applied, under the publish rule's ticket; a find that only needs an id, a read and a
+ * write the owner's word allows bypass access, and the write is the server's own, with no
  * user, since an agent's own update is refused by collection access and by `holdSuggestions`.
- * The store does no authorization of its own: `desk.*` and `intake.hold` write as the server with
- * access bypassed, so a caller must check the owner's connection and scope (and the source run)
- * before every `desk` call and `hold`; the store is never the boundary. The `refused` answer
+ * The store does no authorization of its own: `desk.*` writes as the server with access bypassed,
+ * so a caller must check the owner's connection and scope (and the source run) before every `desk`
+ * call; the store is never the boundary. The `refused` answer
  * carries the original error only on the answer object, so a caller that copies it loses the cause.
  * Ids cross as the kernel's `ItemId` (`storedId.ts`): an id that is no stored id names nothing.
  */
@@ -49,7 +50,7 @@ import { findWaiting } from './waitingSuggestions'
 /** How one content type maps onto its collection; the store does the rest. */
 export type SuggestionBinding<
   Suggestion extends SuggestedItem,
-  Draft extends PostDraft,
+  Draft extends ItemDraft,
   Changes extends PostChanges,
 > = {
   collection: Collection
@@ -71,8 +72,12 @@ const refusedBy = (error?: unknown): StoreAnswer => {
   return answer
 }
 
-/** The review rules' answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
+/** The answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
 const refused = (): SaveAnswer => ({ status: 'refused' })
+
+/** Whether the version a caller names is no longer the latest; an unknown latest one is stale too. */
+const isStale = ({ state }: Stored, version: string | undefined) =>
+  version !== undefined && state.latestVersion !== version
 
 /**
  * The store over the request's Payload. The request's user is the caller of `store`; everything
@@ -80,7 +85,7 @@ const refused = (): SaveAnswer => ({ status: 'refused' })
  */
 export function payloadSuggestions<
   Suggestion extends SuggestedItem,
-  Draft extends PostDraft,
+  Draft extends ItemDraft,
   Changes extends PostChanges,
 >(binding: SuggestionBinding<Suggestion, Draft, Changes>) {
   const { collection } = binding
@@ -139,17 +144,6 @@ export function payloadSuggestions<
             throw error
           }
         },
-
-        /**
-         * Holds an item a failed publish attempt stored anyway: an unpublished `suggested` draft,
-         * with the reason, which replaces the item's decision record (the fake does the same, and the
-         * contract suite pins it). The server writes it, since an agent can't update.
-         */
-        async hold(id, decision) {
-          const stored = toStoredId(id)
-          if (stored === null) throw new Error(`No item to hold: ${id}`)
-          await holdAsServer(req, collection, stored, decision)
-        },
       },
 
       desk: {
@@ -157,15 +151,16 @@ export function payloadSuggestions<
           const item = await readStored(req, collection, id)
           if (!item) return null
           const { coverId, previewImageId } = binding.toDraft(item.live)
+          const isLive = item.state.liveStatus === 'published'
           return {
             state: item.state,
             slug: item.slug,
             draft: binding.toDraft(item.latest),
-            // Nothing is live while the live row is a draft
-            livePictures:
-              item.state.liveStatus === 'published'
-                ? { coverId, previewImageId }
-                : { coverId: null, previewImageId: null },
+            livePictures: isLive
+              ? { coverId, previewImageId }
+              : { coverId: null, previewImageId: null },
+            differsFromLive:
+              isLive && item.state.latestVersion ? differingFields(item.live, item.latest) : null,
             provenance: provenanceOf(item.latest),
           }
         },
@@ -181,34 +176,47 @@ export function payloadSuggestions<
           return writeMarkdownContent(payload, collection, body)
         },
 
-        async publish(id, { decision, approve, sourceRunId }) {
+        async publish(id, { decision, approve, sourceRunId, version }) {
           const item = await readStored(req, collection, id)
           if (!item) return refused()
+          // Only the version the caller read goes live (#1976): an unknown latest version is stale too
+          if (isStale(item, version)) return { status: 'stale' }
           const data = {
             _status: 'published',
             ...(approve ? { moderationStatus: 'approved' } : {}),
             ...(sourceRunId !== undefined ? { sourceRunId } : {}),
           }
-          return writeAsServer(req, collection, item, data, decision)
+          const answer = await writeAsServer(req, collection, item, data, decision)
+          if (version === undefined || answer.status !== 'saved') return answer
+          // Payload publishes whatever version is the latest as it writes: a save that landed after
+          // the read went live, so what went live is asked of the history (never throws)
+          const live = await checkLive(req, collection, id, { decision, version })
+          return live.status === 'confirmed' ? answer : live
         },
 
-        async takeBack(id, { decision }) {
+        async confirmLive(id, how) {
+          return checkLive(req, collection, id, how)
+        },
+
+        async takeBack(id, { decision, version }) {
           const item = await readStored(req, collection, id)
           if (!item) return refused()
+          // Only the version read (#1977); a save landing after this check goes back with it
+          if (isStale(item, version)) return { status: 'stale' }
           const data = { _status: 'draft', moderationStatus: 'suggested' }
           return writeAsServer(req, collection, item, data, decision)
         },
 
-        async saveDraft(id, changes, { decision, versionOnly }) {
+        async saveDraft(id, changes, { decision, versionOnly, version }) {
           const item = await readStored(req, collection, id)
           // A full save is for an item that is not live: on a live one it would change the site
           if (!item || (!versionOnly && item.state.liveStatus === 'published')) return refused()
+          if (isStale(item, version)) return { status: 'stale' }
           const own = binding.toStoredChanges(changes, item.latest)
           if (own === null) return refused()
           // A revision of a live item is a draft version only; the live row is not written
-          return writeAsServer(req, collection, item, { ...own, _status: 'draft' }, decision, {
-            draft: versionOnly,
-          })
+          const as = { draft: versionOnly }
+          return writeAsServer(req, collection, item, { ...own, _status: 'draft' }, decision, as)
         },
       },
 
@@ -231,7 +239,7 @@ export function payloadSuggestions<
         },
 
         async among(ids) {
-          const stored = ids.flatMap((id) => toStoredId(id) ?? [])
+          const stored = toStoredIds(ids)
           if (stored.length === 0) return []
           const docs = await findPublished(req, collection, { id: { in: stored } }, ['title'])
           return docs.map((doc) => ({ id: toItemId(doc.id), title: doc.title }))

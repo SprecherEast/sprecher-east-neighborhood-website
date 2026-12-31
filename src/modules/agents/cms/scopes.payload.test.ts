@@ -34,6 +34,7 @@ const SUGGEST = [
   'createAgentRuns',
   'findAgentRuns',
   'reportItem',
+  'setDraftPictures',
   'submitSuggestion',
   'updateAgentRuns',
 ]

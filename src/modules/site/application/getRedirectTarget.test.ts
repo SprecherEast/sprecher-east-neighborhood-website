@@ -1,118 +1,80 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import type { Redirect } from '@/payload-types'
-
-// The data functions are replaced: this tests the use case's decisions, not Payload
-const data = vi.hoisted(() => ({ listRedirects: vi.fn(), getDocumentById: vi.fn() }))
-vi.mock('../data/redirects', () => ({ listRedirects: data.listRedirects }))
-vi.mock('../data/documents', () => ({ getDocumentById: data.getDocumentById }))
+import { inMemoryRedirectStores, type FakeRedirects } from '../testing/inMemoryRedirectStore'
+import {
+  ABOUT_ADDRESS,
+  ABOUT_PAGE,
+  ABOUT_SLUG,
+  OFF_SITE_ADDRESS,
+  OFF_SITE_LOOKALIKES,
+  OLD_ADDRESS,
+  OLD_TO_ABOUT,
+  TYPED_ADDRESS,
+  UNMATCHED_ADDRESS,
+} from '../testing/redirectFixtures'
 
 import { getRedirectTarget } from './getRedirectTarget'
 
-const redirect = (from: string, to: Redirect['to']): Redirect => ({
-  id: 1,
-  from,
-  to,
-  updatedAt: '',
-  createdAt: '',
-})
+/**
+ * The use case's decisions, on the in-memory fake: what the store holds is given as the store
+ * gives it, so these cases need no Payload. What each store promises is the contract's
+ * (`testing/redirectStoreContract.ts`).
+ */
 
-beforeEach(() => {
-  data.listRedirects.mockReset()
-  data.getDocumentById.mockReset()
+const follow = (held: FakeRedirects, address = OLD_ADDRESS) => {
+  const { redirects, itemAddresses } = inMemoryRedirectStores(held)
+  return getRedirectTarget(redirects, itemAddresses, address)
+}
+
+/** The fake with the About page published at `address`, or with none. */
+const aboutAt = (address: string | null): FakeRedirects => ({
+  ...OLD_TO_ABOUT,
+  items: [{ ...ABOUT_PAGE, address }],
 })
 
 describe('getRedirectTarget', () => {
   it('is null when no redirect starts at the address', async () => {
-    data.listRedirects.mockResolvedValue([redirect('/old', { url: '/new' })])
-
-    expect(await getRedirectTarget('/other')).toBeNull()
+    expect(await follow(OLD_TO_ABOUT, UNMATCHED_ADDRESS)).toBeNull()
   })
 
-  it('sends a custom redirect to its URL', async () => {
-    data.listRedirects.mockResolvedValue([redirect('/old', { type: 'custom', url: '/new' })])
+  it.each([TYPED_ADDRESS, OFF_SITE_ADDRESS])(
+    'sends a redirect to the address %j an editor typed there, on the site or off it',
+    async (address) => {
+      const held: FakeRedirects = {
+        redirects: [{ from: OLD_ADDRESS, to: { kind: 'address', address } }],
+      }
 
-    expect(await getRedirectTarget('/old')).toBe('/new')
-  })
-
-  it('follows no redirect that leads back to the address asked for', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/posts/ok', {
-        type: 'reference',
-        reference: { relationTo: 'posts', value: { id: 3, slug: 'ok' } as never },
-      }),
-    ])
-
-    expect(await getRedirectTarget('/posts/ok')).toBeNull()
-  })
-
-  it('goes by the redirect’s type, so a leftover URL on a reference is not followed', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/old', {
-        type: 'reference',
-        url: 'https://example.org/stale',
-        reference: { relationTo: 'posts', value: { id: 3, slug: 'park-cleanup' } as never },
-      }),
-    ])
-
-    expect(await getRedirectTarget('/old')).toBe('/posts/park-cleanup')
-  })
-
-  it('sends a redirect to a post to the post’s address', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/old', {
-        type: 'reference',
-        reference: { relationTo: 'posts', value: { id: 3, slug: 'park-cleanup' } as never },
-      }),
-    ])
-
-    expect(await getRedirectTarget('/old')).toBe('/posts/park-cleanup')
-  })
-
-  it('sends a redirect to an event to the event’s address', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/events/old', { type: 'reference', reference: { relationTo: 'events', value: 4 } }),
-    ])
-    data.getDocumentById.mockResolvedValue({ id: 4, slug: 'block-party' })
-
-    expect(await getRedirectTarget('/events/old')).toBe('/events/block-party')
-    expect(data.getDocumentById).toHaveBeenCalledWith('events', 4)
-  })
-
-  it.each(['/evil.com', '\\evil.com', '../admin', '//evil.com'])(
-    'follows no redirect to an item whose slug %j is not one safe part of an address',
-    async (slug) => {
-      data.listRedirects.mockResolvedValue([
-        redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),
-      ])
-      data.getDocumentById.mockResolvedValue({ id: 5, slug })
-
-      expect(await getRedirectTarget('/old')).toBeNull()
+      expect(await follow(held)).toBe(address)
     },
   )
 
-  it('looks a target given by ID up as a visitor, and sends the redirect to its address', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),
-    ])
-    data.getDocumentById.mockResolvedValue({ id: 5, slug: 'home' })
-
-    expect(await getRedirectTarget('/old')).toBe('/')
-    expect(data.getDocumentById).toHaveBeenCalledWith('pages', 5)
+  it('sends a redirect to an item to the address it is published at', async () => {
+    expect(await follow(OLD_TO_ABOUT)).toBe(ABOUT_ADDRESS)
   })
 
-  it('is null when the target is a draft or gone, so nothing leaks', async () => {
-    data.listRedirects.mockResolvedValue([
-      redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),
-    ])
-    data.getDocumentById.mockResolvedValue(null)
-
-    expect(await getRedirectTarget('/old')).toBeNull()
+  it('is null when the item has no address a visitor may see, so nothing leaks', async () => {
+    expect(await follow(aboutAt(null))).toBeNull()
   })
 
-  it('is null when the redirect has neither a URL nor a target', async () => {
-    data.listRedirects.mockResolvedValue([redirect('/old', {})])
+  it('follows no redirect that leads back to the address asked for', async () => {
+    const held: FakeRedirects = {
+      ...OLD_TO_ABOUT,
+      redirects: [{ from: ABOUT_ADDRESS, to: { kind: 'item', item: ABOUT_PAGE } }],
+    }
 
-    expect(await getRedirectTarget('/old')).toBeNull()
+    expect(await follow(held, ABOUT_ADDRESS)).toBeNull()
+  })
+
+  // A space or a later backslash too: the kernel's rule for a site path refuses them (`isSitePath`)
+  const notSitePaths = [...OFF_SITE_LOOKALIKES, `${ABOUT_ADDRESS}\\x`, `${ABOUT_ADDRESS} x`]
+  it.each([...notSitePaths, OFF_SITE_ADDRESS, ABOUT_SLUG])(
+    'follows no redirect to an item whose address %j is no path on this site',
+    async (address) => {
+      expect(await follow(aboutAt(address))).toBeNull()
+    },
+  )
+
+  it('is null when the redirect leads nowhere', async () => {
+    expect(await follow({ redirects: [{ from: OLD_ADDRESS, to: null }] })).toBeNull()
   })
 })

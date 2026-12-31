@@ -5,86 +5,114 @@ import {
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
 
+import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
+import { ACCOUNTS, ADA, GRACE, signInAs } from '../testing/contract/fixtures'
+import { GOOGLE, GOOGLE_NOW, newGoogleSubject } from '../testing/googleFixtures'
+import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
+import { disconnectGoogle, type GoogleDisconnectPorts } from './disconnectGoogle'
 
-// Disconnecting Google from the account page (#1353, decision 0020) against fakes of the data
-// layer: the order of the checks, what each refusal answers, and that only the session's own
-// account is ever changed.
+// Disconnecting Google from the account page (#1353, decision 0020) on the in-memory store, held
+// to the storage port's contract (#1895): the order of the checks, what each refusal answers, and
+// that only the session's own account is ever changed. Ada is signed in in this browser; Grace is
+// another account.
 
-const data = vi.hoisted(() => ({
-  getSignInSession: vi.fn(),
-  unlinkSubject: vi.fn(),
-  sendEmailToAccount: vi.fn(),
-}))
-vi.mock('../data/session', () => ({ getSignInSession: data.getSignInSession }))
-vi.mock('../data/socialAccounts', () => ({ unlinkSubject: data.unlinkSubject }))
-vi.mock('../data/accountEmail', () => ({ sendEmailToAccount: data.sendEmailToAccount }))
-
-import { disconnectGoogle } from './disconnectGoogle'
-
-const NOW = new Date('2026-12-05T12:00:00.000Z')
+let store: InMemoryAccountStore
+let notes: RecordingAccountNotes
 let background: QueuedBackgroundTasks
-const session = {
-  accountId: 7,
-  email: 'ada@example.com',
-  signedInAt: new Date(NOW.getTime() - 60_000),
-}
+let ports: GoogleDisconnectPorts
+let ada: AccountId
+let grace: AccountId
 
-beforeEach(() => {
-  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+const isLinked = (account: AccountId) => store.providerLinks.isLinked(account, GOOGLE)
+
+const FAILED = { ok: false, failure: 'failed' }
+const SIGN_IN_AGAIN = { ok: false, failure: 'sign-in-again' }
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  for (const fn of Object.values(data)) if (typeof fn === 'function') fn.mockReset()
+  store = inMemoryAccountStore(ACCOUNTS)
+  notes = recordingAccountNotes()
   background = queuedBackgroundTasks()
-  data.getSignInSession.mockResolvedValue(session)
-  data.unlinkSubject.mockResolvedValue(true)
+  ports = { providerLinks: store.providerLinks, sessions: store.sessions, notes }
+  const browsers = { store, sessions: store.sessions, useBrowser: store.useBrowser }
+  grace = await signInAs(browsers, 'another', GRACE)
+  ada = await signInAs(browsers, 'first', ADA)
+  await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+  await store.providerLinks.link(grace, GOOGLE, newGoogleSubject())
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe('disconnectGoogle', () => {
   it('clears the session’s own Google link, then sends the note after the response', async () => {
-    expect(await disconnectGoogle(background)).toEqual({ ok: true })
-    expect(data.unlinkSubject).toHaveBeenCalledExactlyOnceWith(7, 'google')
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
+
+    expect(await isLinked(ada)).toBe(false)
+    expect(await isLinked(grace)).toBe(true)
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Google disconnected note'])
     await background.runAll()
-    const [to, email] = data.sendEmailToAccount.mock.calls[0] ?? []
-    expect(to).toBe('ada@example.com')
-    expect(email.subject).toBe('Google was disconnected from your account')
-    expect(email.text).toContain('Dec 5, 2026, 6:00 AM CST')
+    expect(notes.sent).toEqual([{ note: 'googleDisconnected', to: ADA.email, at: GOOGLE_NOW }])
   })
 
-  it('asks for a fresh sign-in when there is no session, and changes nothing', async () => {
-    data.getSignInSession.mockResolvedValue(null)
-    expect(await disconnectGoogle(background)).toEqual({ ok: false, failure: 'sign-in-again' })
-    expect(data.unlinkSubject).not.toHaveBeenCalled()
+  it('asks for a fresh sign-in when nobody is signed in, and changes nothing', async () => {
+    await store.sessions.end()
+    const unlink = vi.spyOn(store.providerLinks, 'unlink')
+
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
+
+    expect(unlink).not.toHaveBeenCalled()
+    expect(await isLinked(ada)).toBe(true)
   })
 
-  it('asks for a fresh sign-in when the sign-in is too old, or its time unknown', async () => {
-    for (const signedInAt of [new Date(NOW.getTime() - RECENT_SIGN_IN_WINDOW_MS - 1), null]) {
-      data.getSignInSession.mockResolvedValue({ ...session, signedInAt })
-      expect(await disconnectGoogle(background)).toEqual({ ok: false, failure: 'sign-in-again' })
-    }
-    expect(data.unlinkSubject).not.toHaveBeenCalled()
-  })
+  it('asks for a fresh sign-in when the sign-in is too old, and changes nothing', async () => {
+    vi.setSystemTime(GOOGLE_NOW.getTime() + RECENT_SIGN_IN_WINDOW_MS + 1)
 
-  it('fails with no note when the account had no Google link to clear', async () => {
-    data.unlinkSubject.mockResolvedValue(false)
-    expect(await disconnectGoogle(background)).toEqual({ ok: false, failure: 'failed' })
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
+
+    expect(await isLinked(ada)).toBe(true)
     expect(background.queued).toEqual([])
   })
 
-  it('answers the one failure when the data layer throws', async () => {
-    data.unlinkSubject.mockRejectedValue(new Error('db down'))
-    expect(await disconnectGoogle(background)).toEqual({ ok: false, failure: 'failed' })
+  it('asks for a fresh sign-in when the time of the sign-in is unknown', async () => {
+    const session = await store.sessions.signInSession()
+    if (!session) throw new Error('Ada is not signed in')
+    vi.spyOn(store.sessions, 'signInSession').mockResolvedValue({ ...session, signedInAt: null })
+
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
+
+    expect(await isLinked(ada)).toBe(true)
+  })
+
+  it('fails with no note when the account has no Google link to clear, such as a second click', async () => {
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
+
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(FAILED)
+
+    expect(background.queued).toEqual(['Google disconnected note'])
+    expect(await isLinked(grace)).toBe(true)
+  })
+
+  it('answers failed, never a throw, when the store breaks, and sends nothing', async () => {
+    vi.spyOn(store.providerLinks, 'unlink').mockRejectedValue(new Error('db down'))
+
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(FAILED)
+
     expect(background.queued).toEqual([])
   })
 
   it('keeps the disconnect when the note fails to send', async () => {
-    data.sendEmailToAccount.mockRejectedValue(new Error('smtp down'))
-    expect(await disconnectGoogle(background)).toEqual({ ok: true })
+    notes.failNext(new Error('smtp down'))
+
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
     await background.runAll()
+
     expect(background.failed).toEqual(['Google disconnected note'])
+    expect(await isLinked(ada)).toBe(false)
   })
 })

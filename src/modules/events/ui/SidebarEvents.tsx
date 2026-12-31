@@ -1,11 +1,12 @@
-import Link from 'next/link'
 import React from 'react'
 
 import { formatDateBadge } from '@/platform/lib/formatDateTime'
+import { AppLink } from '@/platform/ui/AppLink'
 import { Text } from '@/platform/ui/Text'
 
 import { formatEventCategories } from '../domain/categories'
 import type { EventSummary } from '../domain/types'
+import { eventHref } from './eventsHref'
 import { EventTitleLabels } from './EventTitleLabels'
 
 export const SidebarEvents: React.FC<{
@@ -25,7 +26,7 @@ export const SidebarEvents: React.FC<{
 
           return (
             <li key={event.slug}>
-              <Link href={`/events/${event.slug}`} className="group flex gap-3">
+              <AppLink href={eventHref(event.slug)} className="group flex gap-3">
                 <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-md bg-primary/10 text-primary-strong">
                   <span className="text-xs leading-none font-medium uppercase">{month}</span>
                   <span className="text-lg leading-tight font-bold">{day}</span>
@@ -41,7 +42,7 @@ export const SidebarEvents: React.FC<{
                     </span>
                   )}
                 </div>
-              </Link>
+              </AppLink>
             </li>
           )
         })}

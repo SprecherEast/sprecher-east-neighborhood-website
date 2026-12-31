@@ -5,8 +5,5 @@ export function parseSearchQuery(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
 }
 
-/** The search page's address for `query`, encoded, or the plain page when there is no query. */
-export function toSearchHref(query: string): string {
-  const trimmed = query.trim()
-  return `/search${trimmed ? `?q=${encodeURIComponent(trimmed)}` : ''}`
-}
+/** How many results the search page shows: the first ones only, with no paging yet (#841). */
+export const SEARCH_RESULTS_LIMIT = 12

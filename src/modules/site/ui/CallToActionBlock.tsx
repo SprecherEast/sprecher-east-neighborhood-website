@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { RichText } from '@/platform/richtext/RichText'
 import { Button } from '@/platform/ui'
 import { Section } from '@/platform/ui/Section'

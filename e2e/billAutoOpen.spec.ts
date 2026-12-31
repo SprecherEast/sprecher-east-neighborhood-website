@@ -3,6 +3,7 @@ import {
   BILL_ROW_TITLES as ROW_TITLES,
   BILL_WIDTHS as WIDTHS,
   summaryRow as summary,
+  valueBox,
 } from './support/billRows'
 import { expect, test } from './support/test'
 
@@ -16,7 +17,7 @@ test('the breakdown opens after each new value, and keeps the whole bill’s hea
   await page.goto(POST)
   const row = summary(page, ROW_TITLES[0])
   const details = row.locator('xpath=..')
-  const input = page.getByRole('textbox', { name: 'Enter your assessed value' })
+  const input = await valueBox(page)
   await input.scrollIntoViewIfNeeded()
   await input.fill('$700,000')
   await page.getByRole('button', { name: 'Estimate', exact: true }).click()

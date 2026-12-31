@@ -196,7 +196,11 @@ export async function createMedia(database: TestDatabase, alt: string): Promise<
 
 const lockHolders = new WeakMap<TestDatabase, Awaited<ReturnType<typeof createAccount>>>()
 
-/** An edit lock, as Payload writes it when an editor opens a document. Returns its row id. */
+/**
+ * An edit lock, as Payload writes it when an editor opens a document. Returns its row id. Written
+ * through `withLaterColumns`, since a collection added later gives the lock table a column that a
+ * database migrated only part of the way lacks.
+ */
 export async function lockDocument(
   database: TestDatabase,
   relationTo: string,
@@ -208,13 +212,15 @@ export async function lockDocument(
     editor = await createAccount(payload, 'editor', 'lock-holder')
     lockHolders.set(database, editor)
   }
-  const row = await payload.db.create({
-    collection: 'payload-locked-documents',
-    data: {
-      document: { relationTo, value },
-      globalSlug: null,
-      user: { relationTo: 'users', value: editor.id },
-    },
-  })
+  const row = await withLaterColumns(database, () =>
+    payload.db.create({
+      collection: 'payload-locked-documents',
+      data: {
+        document: { relationTo, value },
+        globalSlug: null,
+        user: { relationTo: 'users', value: editor.id },
+      },
+    }),
+  )
   return row.id as number
 }

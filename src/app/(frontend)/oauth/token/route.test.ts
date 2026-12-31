@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The agents module is replaced: this tests how the route reads the request, not the sign-in
-const mocks = vi.hoisted(() => ({ exchangeToken: vi.fn() }))
+// The accounts and agents modules are replaced: this tests how the route reads the request, not the sign-in
+const mocks = vi.hoisted(() => ({ exchangeToken: vi.fn(), agentAccounts: { find: vi.fn() } }))
+vi.mock('@/modules/accounts/server', () => ({ agentAccounts: mocks.agentAccounts }))
 vi.mock('@/modules/agents/server', () => ({ exchangeToken: mocks.exchangeToken }))
 
 import { TOKEN_ANSWER_HEADERS } from '@/modules/agents'
@@ -25,14 +26,15 @@ beforeEach(() => {
 })
 
 describe('POST /oauth/token', () => {
-  it('reads the form into plain strings and hands it on with the request headers', async () => {
+  it('reads the form into plain strings and hands it on with the request headers and the accounts reader', async () => {
     const response = await post('grant_type=refresh_token&refresh_token=ser_x', FORM, {
       'x-forwarded-for': '203.0.113.5',
     })
     expect(response.status).toBe(200)
-    const [form, headers] = mocks.exchangeToken.mock.lastCall ?? []
+    const [form, headers, accounts] = mocks.exchangeToken.mock.lastCall ?? []
     expect(form).toEqual({ grant_type: 'refresh_token', refresh_token: 'ser_x' })
     expect(headers?.get('x-forwarded-for')).toBe('203.0.113.5')
+    expect(accounts).toBe(mocks.agentAccounts)
   })
 
   it('hands a repeated field on as a list, for the exchange to refuse', async () => {
@@ -40,6 +42,7 @@ describe('POST /oauth/token', () => {
     expect(mocks.exchangeToken).toHaveBeenCalledWith(
       expect.objectContaining({ resource: ['one', 'two', 'three'] }),
       expect.anything(),
+      mocks.agentAccounts,
     )
   })
 

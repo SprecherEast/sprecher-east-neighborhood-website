@@ -2,12 +2,12 @@
 
 // Server actions are public endpoints: anyone can call them with any input
 // (https://nextjs.org/docs/app/guides/data-security). Each one parses its input again and finds
-// the account from the session, never from what the caller sends.
-
-import { headers } from 'next/headers'
+// the account from the session, never from what the caller sends. The time a use case checks
+// against is read here, on the server, never taken from the caller: the moment of the request, or
+// the server's clock where a use case reads the time again later (#1904).
 
 import { parseClientIp } from '@/platform/lib'
-import { nextBackgroundTasks } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { addPasskeySchema } from './domain/addPasskey'
@@ -32,17 +32,16 @@ import {
   type StartPasskeySignInResult,
 } from './domain/signInWithPasskey'
 import type {
-  AccountSummary,
   ActionResult,
   ForgotPasswordFailure,
   PasswordFailure,
   ResetPasswordFailure,
+  SignedInAccount,
   SignInFailure,
   SignUpFailure,
   VerifyAccountFailure,
 } from './domain/types'
 import { accountsAdapter } from './data/adapter'
-import { endSession } from './data/session'
 import { finishAddPasskey, startAddPasskey } from './application/addPasskey'
 import { removePasskey as removeOwnPasskey } from './application/removePasskey'
 import { changeOwnPassword } from './application/changeOwnPassword'
@@ -60,13 +59,31 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
-// The store of accounts the password flows use: Payload's, through its adapter (decision 0026 §3.2)
-const { accounts } = accountsAdapter
+// The store of accounts the password, sign-up and confirmation flows use, its sessions, the
+// passkeys, challenges, ceremony, relying party and mail adding, removing and signing in with one
+// use, and the provider links and parked answers connecting and disconnecting Google use:
+// Payload's, through its adapter, for the request Next.js is answering (decision 0026 §3.2)
+const {
+  accounts,
+  signUps,
+  sessions,
+  passkeys,
+  challenges,
+  ceremony,
+  relyingParty,
+  providerLinks,
+  pendingLinks,
+  notes,
+  adminPath,
+} = accountsAdapter.on(nextWebRequest)
+
+/** The connection's IP, from the request's headers (the per-IP limits' key). */
+const clientIp = async () => parseClientIp(await nextWebRequest.headers())
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
   const token = typeof robotCheckToken === 'string' ? robotCheckToken : null
-  return { token, ip: parseClientIp(await headers()) }
+  return { token, ip: await clientIp() }
 }
 
 /** Signs in with an email and password. Input that doesn't parse reads like a wrong password. */
@@ -78,7 +95,7 @@ export async function signIn(input: unknown): Promise<ActionResult<SignInFailure
 
 /** Signs out of this session and clears the auth cookie. */
 export async function signOut(): Promise<void> {
-  await endSession()
+  await sessions.end()
 }
 
 /**
@@ -96,7 +113,11 @@ export async function changePassword(input: unknown): Promise<ActionResult<Passw
  * account comes from the session, which must be a recent sign-in. Fixed failure codes only.
  */
 export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
-  return startAddPasskey(parseClientIp(await headers()))
+  return startAddPasskey(
+    { passkeys, challenges, ceremony, sessions, relyingParty },
+    new Date(),
+    await clientIp(),
+  )
 }
 
 /**
@@ -107,7 +128,12 @@ export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
 export async function addPasskey(input: unknown): Promise<ActionResult<AddPasskeyFailure>> {
   const parsed = addPasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return finishAddPasskey(parsed.data, nextBackgroundTasks)
+  return finishAddPasskey(
+    { passkeys, challenges, ceremony, sessions, relyingParty, notes },
+    () => new Date(),
+    parsed.data,
+    nextBackgroundTasks,
+  )
 }
 
 /**
@@ -119,7 +145,12 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
 export async function removePasskey(input: unknown): Promise<ActionResult<RemovePasskeyFailure>> {
   const parsed = removePasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return removeOwnPasskey(parsed.data, nextBackgroundTasks)
+  return removeOwnPasskey(
+    { passkeys, sessions, notes },
+    new Date(),
+    parsed.data,
+    nextBackgroundTasks,
+  )
 }
 
 /**
@@ -127,7 +158,7 @@ export async function removePasskey(input: unknown): Promise<ActionResult<Remove
  * passkeys are discoverable, so the device offers its own. Fixed failure codes only.
  */
 export async function getPasskeyLoginOptions(): Promise<StartPasskeySignInResult> {
-  return startPasskeySignIn(parseClientIp(await headers()))
+  return startPasskeySignIn({ challenges, ceremony, relyingParty }, new Date(), await clientIp())
 }
 
 /**
@@ -141,7 +172,11 @@ export async function logInWithPasskey(
 ): Promise<ActionResult<PasskeySignInFailure>> {
   const parsed = passkeySignInSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return finishPasskeySignIn(parsed.data)
+  return finishPasskeySignIn(
+    { accounts, passkeys, challenges, ceremony, sessions, relyingParty },
+    new Date(),
+    parsed.data,
+  )
 }
 
 /**
@@ -153,7 +188,13 @@ export async function logInWithPasskey(
 export async function connectGoogle(input: unknown): Promise<ActionResult<ConnectGoogleFailure>> {
   const parsed = connectGoogleSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return connectGoogleWithPassword(parsed.data, parseClientIp(await headers()), nextBackgroundTasks)
+  return connectGoogleWithPassword(
+    { pendingLinks, accounts, providerLinks, sessions, notes },
+    () => new Date(),
+    parsed.data,
+    await clientIp(),
+    nextBackgroundTasks,
+  )
 }
 
 /**
@@ -161,7 +202,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
  * session, which must be a recent sign-in. Fixed failure codes only.
  */
 export async function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
-  return disconnectOwnGoogle(nextBackgroundTasks)
+  return disconnectOwnGoogle({ providerLinks, sessions, notes }, new Date(), nextBackgroundTasks)
 }
 
 /**
@@ -177,6 +218,7 @@ export async function forgotPassword(
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return requestPasswordReset(
     accounts,
+    new Date(),
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,
@@ -192,7 +234,7 @@ export async function resetPassword(input: unknown): Promise<ActionResult<ResetP
 }
 
 /**
- * Creates a guest account and has Payload email its verification link (#187). The role is
+ * Creates a guest account and has the store email its confirmation link (#187). The role is
  * always guest. `robotCheckToken` is the Turnstile token the form got (decision 0007). Input
  * that doesn't parse, a failed robot check and too many sign-ups are refused; past those, the
  * answer is the same whether or not an account already uses the email.
@@ -204,6 +246,8 @@ export async function signUp(
   const parsed = signUpSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return signUpResident(
+    signUps,
+    () => new Date(),
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,
@@ -212,8 +256,8 @@ export async function signUp(
 }
 
 /**
- * Verifies an account from its link's token, once the robot check passes (#303). Input that
- * doesn't parse is a dead link.
+ * Confirms an account from its link's token, once the robot check passes (#303), through the
+ * adapter's sign-ups. Input that doesn't parse is a dead link.
  */
 export async function verifyAccount(
   input: unknown,
@@ -222,13 +266,18 @@ export async function verifyAccount(
   const parsed = verifyAccountSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'invalid-link' }
   const token = typeof robotCheckToken === 'string' ? robotCheckToken : null
-  return verifyAccountFromLink(parsed.data, token, robotCheck)
+  return verifyAccountFromLink(signUps, parsed.data, token, robotCheck)
 }
 
 /**
- * The header's view of who is signed in, or null. An action, not a server render, because most
- * pages are static and the header stays mounted across navigation.
+ * The header's view of who is signed in, or null, with the admin's address for staff only. An
+ * action, not a server render, because most pages are static and the header stays mounted across
+ * navigation.
  */
-export async function getSignedInAccount(): Promise<AccountSummary | null> {
-  return getAccountSummary()
+export async function getSignedInAccount(): Promise<SignedInAccount | null> {
+  const summary = await getAccountSummary(sessions)
+  if (!summary) return null
+  return summary.staff
+    ? { name: summary.name, staff: true, adminPath }
+    : { name: summary.name, staff: false }
 }

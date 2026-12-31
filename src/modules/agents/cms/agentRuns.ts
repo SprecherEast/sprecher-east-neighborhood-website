@@ -17,8 +17,11 @@ import {
   RUN_STATUSES,
   SOURCE_CHECK_STATUSES,
 } from '../domain/runs'
+import { AGENT_REVIEWS } from '../domain/review'
 import { readsEveryRun } from '../domain/scopes'
 import { SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
+import type { PublisherReportFor } from './flows'
+import { publisherDecisionsField } from './publisherDecisions'
 import { scopesOfRequest } from './scopes'
 
 /**
@@ -86,7 +89,11 @@ const matching = (field: TextField, pattern: RegExp, message: string): TextField
 })
 const count = (name: string): Field => ({ name, type: 'number', min: 0, defaultValue: 0 })
 
-export const AgentRuns: CollectionConfig = {
+/**
+ * The collection, with what the site's publisher decided of each run's items (#1977) read through
+ * `reportFor`, which `cms.ts` binds.
+ */
+export const createAgentRuns = (reportFor: PublisherReportFor): CollectionConfig => ({
   slug: AGENT_RUNS,
   access: {
     create: isAdminOrAgent,
@@ -163,6 +170,7 @@ export const AgentRuns: CollectionConfig = {
           'when something it led to is published.',
       },
     },
+    publisherDecisionsField(reportFor),
     {
       // A keeper is a run the retention rule keeps for good: a published item points to it
       name: 'isKeeper',
@@ -191,6 +199,14 @@ export const AgentRuns: CollectionConfig = {
       on: 'run',
       admin: { description: 'What the agent asked an editor to look at during this run.' },
     },
+    {
+      // Staff only: agents read no review (`cms/agentReviews.ts`), and no run view lists it
+      name: 'reviews',
+      type: 'join',
+      collection: AGENT_REVIEWS,
+      on: 'filingRun',
+      admin: { description: 'What a separate AI agent judged of the drafts this run filed.' },
+    },
   ],
   timestamps: true,
-}
+})

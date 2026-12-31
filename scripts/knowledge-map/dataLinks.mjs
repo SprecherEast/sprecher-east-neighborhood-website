@@ -1,16 +1,25 @@
 /**
- * The data links an owner declares in its contract (rule D2, decision 0026 3.3 step 4, #1778): a
- * relation field of another owner's content type that points at the owner's types is allowed once
- * the owner's contract lists it. Today the shared content base declares them, in the `DATA_LINKS`
- * list beside its categorized trait's store (`CONTENT_BASE.dataLinks`). The list is read from the
- * file's text, as written: only rows that are object literals with a plain string `from` (the content type's slug),
- * `field` (the field's path, as the data model names it) and `to` (the owner's type) count, so a
- * declaration the scan can't read declares nothing and the link stays a violation.
+ * The data links an owner declares in its contract (rule D2, decision 0026 3.3 step 4, #1778,
+ * #1879): a relation field of another owner's content type that points at the owner's types is
+ * allowed once the owner's contract lists it. Each owner keeps one `DATA_LINKS` list: the shared
+ * content base beside its categorized trait's store (`CONTENT_BASE.dataLinks`), and each business
+ * area in its own `cms/dataLinks.ts` (`areaDataLinksFile`). A row counts only for a type its owner
+ * owns, which the D2 check decides (`findings.mjs`), so no owner can allow a link to another's.
+ * The list is read from the file's text, as written: only rows that are object literals with a
+ * plain string `from` (the content type's slug), `field` (the field's path, as the data model
+ * names it) and `to` (the owner's type) count, so a declaration the scan can't read declares
+ * nothing and the link stays a violation.
  * Pure: the files, and a way to read them, are given.
  */
 import ts from 'typescript'
 
-import { CONTENT_BASE, DATA_LINKS_EXPORT } from '../architecture/model.mjs'
+import {
+  AREAS,
+  CONTENT_BASE,
+  DATA_LINKS_EXPORT,
+  areaDataLinksFile,
+} from '../architecture/model.mjs'
+import { ownersOf } from './findings.mjs'
 
 const PARTS = ['from', 'field', 'to']
 
@@ -56,12 +65,35 @@ function declaredIn(file, text) {
   return rows
 }
 
+/** Each owner's list: the content base's, then one per business area. */
+const CONTRACTS = [
+  { owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks },
+  ...AREAS.map(({ folder }) => ({ owner: folder, file: areaDataLinksFile(folder) })),
+]
+
 /** Every declared data link: `{ owner, from, field, to }`. */
 export function readDataLinks({ files, read }) {
-  const contracts = [{ owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks }]
-  return contracts
-    .filter(({ file }) => files.includes(file))
-    .flatMap(({ owner, file }) =>
-      declaredIn(file, read(file) ?? '').map((row) => ({ owner, ...row })),
-    )
+  return CONTRACTS.filter(({ file }) => files.includes(file)).flatMap(({ owner, file }) =>
+    declaredIn(file, read(file) ?? '').map((row) => ({ owner, ...row })),
+  )
+}
+
+/**
+ * A scan error for each declared row whose owner does not own the type it names (#1879): the D2
+ * check ignores such a row, so it would sit in a list allowing nothing. Ownership is the one the
+ * D2 check reads (`ownersOf`), so the two never disagree. The fix is to move the row to the list
+ * of the type's owner.
+ */
+export function unownedDataLinks(contentTypes, dataLinks) {
+  const owners = ownersOf(contentTypes)
+  const ownerOfType = new Map(
+    contentTypes.nodes.filter((node) => owners.has(node.id)).map((n) => [n.name, owners.get(n.id)]),
+  )
+  return dataLinks
+    .filter((link) => ownerOfType.get(link.to) !== link.owner)
+    .map((link) => ({
+      rule: 'DATA-LINK-NOT-OWNED',
+      node: CONTRACTS.find((contract) => contract.owner === link.owner)?.file ?? link.owner,
+      message: `${link.from}: ${link.field} → ${link.to} is declared by ${link.owner}, which does not own ${link.to}, so it allows nothing: move the row to the list of the owner of ${link.to} (decision 0026 rule D2)`,
+    }))
 }

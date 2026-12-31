@@ -9,21 +9,11 @@
 import { z } from 'zod'
 
 import { MAX_PASSWORD_LENGTH } from './credentials'
-import { ACCOUNT_PATH } from './paths'
+import type { AccountId } from './ids'
 import { isRecentSignIn } from './signInSession'
-import { SOCIAL_RESULT_PARAM } from './socialSignIn'
 
 /** How long Google's checked answer waits for the password: the flow's own ten minutes. */
 export const PENDING_LINK_TTL_MS = 10 * 60 * 1000
-
-/** The collection that holds those answers. */
-export const SOCIAL_LINK_REQUESTS = 'social-link-requests'
-
-/** Where a signed-in neighbor starts connecting Google: a GET form posts here from `/account`. */
-export const socialLinkPath = (provider: string) => `/auth/${provider}/link`
-
-/** Where the password step is: the one page `/auth/google/callback` sends the person to. */
-export const connectGooglePath = (provider: string) => `/auth/${provider}/connect`
 
 /**
  * What the password step asks for. Strict, and no email: the account is the one whose email Google
@@ -55,17 +45,13 @@ export type LinkResult = 'linked' | 'taken' | 'sign-in-again' | 'failed' | 'too-
 /** What the Google card on `/account` can report: how a connect ended, or a disconnect (#1353). */
 export type GoogleCardResult = LinkResult | 'disconnected'
 
-/** The account page with the Google card's report in its address, `?social=…`. */
-export const googleCardPath = (result: GoogleCardResult) =>
-  `${ACCOUNT_PATH}?${SOCIAL_RESULT_PARAM}=${result}`
-
 /** Who may start a link from the account page: a signed-in account with a recent sign-in. */
 export function decideStartLink({
   accountId,
   signedInAt,
   now,
 }: {
-  accountId: number | null
+  accountId: AccountId | null
   signedInAt: Date | null
   now: Date
 }): { ok: true } | { ok: false; result: Extract<LinkResult, 'sign-in-again'> } {
@@ -92,9 +78,9 @@ export function decideFinishLink({
   emailVerified,
   now,
 }: {
-  flowAccountId: number
-  session: { accountId: number; signedInAt: Date | null } | null
-  linkedAccountId: number | null
+  flowAccountId: AccountId
+  session: { accountId: AccountId; signedInAt: Date | null } | null
+  linkedAccountId: AccountId | null
   /** Whether Google says it confirmed the email: the same rule as signing in with Google */
   emailVerified: boolean
   now: Date

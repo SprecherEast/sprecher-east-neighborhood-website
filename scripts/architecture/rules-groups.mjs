@@ -1,7 +1,10 @@
 // Dependency rules between groups (record 2.1).
 
 import { rule } from './rule.mjs'
-import { GENERATED_TYPES_ALIAS } from './vocabulary.mjs'
+import { GENERATED_TYPES_ALIAS, PAYLOAD_SITE_FOLDER_NAME } from './vocabulary.mjs'
+
+// G10's one listed exception, as the adapter kit names it: `site/` (#1865)
+const SITE_FOLDER = `${PAYLOAD_SITE_FOLDER_NAME}/`
 
 export const GROUPS_RULES = [
   rule(
@@ -44,7 +47,7 @@ export const GROUPS_RULES = [
     'app shell',
     'Payload runtime',
     'import',
-    { allowed: '2 routes: preview, seed' },
+    { allowed: '1 route: seed' },
   ),
   rule(
     'G6',
@@ -94,10 +97,10 @@ export const GROUPS_RULES = [
   ),
   rule(
     'G10',
-    'The app shell imports from platform services only through what they export for it, never the Payload adapter kit',
+    `The app shell imports from platform services only through what they export for it, never the Payload adapter kit, except its \`${SITE_FOLDER}\` folder`,
     'baselined',
     'app shell',
-    'the Payload adapter kit',
+    `the Payload adapter kit, except its ${SITE_FOLDER} folder`,
     'import',
     {
       replacement: 'Pure parts move to the kernel; the shell reads through the areas',

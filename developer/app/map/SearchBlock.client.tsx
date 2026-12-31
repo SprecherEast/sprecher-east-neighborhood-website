@@ -3,7 +3,7 @@
 import { Search } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Field } from '@/platform/ui/Field.client'
 
 import { Breadcrumb } from './Breadcrumb'

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  AREA_TOOLS,
   callsRefusedTool,
   effectiveScopes,
   firstMissingScope,
   grantFor,
+  grantsOperation,
+  grantsTool,
   isExpired,
-  narrowAccess,
+  ITEM_KINDS,
+  OPERATIONS,
   parseRequestedScopes,
   recordAllows,
   requiredScope,
@@ -16,95 +20,89 @@ import {
   toolCallNames,
 } from './scopes'
 
-/** Every box ticked: what the plugin's options offer, which a scope can only narrow. */
-const CEILING = {
-  events: { find: true, create: true, update: true, delete: true },
-  posts: { find: true, create: true, update: true, delete: true },
-  categories: { find: true, create: true, update: true, delete: true },
-  agentRuns: { find: true, create: true, update: true, delete: true },
-  'payload-mcp-tool': {
-    submitSuggestion: true,
-    reportItem: true,
-    publishItem: true,
-    unpublishItem: true,
-    setPictures: true,
-    draftRevision: true,
-  },
-}
-const NO_TOOLS = {
-  submitSuggestion: false,
-  reportItem: false,
-  publishItem: false,
-  unpublishItem: false,
-  setPictures: false,
-  draftRevision: false,
-}
 const NOW = new Date('2026-11-27T12:00:00Z')
 
-describe('narrowAccess', () => {
-  it('read finds published content and does nothing else', () => {
-    const access = narrowAccess(CEILING, ['read'])
-    expect(access.events).toEqual({ find: true, create: false, update: false, delete: false })
-    expect(access.posts).toMatchObject({ find: true, create: false })
-    expect(access.categories).toMatchObject({ find: true, create: false })
-    expect(access.agentRuns).toEqual({ find: false, create: false, update: false, delete: false })
-    expect(access['payload-mcp-tool']).toEqual(NO_TOOLS)
-  })
-
-  it('suggest gives the two tools and the run log they attach to, and reads nothing else', () => {
-    const access = narrowAccess(CEILING, ['suggest'])
-    expect(access['payload-mcp-tool']).toEqual({
-      ...NO_TOOLS,
-      submitSuggestion: true,
-      reportItem: true,
-    })
-    expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
-    expect(access.events).toMatchObject({ find: false })
-  })
-
-  it('gives nothing when there are no scopes (fails closed)', () => {
-    const access = narrowAccess(CEILING, [])
-    const allowed = Object.values(access).flatMap((value) => Object.values(value))
-    expect(allowed).not.toContain(true)
-  })
-
-  it('never widens: a box that is not ticked stays off whatever the scope', () => {
-    const ceiling = {
-      ...CEILING,
-      events: { find: false },
-      'payload-mcp-tool': { reportItem: true },
+describe('what each scope grants, in the area’s words', () => {
+  it('read finds published events, posts and categories, and nothing else', () => {
+    for (const kind of ['events', 'posts', 'categories'] as const) {
+      expect(grantsOperation(['read'], kind, 'find')).toBe(true)
+      for (const operation of ['create', 'update', 'delete'] as const) {
+        expect(grantsOperation(['read'], kind, operation)).toBe(false)
+      }
     }
-    const access = narrowAccess(ceiling, [...SCOPES])
-    expect(access.events).toMatchObject({ find: false })
-    expect(access['payload-mcp-tool']).toEqual({ ...NO_TOOLS, reportItem: true })
+    expect(grantsOperation(['read'], 'agent-runs', 'find')).toBe(false)
+    expect(AREA_TOOLS.filter((tool) => grantsTool(['read'], tool))).toEqual([])
   })
 
-  it('publish offers an OAuth client its tools on the owner’s word and no collection box (#1502, #1659, #1671)', () => {
-    const access = narrowAccess(CEILING, ['publish'], 'oauth')
-    expect(access['payload-mcp-tool']).toEqual({
-      ...NO_TOOLS,
-      publishItem: true,
-      unpublishItem: true,
-      setPictures: true,
-      draftRevision: true,
-    })
-    const { 'payload-mcp-tool': _tools, ...collections } = access
-    expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
+  it('suggest keeps its own run log, never deleting a run, and files with its three tools', () => {
+    expect(OPERATIONS.filter((op) => grantsOperation(['suggest'], 'agent-runs', op))).toEqual([
+      'find',
+      'create',
+      'update',
+    ])
+    expect(AREA_TOOLS.filter((tool) => grantsTool(['suggest'], tool))).toEqual([
+      'submitSuggestion',
+      'reportItem',
+      'setDraftPictures',
+    ])
+    expect(grantsOperation(['suggest'], 'events', 'find')).toBe(false)
   })
 
-  it('never offers an API key the tools on the owner’s word, whatever its scopes (#1659)', () => {
-    expect(narrowAccess(CEILING, [...SCOPES], 'key')['payload-mcp-tool']).toMatchObject({
-      publishItem: false,
-      unpublishItem: false,
-      setPictures: false,
-      draftRevision: false,
-      submitSuggestion: true,
-    })
-    expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
-      publishItem: false,
-    })
+  it('publish gives the four tools on the owner’s word and no operation on any item', () => {
+    expect(AREA_TOOLS.filter((tool) => grantsTool(['publish'], tool))).toEqual([
+      'publishItem',
+      'unpublishItem',
+      'setPictures',
+      'draftRevision',
+    ])
+    for (const kind of ITEM_KINDS) {
+      expect(OPERATIONS.filter((op) => grantsOperation(['publish'], kind, op))).toEqual([])
+    }
   })
 
+  it('runs reads every run and does nothing else', () => {
+    for (const kind of ITEM_KINDS) {
+      const ops = OPERATIONS.filter((op) => grantsOperation(['runs'], kind, op))
+      expect(ops).toEqual(kind === 'agent-runs' ? ['find'] : [])
+    }
+    expect(AREA_TOOLS.filter((tool) => grantsTool(['runs'], tool))).toEqual([])
+  })
+
+  it('review gives the two reviewer’s tools and no operation on any item', () => {
+    expect(AREA_TOOLS.filter((tool) => grantsTool(['review'], tool))).toEqual([
+      'findReviewQueue',
+      'recordReview',
+    ])
+    for (const kind of ITEM_KINDS) {
+      expect(OPERATIONS.filter((op) => grantsOperation(['review'], kind, op))).toEqual([])
+    }
+  })
+
+  it('reaches these kinds of item and these tools, and no others', () => {
+    expect(ITEM_KINDS).toEqual(['events', 'posts', 'categories', 'agent-runs'])
+    expect(AREA_TOOLS).toHaveLength(9)
+  })
+
+  it('grants nothing for no scope or a name that is not a scope (fails closed)', () => {
+    for (const scopes of [[], ['mcp'], ['admin'], ['Publish'], ['']]) {
+      for (const kind of ITEM_KINDS) {
+        expect(OPERATIONS.some((op) => grantsOperation(scopes, kind, op))).toBe(false)
+      }
+      expect(AREA_TOOLS.some((tool) => grantsTool(scopes, tool))).toBe(false)
+    }
+  })
+
+  it('never lets any scope create, change or delete events, posts or categories', () => {
+    for (const kind of ['events', 'posts', 'categories'] as const) {
+      for (const operation of ['create', 'update', 'delete'] as const) {
+        expect(grantsOperation([...SCOPES], kind, operation)).toBe(false)
+      }
+    }
+    expect(grantsOperation([...SCOPES], 'agent-runs', 'delete')).toBe(false)
+  })
+})
+
+describe('callsRefusedTool', () => {
   it('refuses an API key’s call to them outright, and nothing else (#1659)', () => {
     expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
@@ -112,29 +110,6 @@ describe('narrowAccess', () => {
     expect(callsRefusedTool(['draftRevision'], 'key')).toBe(true)
     expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
     expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
-  })
-
-  it('never lets any scope create, change or delete events, posts or categories', () => {
-    for (const scopes of [[...SCOPES], ['publish'], ['read'], ['suggest']] as string[][]) {
-      const access = narrowAccess(CEILING, scopes)
-      for (const key of ['events', 'posts', 'categories'] as const) {
-        expect(access[key]).toMatchObject({ create: false, update: false, delete: false })
-      }
-    }
-  })
-
-  it('ignores a scope it does not know', () => {
-    for (const unknown of ['mcp', 'admin', 'Publish', '']) {
-      const access = narrowAccess(CEILING, [unknown])
-      expect(Object.values(access).flatMap((value) => Object.values(value))).not.toContain(true)
-    }
-  })
-
-  it('does not read a missing or odd ceiling as a grant', () => {
-    expect(narrowAccess({}, ['read']).events).toMatchObject({ find: false })
-    expect(
-      narrowAccess({ events: 'yes', 'payload-mcp-tool': null }, ['read']).events,
-    ).toMatchObject({ find: false })
   })
 })
 

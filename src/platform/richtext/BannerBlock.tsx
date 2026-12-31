@@ -1,6 +1,6 @@
 import type { BannerBlock as BannerBlockProps } from '@/payload-types'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { isBannerExpired } from '@/platform/lib/bannerExpiry'
 import { Alert } from '@/platform/ui/Alert'
 import { Dismissible } from '@/platform/ui/Dismissible.client'

@@ -1,6 +1,7 @@
 // Dependency rules between layers inside an area (record 2.2).
 
 import { rule } from './rule.mjs'
+import { ADDRESS_FILE } from './vocabulary.mjs'
 
 export const LAYERS_RULES = [
   rule(
@@ -64,10 +65,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L6',
-    'data/ imports no Next.js or React',
+    'data/ imports no Next.js or React, nor a framework adapter (platform/service/next), which only the entry files bind',
     'baselined',
     'data/',
-    'Next.js, React',
+    'Next.js, React, the framework adapters',
     'import',
     {
       replacement: 'A separate request-and-cache adapter',
@@ -76,7 +77,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L7',
-    'cms/ imports only domain/, the kernel, platform services and Payload; cms.ts, which binds them, may also import application/ and data/adapter.ts',
+    'cms/ imports only domain/, the kernel, platform services except their framework adapters (platform/service/next) and Payload; cms.ts, which binds them, may also import application/ and data/adapter.ts',
     'new',
     'cms/',
     'everything else',
@@ -111,10 +112,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L10',
-    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit; client code imports no application/ either',
+    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit, no framework adapter (platform/service/next); client code imports no application/ either',
     'baselined',
     'ui/',
-    'data/, Payload and plugin types, the Payload adapter kit; application/ from client code',
+    'data/, Payload and plugin types, the Payload adapter kit, the framework adapters; application/ from client code',
     'import',
     {
       replacement:
@@ -124,10 +125,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L11',
-    'index.ts exports from domain/ only',
+    `index.ts exports from domain/ and the area's address file (${ADDRESS_FILE}), which holds the area's page addresses and imports nothing`,
     'enforced',
     'index.ts',
-    'anything but domain/',
+    `anything but domain/ and ${ADDRESS_FILE}`,
     'import',
   ),
   rule(

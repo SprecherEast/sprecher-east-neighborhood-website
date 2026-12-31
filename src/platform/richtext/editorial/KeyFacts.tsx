@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import { SHARED_ROWS_SPACE_4, SUBGRID_FOUR_ROWS } from '@/platform/ui/layoutSizes'
 

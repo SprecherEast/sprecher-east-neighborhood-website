@@ -1,75 +1,68 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
-// Payload and Next's request APIs are replaced; `redirect` and `notFound` throw, as in Next.js
-const edges = vi.hoisted(() => ({
-  auth: vi.fn(),
-  redirect: vi.fn((path: string) => {
-    throw new Error(`redirect:${path}`)
-  }),
-  notFound: vi.fn(() => {
-    throw new Error('not-found')
-  }),
-}))
-
-vi.mock('payload', () => ({ getPayload: async () => ({ auth: edges.auth }) }))
-vi.mock('@payload-config', () => ({ default: {} }))
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
-vi.mock('next/navigation', () => ({ redirect: edges.redirect, notFound: edges.notFound }))
-
+import { ACCOUNTS, ADA, EDITH, signIn } from '../testing/contract/fixtures'
+import { type InMemoryAccountStore, inMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { requireRole, requireUser } from './requireUser'
 
-const signedIn = (role: string | null) => ({
-  user: { id: 3, email: 'ada@example.com', name: 'Ada', role, collection: 'users' },
-})
+// On the in-memory store, held to the storage port's contract: Ada is a guest, Edith an editor.
+// What a no looks like to a page (the redirect, the 404) is `ui/admitToPage.test.ts`.
+
+let store: InMemoryAccountStore
 
 beforeEach(() => {
-  edges.auth.mockReset()
+  store = inMemoryAccountStore([...ACCOUNTS, EDITH])
 })
 
+/** The account signed in in the store's browser, as the session answers it. */
+const signedIn = async () => {
+  const user = await store.sessions.current()
+  if (!user) throw new Error('Nobody is signed in')
+  return user
+}
+
 describe('requireUser', () => {
-  it('returns the signed-in user', async () => {
-    edges.auth.mockResolvedValue(signedIn('resident'))
-    expect(await requireUser()).toEqual({
-      id: 3,
-      email: 'ada@example.com',
-      name: 'Ada',
-      role: 'resident',
-    })
+  it('lets in the account signed in in this browser', async () => {
+    expect(await signIn(store, EDITH.email, EDITH.password)).toBe('signed-in')
+
+    expect(await requireUser(store.sessions)).toEqual({ ok: true, user: await signedIn() })
   })
 
-  // An MCP API key sent as a header authenticates as the key document itself (#336)
-  it('counts an API key acting as itself as a visitor', async () => {
-    edges.auth.mockResolvedValue({ user: { id: 3, collection: 'payload-mcp-api-keys' } })
-    await expect(requireUser()).rejects.toThrow('redirect:/login')
+  it('answers signed-out for a visitor', async () => {
+    expect(await requireUser(store.sessions)).toEqual({ ok: false, reason: 'signed-out' })
   })
 
-  it('sends a visitor to the sign-in page', async () => {
-    edges.auth.mockResolvedValue({ user: null })
-    await expect(requireUser()).rejects.toThrow('redirect:/login')
+  it('answers signed-out once the browser signed out', async () => {
+    expect(await signIn(store, ADA.email, ADA.password)).toBe('signed-in')
+    await store.sessions.end()
+
+    expect(await requireUser(store.sessions)).toEqual({ ok: false, reason: 'signed-out' })
   })
 })
 
 describe('requireRole', () => {
-  it('lets through a user with one of the roles', async () => {
-    edges.auth.mockResolvedValue(signedIn('editor'))
-    expect((await requireRole('admin', 'editor')).role).toBe('editor')
+  it('lets in an account with one of the roles', async () => {
+    expect(await signIn(store, EDITH.email, EDITH.password)).toBe('signed-in')
+
+    expect(await requireRole(store.sessions, 'admin', 'editor')).toEqual({
+      ok: true,
+      user: await signedIn(),
+    })
   })
 
-  it('shows the 404 page to anyone signed in with another role', async () => {
-    edges.auth.mockResolvedValue(signedIn('resident'))
-    await expect(requireRole('admin', 'editor')).rejects.toThrow('not-found')
-    edges.auth.mockResolvedValue(signedIn('editor'))
-    await expect(requireRole('admin')).rejects.toThrow('not-found')
+  it('answers wrong-role for an account signed in with another role', async () => {
+    expect(await signIn(store, EDITH.email, EDITH.password)).toBe('signed-in')
+    expect(await requireRole(store.sessions, 'admin')).toEqual({ ok: false, reason: 'wrong-role' })
+
+    await store.sessions.end()
+    expect(await signIn(store, ADA.email, ADA.password)).toBe('signed-in')
+    expect(await requireRole(store.sessions, 'admin', 'editor')).toEqual({
+      ok: false,
+      reason: 'wrong-role',
+    })
+    expect((await requireRole(store.sessions, 'guest')).ok).toBe(true)
   })
 
-  it('counts an account without a role as a guest', async () => {
-    edges.auth.mockResolvedValue(signedIn(null))
-    await expect(requireRole('admin', 'editor')).rejects.toThrow('not-found')
-    expect((await requireRole('guest')).role).toBe('guest')
-  })
-
-  it('sends a visitor to the sign-in page first', async () => {
-    edges.auth.mockResolvedValue({ user: null })
-    await expect(requireRole('admin')).rejects.toThrow('redirect:/login')
+  it('answers signed-out for a visitor, before any role', async () => {
+    expect(await requireRole(store.sessions, 'admin')).toEqual({ ok: false, reason: 'signed-out' })
   })
 })

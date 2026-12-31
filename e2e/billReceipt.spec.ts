@@ -1,4 +1,4 @@
-import { BILL_POST_PATH as POST, BILL_WIDTHS as WIDTHS } from './support/billRows'
+import { BILL_POST_PATH as POST, BILL_WIDTHS as WIDTHS, valueBox } from './support/billRows'
 import { expect, test } from './support/test'
 
 // The whole bill's receipt reads like a bill and like the breakdown chart under it (#1163, #1184):
@@ -45,7 +45,7 @@ for (const width of WIDTHS) {
       }, textRight.toString())
     for (const value of [null, '$2,500,000']) {
       if (value) {
-        await page.getByRole('textbox', { name: 'Enter your assessed value' }).fill(value)
+        await (await valueBox(page)).fill(value)
         await page.getByRole('button', { name: 'Estimate', exact: true }).click()
         // The new bill has finished counting once its total flashes
         await expect(page.locator('[data-share-bill] p.total-pulse')).toHaveCount(1)

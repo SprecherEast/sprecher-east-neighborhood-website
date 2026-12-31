@@ -22,7 +22,7 @@ import {
 } from './passkeyMessages'
 
 /** Sends the removal of one passkey and names how it ended. */
-const removeOne = (passkeyId: number): Promise<RemovePasskeyOutcome> =>
+const removeOne = (passkeyId: PasskeyListItem['id']): Promise<RemovePasskeyOutcome> =>
   accountActionOutcome(() => removePasskey({ passkeyId }), 'removed')
 
 /** A passkey's name as the list and the confirmation show it: bold, and wrapping inside its box. */
@@ -86,7 +86,7 @@ export function PasskeyList({ passkeys }: Props) {
   const router = useRouter()
   const [target, setTarget] = useState<PasskeyListItem | null>(null)
   const [removing, setRemoving] = useState(false)
-  const [gone, setGone] = useState<ReadonlySet<number>>(new Set())
+  const [gone, setGone] = useState<ReadonlySet<PasskeyListItem['id']>>(new Set())
   const [notice, setNotice] = useState<PasskeyNotice | null>(null)
   const items = passkeys.filter(({ id }) => !gone.has(id))
 

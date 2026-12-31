@@ -1,35 +1,26 @@
-import 'server-only'
+import { isSitePath } from '@/platform/lib/linkAddress'
 
-import { isAddressSegment } from '@/platform/lib'
-import { documentHref } from '@/platform/lib/documentHref'
-
-import { getDocumentById } from '../data/documents'
-import { listRedirects } from '../data/redirects'
+import type { ItemAddresses, RedirectStore } from '../domain/ports'
 
 /**
- * Where a request for `url` goes, from the redirects editors set: the custom URL, or the address
- * of the page, post or event it points at. `null` when no redirect starts at `url`, when its
- * target isn't published, so a redirect never reveals a draft, when the target is the address asked for, or when the target's slug isn't one
- * safe part of an address, so a redirect to an item never leads off the site (#838).
+ * Where a request for `address` goes, from the redirects editors set and the ones a rename
+ * leaves: the address the editor typed, or the address of the page, post or event it leads to.
+ * `null` when no redirect starts at `address`, when its item isn't one a visitor may see, so a
+ * redirect never reveals a draft, when the item's address is the one asked for, so a redirect
+ * never loops, or when it isn't a path on this site by the kernel's one rule (`isSitePath`), so a
+ * redirect to an item never leads off it (#838). The stores give the addresses; this builds none
+ * (decision 0026 §3.2, #1917).
  */
-export async function getRedirectTarget(url: string): Promise<string | null> {
-  const redirects = await listRedirects()
-  const redirect = redirects.find(({ from }) => from === url)
-  if (!redirect) return null
+export async function getRedirectTarget(
+  redirects: RedirectStore,
+  itemAddresses: ItemAddresses,
+  address: string,
+): Promise<string | null> {
+  const destination = await redirects.findFrom(address)
+  if (!destination) return null
+  if (destination.kind === 'address') return destination.address
 
-  if (redirect.to?.type === 'custom') return redirect.to.url ?? null
-
-  const reference = redirect.to?.type === 'reference' ? redirect.to.reference : undefined
-  if (!reference) return null
-
-  // An unpopulated reference is an ID: look it up as a visitor would (null for a draft)
-  const target =
-    typeof reference.value === 'number'
-      ? await getDocumentById(reference.relationTo, reference.value)
-      : reference.value
-
-  if (!isAddressSegment(target?.slug)) return null
-  const href = documentHref(reference.relationTo, target.slug)
-  // A redirect that starts at its own target's address would loop
-  return href === url ? null : href
+  const target = await itemAddresses.addressOf(destination.item)
+  if (target === null || !isSitePath(target)) return null
+  return target === address ? null : target
 }

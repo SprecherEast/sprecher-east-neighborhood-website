@@ -1,7 +1,7 @@
 import { Bar, BarRounded } from '@visx/shape'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { slotAt, type ChartPalette } from '../../chartPalette'
 

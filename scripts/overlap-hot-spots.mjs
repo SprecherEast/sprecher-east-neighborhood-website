@@ -22,7 +22,6 @@ export const HOT_SPOTS = [
     paths: [
       'src/app/(frontend)/layout.tsx',
       'src/app/(frontend)/globals.css',
-      'src/modules/site/ui/SiteHeader.tsx',
       'src/modules/site/ui/SiteHeaderBar.client.tsx',
       'src/modules/site/ui/HeaderNav.client.tsx',
       'src/modules/site/domain/nav.ts',
@@ -31,7 +30,6 @@ export const HOT_SPOTS = [
     ],
     prose: [
       'src/app/(frontend)/layout.tsx',
-      'src/modules/site/ui/SiteHeader.tsx',
       'src/modules/site/ui/SiteHeaderBar.client.tsx',
       'src/modules/site/ui/HeaderNav.client.tsx',
       'src/modules/site/domain/nav.ts',

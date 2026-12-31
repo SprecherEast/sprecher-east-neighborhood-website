@@ -1,6 +1,6 @@
 import React, { useId } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { parseChartSpec, type ChartSpec } from '@/platform/lib/chart/spec'
 import { toChartSummary, toChartTable, toScaleNote } from '@/platform/lib/chart/table'
 import { CHART_SMALL_WIDTH } from '@/platform/ui/layoutSizes'

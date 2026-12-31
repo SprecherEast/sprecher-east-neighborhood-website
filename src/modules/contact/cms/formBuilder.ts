@@ -4,11 +4,10 @@ import type { PayloadRequest } from 'payload'
 
 import type { EmailSender } from '@/platform/lib/emailSender'
 import { anyone } from '@/platform/payload/anyone'
-import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 import { isAdmin, isAdminOrEditor, isAdminOrEditorFieldAccess } from '@/platform/payload/roles'
 
 import { acknowledgeConfirmedSender } from './acknowledgeSender'
-import type { ContactFlowsFor } from './flows'
+import type { ContactFlowsFor, EmailConfirmerFor } from './flows'
 import { guardFormEmails } from './guardFormEmails'
 import { limitSubmissionSize } from './limitSubmissionSize'
 import { rateLimitSubmissions } from './rateLimits'
@@ -20,16 +19,17 @@ import { verifyHumanSubmission } from './verifyHumanSubmission'
 /**
  * The form-builder plugin's options: who may read and change forms and submissions, the
  * safeguards every public submission passes (size, rate limit, robot check, email rules), and
- * the sender's email confirmation (#183), through the confirmer `payload.config.ts` passes in, and
- * the thank-you email, through the email sender it binds for each request (#1808). The hooks reach
- * the core through `flowsFor`, which `cms.ts` binds to the area's adapter (#1881).
+ * the sender's email confirmation (#183), through the confirmer `payload.config.ts` binds for each
+ * request (#1903), and the thank-you email, through the email sender it binds the same way
+ * (#1808). The hooks reach the core through `flowsFor`, which `cms.ts` binds to the area's adapter
+ * (#1881).
  */
 export const createFormBuilderOptions = ({
-  emailConfirmer,
+  emailConfirmerFor,
   emailSenderFor,
   flowsFor,
 }: {
-  emailConfirmer: EmailConfirmer
+  emailConfirmerFor: EmailConfirmerFor
   emailSenderFor: (req: PayloadRequest) => EmailSender
   flowsFor: ContactFlowsFor
 }): PluginConfig => ({
@@ -82,13 +82,13 @@ export const createFormBuilderOptions = ({
       beforeChange: [
         rateLimitSubmissions,
         verifyHumanSubmission(new TurnstileVerifier()),
-        recordSenderEmail(emailConfirmer, flowsFor),
+        recordSenderEmail(emailConfirmerFor, flowsFor),
       ],
       // After the plugin's own email step, which held an unconfirmed sender's emails: stores
       // them and asks the sender to confirm. The owner gets the message once they do (#274, #287).
       // A sender confirmed before gets the "we received your message" email instead (#274)
       afterChange: [
-        requestSenderConfirmation(emailConfirmer, flowsFor),
+        requestSenderConfirmation(emailConfirmerFor, flowsFor),
         acknowledgeConfirmedSender(emailSenderFor),
       ],
     },

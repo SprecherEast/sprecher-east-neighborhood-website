@@ -8,6 +8,7 @@ import {
   type Account,
 } from '@/platform/payload/testing/inMemoryPayload'
 
+import { testAccountId, testStoredId } from '../testing/ids'
 import { newPasskey } from '../testing/passkeyStore'
 
 /**
@@ -25,7 +26,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   await createAccount(payload, 'admin', 'first')
   ada = await createAccount(payload, 'guest', 'ada')
-}, 60_000)
+})
 
 beforeEach(() => {
   sendEmail = vi.fn().mockResolvedValue(undefined)
@@ -62,10 +63,10 @@ const row = async (account: Account) =>
 describe('a password reset (#1353)', () => {
   it('keeps Google and passkeys, ends every session, and mails what can still log in', async () => {
     await payload.db.updateOne({ collection: 'users', id: ada.id, data: { googleSub: 'g-ada' } })
-    const { accountId, ...passkey } = newPasskey(ada.id, { label: 'Work laptop' })
+    const { accountId, ...passkey } = newPasskey(testAccountId(ada.id), { label: 'Work laptop' })
     await payload.create({
       collection: 'passkeys',
-      data: { ...passkey, account: accountId },
+      data: { ...passkey, account: testStoredId(accountId) },
       overrideAccess: true,
     })
     await signIn(payload, ada)

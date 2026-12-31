@@ -232,7 +232,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
   const heldEmail = { to: 'info@example.org', subject: 'Website message', html: '<p>Hi</p>' }
 
   /** Fresh copies of both hooks, sharing one fresh count, and a confirmer that records requests. */
-  async function loadHooks(flows = inMemoryContact()) {
+  async function loadHooks(flows = inMemoryContact(), flowsFor = () => flows) {
     vi.resetModules()
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
     const confirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
@@ -242,7 +242,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
     return {
       confirmer,
       sent: sender.sent,
-      requestConfirmation: requestSenderConfirmation(confirmer, () => flows),
+      requestConfirmation: requestSenderConfirmation(() => confirmer, flowsFor),
       acknowledgeConfirmedSender: acknowledgeConfirmedSender(() => sender),
     }
   }

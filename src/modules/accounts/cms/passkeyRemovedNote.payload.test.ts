@@ -14,7 +14,7 @@ const sent = vi.fn()
 beforeAll(async () => {
   payload = (await bootPayload()).payload
   payload.sendEmail = sent as unknown as Payload['sendEmail']
-}, 60_000)
+})
 
 let credential = 0
 const passkeyFor = (account: number, label: string) =>

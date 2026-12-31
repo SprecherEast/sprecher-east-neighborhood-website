@@ -8,13 +8,3 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/
 export function parseLinkToken(value: unknown): string | null {
   return typeof value === 'string' && TOKEN_PATTERN.test(value) ? value : null
 }
-
-/**
- * A link to one of the site's own pages with Payload's token in the query string, for the emails
- * Payload sends. Built from the configured site address, never from the request's Host header.
- */
-export function toLinkWithToken(siteUrl: string, path: string, token: string): string {
-  const url = new URL(path, siteUrl)
-  url.searchParams.set('token', token)
-  return url.toString()
-}

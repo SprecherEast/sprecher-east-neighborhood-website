@@ -4,11 +4,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
 import { getSignedInAccount, signOut } from '../actions'
-import type { AccountSummary } from '../domain/types'
+import type { SignedInAccount } from '../domain/types'
 
 export type SignedInAccountState = {
   /** `null` for a visitor, and until the first answer */
-  account: AccountSummary | null
+  account: SignedInAccount | null
   /** True until the first answer */
   loading: boolean
   /** Signs out, then opens the home page */
@@ -21,7 +21,7 @@ export type SignedInAccountState = {
  * always ends on another page.
  */
 export function useSignedInAccount(): SignedInAccountState {
-  const [account, setAccount] = useState<AccountSummary | null>(null)
+  const [account, setAccount] = useState<SignedInAccount | null>(null)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
   const pathname = usePathname()

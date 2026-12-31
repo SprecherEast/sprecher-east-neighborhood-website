@@ -9,7 +9,7 @@ import pinned from '../../testing/submitSuggestionTools.json'
 import type { SuggestionFlowsFor } from '../flows'
 import { callerOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
-import { categoryImage, submitSuggestionTool } from './submitSuggestion'
+import { submitSuggestionTool } from './submitSuggestion'
 import { intakesOf, type SuggestionStores } from './suggestionStores'
 
 /*
@@ -20,8 +20,9 @@ import { intakesOf, type SuggestionStores } from './suggestionStores'
  * through the real MCP handler, `publishRule.payload.test.ts`, `publishRuleInjection.payload.test.ts`,
  * `cms/sourceRun.payload.test.ts` and the `src/payload.config.*Suggestion*.test.ts` files. Also
  * here: the tool an AI sees keeps its name, description and input, pinned from `main` before the
- * move (`testing/submitSuggestionTools.json`); only the tool's and the judgment's descriptions
- * changed since, when filing stopped publishing (#2040).
+ * move (`testing/submitSuggestionTools.json`); since then, the tool's and the judgment's
+ * descriptions changed when filing stopped publishing (#2040), and a post's `activeUntil` was
+ * added (#1817).
  */
 
 vi.mock('../scopes', async (importOriginal) => ({
@@ -96,6 +97,32 @@ describe('the flow it calls', () => {
     await expect(call({ ...POST, collection: 'events' })).rejects.toThrow('An event needs startsAt')
     await expect(call({ ...POST, categories: ['news', 'news'] })).rejects.toThrow()
     expect(flows.submitSuggestion).not.toHaveBeenCalled()
+  })
+
+  it('hands on the day a post stays current until, and refuses it elsewhere (#1817)', async () => {
+    await call({ ...POST, activeUntil: '2026-12-08' })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      activeUntil: '2026-12-08',
+    })
+    const event = { ...POST, collection: 'events', startsAt: '2026-12-05T23:00:00Z' }
+    await expect(call({ ...event, activeUntil: '2026-12-08' })).rejects.toThrow(
+      'Only a post has activeUntil',
+    )
+    await expect(call({ ...POST, activeUntil: '2026-12-08T12:00:00Z' })).rejects.toThrow()
+    expect(flows.submitSuggestion).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a day that doesn’t exist, which would roll into the next month (#1817)', async () => {
+    for (const day of ['2026-02-31', '2026-02-29', '2026-04-31', '2026-13-01', '2026-00-10']) {
+      await expect(call({ ...POST, activeUntil: day })).rejects.toThrow()
+    }
+    // A leap day is a real day
+    await call({ ...POST, activeUntil: '2028-02-29' })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      activeUntil: '2028-02-29',
+    })
   })
 
   it('lets a failure of the flow through as it was', async () => {
@@ -235,28 +262,5 @@ describe('what the flow may reach', () => {
     expect(reached.posts(req)).toBe(posts)
     expect(reached.events(req)).toBe(events)
     expect(reached.posts(req)).not.toHaveProperty('desk')
-  })
-})
-
-describe('categoryImage, for setPictures', () => {
-  /** `news` (no picture) under `city` (picture 20), as the categories' store reads them. */
-  const DOCS = [
-    { id: 3, parent: 4, defaultImage: null },
-    { id: 4, parent: null, defaultImage: 20 },
-  ]
-  const find = vi.fn(async ({ where }: { where: { id: { in: number[] } } }) => ({
-    docs: DOCS.filter(({ id }) => where.id.in.includes(id)),
-  }))
-  const withCategories = { payload: { find } } as unknown as PayloadRequest
-
-  it('gives the first category’s picture, or its parent’s, by stored id', async () => {
-    expect(await categoryImage(withCategories, [3])).toBe(20)
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: 'categories' }))
-  })
-
-  it('gives none for no categories, without a read', async () => {
-    find.mockClear()
-    expect(await categoryImage(withCategories, [])).toBeNull()
-    expect(find).not.toHaveBeenCalled()
   })
 })

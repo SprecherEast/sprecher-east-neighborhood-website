@@ -5,6 +5,7 @@ import { EVENT_CONTENT, EVENTS_SITEMAP_CACHE_TAG } from '@/modules/events'
 import { POST_CONTENT, POSTS_SITEMAP_CACHE_TAG } from '@/modules/news'
 import { PAGE_CONTENT, PAGES_SITEMAP_CACHE_TAG } from '@/modules/site'
 import { contentKey, throwFailures, type ContentChange, type ContentChanged } from '@/platform/lib'
+import { documentHref } from '@/platform/lib/documentHref'
 
 /*
  * The Next.js adapter of the Content changed port (decision 0026 §3.2, item 20, #1765): the one
@@ -20,8 +21,9 @@ import { contentKey, throwFailures, type ContentChange, type ContentChanged } fr
 export type Refresh = ['path' | 'route' | 'tag', string]
 
 /**
- * What the adapter takes from the Payload adapter kit, which the app shell doesn't import (G10):
- * where a CMS page is served (`documentHref`), and how a tag is expired now (`expireCacheTag`).
+ * What the composition root passes in: where a CMS page is served (`documentHref`), and how a tag
+ * is expired now (`expireCacheTag`, from the Payload adapter kit, which the app shell doesn't
+ * import, G10).
  */
 export type SiteServices = {
   pageHref: (slug: string) => string
@@ -40,7 +42,7 @@ const PAGES_THAT_LINK: Refresh[] = [
 // and the numbered pages must agree with page 1 after an edit.
 const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = {
   [contentKey(EVENT_CONTENT)]: (slug) => [
-    ['path', `/events/${slug}`],
+    ['path', documentHref('events', slug)],
     ['path', '/events'],
     ['route', '/(frontend)/events/(index)/category/[category]'],
     ['route', '/(frontend)/events/list/[scope]/[page]'],
@@ -50,9 +52,12 @@ const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = 
     ['tag', EVENTS_SITEMAP_CACHE_TAG],
   ],
   [contentKey(POST_CONTENT)]: (slug) => [
-    ['path', `/posts/${slug}`],
+    ['path', documentHref('posts', slug)],
     ['path', '/posts'],
     ['route', '/(frontend)/posts/page/[pageNumber]'],
+    // A post with a "Current until" day may sit on Past news instead (#1817)
+    ['path', '/past-news'],
+    ['route', '/(frontend)/past-news/page/[pageNumber]'],
     ...PAGES_THAT_LINK,
     ['tag', POSTS_SITEMAP_CACHE_TAG],
   ],

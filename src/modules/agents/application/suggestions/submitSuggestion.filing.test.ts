@@ -32,7 +32,6 @@ function intakeAnswering(found: ItemId | null, ...answers: Array<StoreAnswer | E
       if (next instanceof Error) throw next
       return next
     }),
-    hold: vi.fn(async () => {}),
   }
 }
 
@@ -67,22 +66,20 @@ describe('7. the store’s answer, and the race', () => {
     })
   })
 
-  it('carries the store’s own refusal of a draft as the store gave it, and holds nothing', async () => {
+  it('carries the store’s own refusal of a draft as the store gave it, ', async () => {
     const refusal: StoreAnswer = { status: 'refused' }
     const intake = intakeAnswering(null, refusal)
     const answer = await h.submit(POST, SCOUT, h.stores({ posts: intake }))
     expect(answer).toEqual({ refused: 'store', answer: refusal })
     expect((answer as { answer: StoreAnswer }).answer).toBe(refusal)
     expect(intake.store).toHaveBeenCalledOnce()
-    expect(intake.hold).not.toHaveBeenCalled()
   })
 
-  it('lets a failure to store a draft through as it was, and neither retries nor holds', async () => {
+  it('lets a failure to store a draft through as it was, and doesn’t retry', async () => {
     const failure = new Error('database down')
     const intake = intakeAnswering('13', failure)
     await expect(h.submit(POST, SCOUT, h.stores({ posts: intake }))).rejects.toBe(failure)
     expect(intake.store).toHaveBeenCalledOnce()
-    expect(intake.hold).not.toHaveBeenCalled()
   })
 
   it('asks the store for a held draft, never a publish, whatever it answers', async () => {

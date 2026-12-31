@@ -1,59 +1,25 @@
-import type { AgentRun, Category, Event, Post } from '@/payload-types'
+import type { AgentRun } from '@/payload-types'
+import type { AgentContent } from '@/platform/payload/agentContent'
 
 import type { AgentViews } from '../domain/agentView'
 import { AGENT_RUNS } from '../domain/runs'
 
 /**
- * The fields an agent may see over MCP, per collection (#336). Each list is checked against the
- * generated type, so a renamed or removed field fails `tsc` instead of silently disappearing from
- * what the agent reads. Nothing personal: no authors, rich text, users or form submissions.
+ * The content of other owners an agent may read, as each owner declares it (#1938): Events its
+ * events, News its posts, and the shared content base its categories. All three are named, so
+ * `payload.config.ts` can neither leave one out nor offer another collection.
  */
+export type ContentForAgents = readonly [
+  events: AgentContent<'events'>,
+  posts: AgentContent<'posts'>,
+  categories: AgentContent<'categories'>,
+]
 
-type Keys<T> = readonly (keyof T & string)[]
-
-const REVIEW_QUEUE = [
-  '_status',
-  'moderationStatus',
-  'sourceName',
-  'sourceUrl',
-  'externalId',
-  'contentHash',
-  'audience',
-  'createdAt',
-  'updatedAt',
-] as const
-
-const EVENT_VIEW = [
-  'id',
-  'title',
-  'slug',
-  'date',
-  'timeStart',
-  'timeEnd',
-  'cancelled',
-  'categories',
-  'locationType',
-  'locationName',
-  'locationAddress',
-  'mapsUrl',
-  'registrationUrl',
-  'description',
-  ...REVIEW_QUEUE,
-] as const satisfies Keys<Event>
-
-const POST_VIEW = [
-  'id',
-  'title',
-  'slug',
-  'categories',
-  'publishedAt',
-  'meta',
-  ...REVIEW_QUEUE,
-] as const satisfies Keys<Post>
-
-const CATEGORY_VIEW = ['id', 'title', 'slug', 'parent'] as const satisfies Keys<Category>
-
-/** Everything of a run an agent needs to resume or read back: its cursors, counts, errors and report. */
+/**
+ * Everything of a run an agent needs to resume or read back: its cursors, counts, errors and report,
+ * and what the site's publisher decided of the items it filed (#1977). Checked against the
+ * generated type, as the owners' views are, and nothing personal: its agent is an id alone.
+ */
 const RUN_VIEW = [
   'id',
   'runId',
@@ -69,13 +35,18 @@ const RUN_VIEW = [
   'errors',
   'cost',
   'report',
+  'publisherDecisions',
   'createdAt',
   'updatedAt',
-] as const satisfies Keys<AgentRun>
+] as const satisfies readonly (keyof AgentRun)[]
 
-export const AGENT_VIEWS: AgentViews = {
-  events: EVENT_VIEW,
-  posts: POST_VIEW,
-  categories: CATEGORY_VIEW,
+/**
+ * The fields an agent may see over MCP, per collection (#336): each owner's declared view, and this
+ * area's own of its run log. A collection with no view here shows nothing (`domain/agentView.ts`).
+ */
+export const agentViewsOf = ([events, posts, categories]: ContentForAgents): AgentViews => ({
+  events: events.view,
+  posts: posts.view,
+  categories: categories.view,
   [AGENT_RUNS]: RUN_VIEW,
-}
+})

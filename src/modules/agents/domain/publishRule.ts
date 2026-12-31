@@ -14,8 +14,9 @@ import { REVIEW_FLAGS, SUGGESTION_CAPS } from './suggestion'
  * the site's publisher does, once a separate review exists (#1976).
  *
  * The rule reads no item text for words. It reads the caller's structured judgment (made against
- * `intelligence/safety.yaml`'s meaning), the source, the categories, the client's scopes and the
- * site-wide switch. Anything missing or unreadable is a draft.
+ * `intelligence/safety.yaml`'s meaning and its routine definition, #1658), the source, the
+ * categories, the client's scopes and the site-wide switch. Anything missing or unreadable is a
+ * draft.
  */
 
 /** What a judgment may say. Only `routine` can publish. */
@@ -132,6 +133,19 @@ export const HOLD = {
   filed: 'it was filed for review, and filing never publishes',
 } as const
 
+/**
+ * The reasons that say what the judgment found, of the publish rule's; the rest are the item's kind
+ * and source. The scout's report never names one (#1977): it reads that it was not cleared.
+ */
+export const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
+  HOLD.unreadable,
+  HOLD.definition,
+  HOLD.notRoutine,
+  HOLD.stage,
+  HOLD.topic,
+  HOLD.flag,
+])
+
 const PUBLISHABLE = ['events', 'posts']
 
 /** The source id of an `externalId` (`<source>:<its own id>`), or null. */
@@ -213,6 +227,15 @@ function judgmentHolds(value: unknown): string[] {
   return why
 }
 
+/** Whether an item has categories and every one is on the list an admin keeps for publishing. */
+export function categoriesAllowed(
+  categories: readonly string[],
+  allowedCategories: readonly string[],
+): boolean {
+  const allowed = new Set(allowedCategories)
+  return categories.length > 0 && categories.every((slug) => allowed.has(slug))
+}
+
 /**
  * Whether the item may be published now, and every reason it may not. It publishes only when no
  * reason is left; anything this function cannot read counts against it.
@@ -223,9 +246,7 @@ export function decidePublish(facts: PublishFacts): PublishDecision {
   if (facts.switchOn !== true) reasons.push(HOLD.switchOff)
   if (facts.isNew !== true) reasons.push(HOLD.notNew)
   if (!PUBLISHABLE.includes(facts.collection)) reasons.push(HOLD.kind)
-  const allowed = new Set(facts.allowedCategories)
-  if (facts.categories.length === 0 || facts.categories.some((slug) => !allowed.has(slug)))
-    reasons.push(HOLD.category)
+  if (!categoriesAllowed(facts.categories, facts.allowedCategories)) reasons.push(HOLD.category)
   reasons.push(...sourceHolds(facts), ...judgmentHolds(facts.judgment))
   return { publish: reasons.length === 0, reasons }
 }

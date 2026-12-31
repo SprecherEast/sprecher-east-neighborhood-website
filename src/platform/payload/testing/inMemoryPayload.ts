@@ -1,4 +1,10 @@
-import type { CollectionAfterChangeHook, CollectionSlug, Payload, SanitizedConfig } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionSlug,
+  Payload,
+  PayloadRequest,
+  SanitizedConfig,
+} from 'payload'
 import { vi } from 'vitest'
 
 import type { User } from '@/payload-types'
@@ -29,6 +35,12 @@ export async function bootPayload(
 }
 
 export type Account = User & { collection: 'users' }
+
+/** A local request as `account`, or as no one, for a test that calls an adapter with its request. */
+export async function requestAs(payload: Payload, account?: Account): Promise<PayloadRequest> {
+  const { createLocalReq } = await import('payload')
+  return createLocalReq(account ? { user: account } : {}, payload)
+}
 
 /** The password `createAccount` gives the account called `name`, and `signIn` signs in with. */
 export const testPassword = (name: string) => `${name}-password-for-tests`

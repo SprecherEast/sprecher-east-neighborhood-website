@@ -4,6 +4,8 @@ A scene picks one `ppm` and sizes every part with the helpers here, so a car, a 
 agree. Parts here are drawn in metres inside one group, so a size in the code is a size in life,
 and each registers itself for the build's checks (`parts.place`).
 """
+import math
+
 from .parts import *
 
 
@@ -36,11 +38,11 @@ def _poly(pts, fill, ppm):
 
 def _wheel(cx, cy, r, ppm):
     return (f'<circle cx="{cx:g}" cy="{cy:g}" r="{r:g}" fill="#1a2033" {_o(ppm)}/>'
-            f'<circle cx="{cx:g}" cy="{cy:g}" r="{r * .5:g}" fill="#c9d0dc" {_o(ppm)}/>')
+            f'<circle cx="{cx:g}" cy="{cy:g}" r="{r * .5:g}" fill="{SILVER}" {_o(ppm)}/>')
 
 def box(x, y, w, h):
     """A cardboard box standing on the ground, its bottom left corner at (x, y), taped along the top."""
-    return (f'<rect x="{x}" y="{y-h}" width="{w}" height="{h}" fill="#c9a06a" stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"/>'
+    return (f'<rect x="{x}" y="{y-h}" width="{w}" height="{h}" fill="{HANDLE}" stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"/>'
             f'<rect x="{x}" y="{y-h}" width="{w}" height="{h*.2:g}" fill="#dcb783" stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"/>'
             f'<rect x="{x+w*.42:g}" y="{y-h}" width="{w*.16:g}" height="{h*.2:g}" fill="#e9d3a8" stroke="{NAVY}" stroke-width="2.5"/>')
 
@@ -48,10 +50,10 @@ def box_bundle(x, y, ppm, h=.9, flip=False):
     """A bundle of flattened cardboard boxes standing on its edge, h m tall, 0.28 m thick and 0.6 m
     wide, tied with string; its bottom left corner is at (x, y)."""
     g = _g(x, y, ppm, flip, "box-bundle")
-    g += _poly([(0, 0), (.6, 0), (.6, -h), (0, -h)], "#c9a06a", ppm)
+    g += _poly([(0, 0), (.6, 0), (.6, -h), (0, -h)], HANDLE, ppm)
     g += "".join(f'<path d="M0,{-h * k / 7:g} L.6,{-h * k / 7:g}" stroke="#a9824c" stroke-width=".02"/>' for k in range(1, 7))
     g += _poly([(0, -h), (.28, -h - .1), (.88, -h - .1), (.6, -h)], "#dcb783", ppm)
-    g += f'<path d="M.3,0 L.3,{-h:g} M.45,0 L.45,{-h:g}" stroke="#6b4b3a" stroke-width=".035"/>'
+    g += f'<path d="M.3,0 L.3,{-h:g} M.45,0 L.45,{-h:g}" stroke="{UMBER}" stroke-width=".035"/>'
     return g + '</g>'
 
 def dumpster(x, y, ppm, flip=False, bleed=False):
@@ -62,7 +64,7 @@ def dumpster(x, y, ppm, flip=False, bleed=False):
     g += '<ellipse cx="1.5" cy=".05" rx="1.7" ry=".1" fill="#000" opacity=".16"/>'
     g += '<g data-part="bin-lid">' + _poly([(.1, -1.65), (2.9, -1.65), (2.9, -2.45), (.1, -2.45)], "#2c6b46", ppm)   # the lid, hinged along the back and swung up
     g += _rect(.2, -2.35, 2.6, .1, "#3f8f5a", ppm) + _rect(1.2, -2.2, .6, .1, "#1f4d33", ppm, .03) + '</g>'            # a rim and a handle on its face
-    g += "".join(_rect(k, -1.72, .3, .12, "#c9d0dc", ppm, .03, 'data-part="bin-hinge"') for k in (.35, 2.35))   # where it meets the bin
+    g += "".join(_rect(k, -1.72, .3, .12, SILVER, ppm, .03, 'data-part="bin-hinge"') for k in (.35, 2.35))   # where it meets the bin
     g += _poly([(.3, -1.5), (2.7, -1.5), (2.6, -.1), (.4, -.1)], "#d9c49c", ppm)            # boxes inside
     g += f'<path d="M1.1,-1.5 L1.1,-1.0 M1.9,-1.5 L1.9,-1.0" stroke="{NAVY}" stroke-width="{SW / ppm:.4f}"/>'
     g += _poly([(0, -1.5), (3, -1.5), (2.9, -.12), (.1, -.12)], "#3f8f5a", ppm)
@@ -75,9 +77,9 @@ def dumpster(x, y, ppm, flip=False, bleed=False):
 def sunflower(x, y, ppm, h=2.0):
     """A sunflower h metres tall, its foot at (x, y)."""
     g = _g(x, y, ppm)
-    g += f'<path d="M0,0 L0,{-h:g}" stroke="{GREEN}" stroke-width=".07"/><path d="M0,{-h * .4:g} Q.3,{-h * .5:g} .35,{-h * .35:g} Q.1,{-h * .35:g} 0,{-h * .4:g} Z" fill="#4f8e56" {_o(ppm)}/>'
+    g += f'<path d="M0,0 L0,{-h:g}" stroke="{GREEN}" stroke-width=".07"/><path d="M0,{-h * .4:g} Q.3,{-h * .5:g} .35,{-h * .35:g} Q.1,{-h * .35:g} 0,{-h * .4:g} Z" fill="{TREE_DARK}" {_o(ppm)}/>'
     g += "".join(f'<ellipse cx="0" cy="{-h - .22:g}" rx=".07" ry=".22" fill="{YEL}" stroke="{NAVY}" stroke-width=".025" transform="rotate({a} 0 {-h:g})"/>' for a in range(0, 360, 36))
-    g += f'<circle cx="0" cy="{-h:g}" r=".16" fill="#6b4b3a" {_o(ppm)}/>'
+    g += f'<circle cx="0" cy="{-h:g}" r=".16" fill="{UMBER}" {_o(ppm)}/>'
     return g + '</g>'
 
 def raised_bed(x, y, ppm, w=4.2, h=.6, plants=(), fresh=None):
@@ -115,7 +117,7 @@ def soil_bag(x, y, ppm):
     gathered neck tied with rope and a little soil spilled at the top."""
     g = _g(x, y, ppm)
     g += _poly([(-.3, 0), (-.34, -.28), (-.2, -.52), (-.09, -.6), (-.1, -.68), (.1, -.7), (.09, -.6), (.2, -.5), (.34, -.26), (.3, 0)], "#8a6a4a", ppm)
-    g += _poly([(-.3, 0), (-.34, -.28), (-.12, -.3), (-.1, 0)], "#6b4b3a", ppm)
+    g += _poly([(-.3, 0), (-.34, -.28), (-.12, -.3), (-.1, 0)], UMBER, ppm)
     g += f'<path d="M-.1,-.6 Q0,-.55 .1,-.6" fill="none" stroke="{NAVY}" stroke-width=".04"/>' + _rect(-.11, -.63, .22, .05, "#d9c49c", ppm, .02)
     g += "".join(f'<circle cx="{cx:g}" cy="{cy:g}" r=".03" fill="#5a3b2a"/>' for cx, cy in ((-.07, -.74), (.02, -.76), (.08, -.72)))
     g += f'<path d="M-.22,-.22 Q-.05,-.15 .15,-.26" fill="none" stroke="#5a3b2a" stroke-width=".035" stroke-linecap="round"/>'
@@ -127,3 +129,53 @@ def seedling_pot(x, y, ppm):
     g += _poly([(-.1, -.2), (.1, -.2), (.08, 0), (-.08, 0)], "#c4562f", ppm) + _rect(-.12, -.24, .24, .06, "#d9683a", ppm)
     g += f'<path d="M0,-.24 L0,-.36 M0,-.31 Q-.1,-.33 -.13,-.4 M0,-.31 Q.1,-.33 .13,-.4" fill="none" stroke="{GREEN}" stroke-width=".04" stroke-linecap="round"/>'
     return g + '</g>'
+
+def crate_front(x, y, w, h, wood, slat, slat_fmt="g"):
+    """The slatted front of a wooden crate, w by h pixels, its bottom left corner at (x, y): a `wood`
+    board with two `slat` lines at thirds. `slat_fmt` formats their heights (".0f" snaps them to whole pixels)."""
+    top = y - h
+    return (f'<rect x="{x:g}" y="{top:g}" width="{w:g}" height="{h:g}" fill="{wood}" {O}/>'
+            + "".join(f'<path d="M{x:g},{format(top + k * h / 3, slat_fmt)} l{w:g},0" stroke="{slat}" stroke-width="5"/>' for k in (1, 2)))
+
+
+def cut_fir(x, y, ppm, h=1.9, turn=0, trunk=0):
+    """A cut holiday tree h metres long with nothing on it, no stand, lights or bag: the sawn end of its
+    trunk at (x, y), leaning `turn` degrees clockwise from upright, `trunk` metres more of it bare below the
+    boughs. Ragged layers of branches, after the trees in the City's photographs of tree collection."""
+    L, bare = (h - trunk) * ppm, trunk * ppm
+    a = math.radians(turn)
+    turned = lambda u, v: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
+    g = f'<g data-part="cut-fir" transform="translate({x:g},{y:g}) rotate({turn:g}) translate(0,{-bare:g})">'
+    g += f'<rect x="{-.028 * L:g}" y="{-.2 * L:g}" width="{.056 * L:g}" height="{.2 * L + bare:g}" fill="#8a6242" {O}/><ellipse cx="0" cy="{bare:g}" rx="{.028 * L:g}" ry="{.018 * L:g}" fill="{CUT_WOOD}" {O}/>'
+    edge = [(0, -L), (0, bare)]
+    for i in range(6):                                       # layers of boughs, the lowest drawn first
+        foot, top, half = -L * (.13 + .135 * i), -L * min(1, .42 + .135 * i), L * (.25 - .036 * i)
+        n = 8 - i // 2
+        pts = [(0, top), (half * .5, foot - (foot - top) * .36), (half * .62, foot - (foot - top) * .3), (half, foot - .02 * L)]
+        for k in range(1, 2 * n):                            # the ragged lower edge
+            u = half * (1 - k / n)
+            pts.append((u, foot + (.03 * L if k % 2 == 0 else -.012 * L) * (1 - .5 * abs(u) / half)))
+        pts += [(-half, foot - .02 * L), (-half * .62, foot - (foot - top) * .3), (-half * .5, foot - (foot - top) * .36)]
+        g += f'<path d="M{" L".join(f"{u:.1f},{v:.1f}" for u, v in pts)} Z" fill="{"#2f6b45" if i % 2 == 0 else "#3a7d50"}" {O}/>'
+        for k in (-.55, -.2, .2, .55):                       # a few sprays of needles
+            g += f'<path d="M{half * k:.1f},{foot - .1 * L + .05 * L * abs(k):.1f} l{half * k * .35:.1f},{.055 * L:.1f}" stroke="{TREE_GREEN}" stroke-width="4" stroke-linecap="round"/>'
+        edge += [(half, foot), (-half, foot)]
+    box = [turned(u, v - bare) for u, v in edge]
+    place("cut tree", min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box), size=L + bare)
+    return g + '</g>'
+
+BOOKS = (CRIMSON, "#4f8fc0", "#f2b632", "#7d3c98", "#2f7a3f", "#e3dcc8", "#a8714f", "#1f2a44", "#d9532f")
+
+def book(x, y, w, h, c, tilt=0):
+    """One book standing on (x, y), w by h pixels, with a spine band, tilted by `tilt` degrees."""
+    return (f'<g transform="rotate({tilt} {x + w / 2:g} {y:g})"><rect x="{x:g}" y="{y - h:g}" width="{w:g}" height="{h:g}" rx="4" fill="{c}" {O}/>'
+            f'<rect x="{x + 4:g}" y="{y - h * .78:g}" width="{w - 8:g}" height="{h * .08:g}" fill="#ffffff" opacity=".7"/></g>')
+
+def library_books(x, y):
+    """A stack of two library books lying on a shelf at y, its left end at x, spine labels showing."""
+    g = ""
+    for k, (w, c) in enumerate(((230, "#4f8fc0"), (210, CRIMSON))):
+        bx = x + (k * 13) % 30
+        g += f'<rect x="{bx}" y="{y - 34 * (k + 1)}" width="{w}" height="32" rx="3" fill="{c}" {O}/>'
+        g += f'<rect x="{bx + w - 40}" y="{y - 34 * (k + 1) + 8}" width="24" height="16" fill="#ffffff" {O}/>'
+    return g

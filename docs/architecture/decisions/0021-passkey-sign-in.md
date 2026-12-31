@@ -97,7 +97,7 @@ fits without a second auth system or an unreleased change.
 - **Stored on the server** in a collection of its own (`passkey-challenges`): purpose (add or sign
   in), expiry, and the account for an add. Short expiry, a named constant.
 - **Tied to the browser** by a signed cookie that carries only the row's identifier, built with
-  `domain/signedValue.ts` under its own purpose key, so it never reads as another cookie or as a
+  `data/signedValue.ts` under its own purpose key, so it never reads as another cookie or as a
   Payload token. Named with the `__Host-` prefix (Secure, `Path=/`, no `Domain`), so a preview
   subdomain can't plant or replace it; HttpOnly, SameSite=Strict, the challenge's lifetime. A
   challenge copied to another browser fails because that browser has no cookie.

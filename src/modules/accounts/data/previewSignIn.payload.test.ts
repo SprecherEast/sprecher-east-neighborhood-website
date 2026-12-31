@@ -70,7 +70,7 @@ beforeAll(async () => {
       returning: false,
     })
   }
-}, 60_000)
+})
 
 afterAll(() => vi.unstubAllEnvs())
 

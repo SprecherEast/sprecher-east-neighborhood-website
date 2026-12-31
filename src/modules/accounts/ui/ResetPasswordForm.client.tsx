@@ -7,7 +7,7 @@ import { Button, Form, type FormStatus } from '@/platform/ui'
 
 import { resetPassword } from '../actions'
 import { newPasswordSchema, type NewPasswordValues } from '../domain/credentials'
-import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from '../domain/paths'
+import { FORGOT_PASSWORD_PATH, SIGN_IN_PATH } from '../paths'
 import type { ResetPasswordFailure } from '../domain/types'
 import { NewPasswordFields } from './NewPasswordFields.client'
 import { toResetPasswordErrorMessage } from './resetErrorMessages'

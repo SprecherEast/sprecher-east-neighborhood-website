@@ -7,21 +7,11 @@
 import path from 'node:path'
 import ts from 'typescript'
 
-import { isSource, walkAll } from './ast.mjs'
+import { functionOf, isSource, targetSymbol, walkAll } from './ast.mjs'
 
 /** The declarations a name in the config stands for, through the re-exports that lead to them. */
 function declarationsOf(checker, node) {
-  const symbol = checker.getSymbolAtLocation(node)
-  const target =
-    symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
-  return target?.declarations ?? []
-}
-
-/** The function a declaration is, or the function a `const` holds; nothing for anything else. */
-function functionOf(declaration) {
-  if (ts.isFunctionDeclaration(declaration)) return declaration
-  const value = ts.isVariableDeclaration(declaration) ? declaration.initializer : undefined
-  return value && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value : undefined
+  return targetSymbol(checker, node)?.declarations ?? []
 }
 
 /**

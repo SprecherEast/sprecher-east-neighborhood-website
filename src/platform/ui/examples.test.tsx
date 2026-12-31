@@ -2,7 +2,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { readExamples } from '../../../scripts/reference/examplesReader.mjs'
@@ -12,9 +11,7 @@ import { expectAccessible } from './testing/expectAccessible'
 import { settingVariations } from './testing/exampleSettings'
 
 // next/link renders a plain <a> in tests (no router)
-vi.mock('next/link', () => ({
-  default: ({ href, ...props }: ComponentProps<'a'>) => <a href={href} {...props} />,
-}))
+vi.mock('next/link', async () => (await import('./testing/nextLinkDouble')).nextLinkDouble)
 
 afterEach(cleanup)
 

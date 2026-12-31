@@ -3,7 +3,7 @@
  * where it runs, and the content types it reaches. Read from the structured job facts. Pure.
  */
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
-import { edgeTypeOf } from './tools.mjs'
+import { edgeTypeOf, portGap } from './tools.mjs'
 
 const JOBS_PAGE = 'docs/reference/jobs.md'
 
@@ -53,6 +53,10 @@ export function buildJobs({ scheduled, contentTypeIds, ownerOf, payloadId }) {
     )
     edges.push(makeEdge({ from: parent, to: id, type: 'contains' }))
     for (const reach of task.collections) {
+      if (reach.port) {
+        gaps.push(portGap(id, reach.port))
+        continue
+      }
       const target = known.get(reach.collection)
       if (!target) {
         gaps.push({

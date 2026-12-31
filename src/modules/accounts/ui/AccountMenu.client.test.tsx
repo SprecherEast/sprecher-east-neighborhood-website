@@ -88,7 +88,7 @@ describe('AccountMenu', () => {
   })
 
   it('links admins and editors to the admin from the mobile menu only, and nobody else (#378, #383)', async () => {
-    mocks.getSignedInAccount.mockResolvedValue({ name: 'Ada', staff: true })
+    mocks.getSignedInAccount.mockResolvedValue({ name: 'Ada', staff: true, adminPath: '/admin' })
     render(header())
     const drawer = within(screen.getByRole('navigation', { name: 'Drawer' }))
     expect((await drawer.findByRole('link', { name: 'Dashboard' })).getAttribute('href')).toBe(

@@ -9,11 +9,11 @@ export const TEXTS = {
   'src/payload-types.ts': 'export type Post = { id: number }\n',
   // G6: the kernel imports Payload (breaks), zod and itself (near misses)
   'src/platform/lib/anchor.ts':
-    "import { slug } from 'payload/shared'\nimport { z } from 'zod'\nimport { cn } from './cn'\n",
-  'src/platform/lib/cn.ts': 'export const cn = 1\n',
+    "import { slug } from 'payload/shared'\nimport { z } from 'zod'\nimport { paging } from './paging'\n",
+  'src/platform/lib/paging.ts': 'export const paging = 1\n',
   // G7: the UI kit imports a Payload package (breaks), the kernel and Next.js (near misses)
   'src/platform/ui/AdminBar.tsx':
-    "import { AdminBar } from '@payloadcms/admin-bar'\nimport { cn } from '@/platform/lib/cn'\nimport Link from 'next/link'\n",
+    "import { AdminBar } from '@payloadcms/admin-bar'\nimport { paging } from '@/platform/lib/paging'\nimport Link from 'next/link'\n",
   // G7: the UI kit imports a platform service (a violation); the same import in a generated file is
   // not counted (its generator is what changes)
   'src/platform/ui/Preview.tsx': "import { documentHref } from '@/platform/payload/documentHref'\n",
@@ -26,10 +26,13 @@ export const TEXTS = {
   'src/app/sitemap.ts': "import { documentHref } from '@/platform/payload/documentHref'\n",
   'src/payload.config.ts': "import { documentHref } from '@/platform/payload/documentHref'\n",
   'src/platform/payload/documentHref.ts': 'export const documentHref = 1\n',
+  // ...and the shell may import the kit's site/ folder, G10's one exception (near miss, #1865)
+  'src/app/layout.tsx': "import { Bar } from '@/platform/payload/site/Bar'\n",
+  'src/platform/payload/site/Bar.tsx': 'export const Bar = 1\n',
   'src/platform/service/run.ts': 'export const run = 1\n',
   // L1: a domain file imports a Node built-in (breaks), its own layer and the kernel (near misses)
   'src/modules/news/domain/hash.ts':
-    "import { createHash } from 'node:crypto'\nimport { post } from './post'\nimport { cn } from '@/platform/lib/cn'\n",
+    "import { createHash } from 'node:crypto'\nimport { post } from './post'\nimport { paging } from '@/platform/lib/paging'\n",
   'src/modules/news/domain/post.ts': "export const post = { collection: 'posts', id: 1 }\n",
   // L2: Local API arguments in domain/ (breaks); the same in data/ (near miss)
   'src/modules/news/domain/queries.ts':

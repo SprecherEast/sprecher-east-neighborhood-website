@@ -101,7 +101,10 @@ describe('G6 (the part with no breaks): the kernel imports no other folder under
   it('allows the kernel to import its own folder and zod', async () => {
     expect(await messagesFor('src/platform/lib/example.ts', "import { z } from 'zod'")).toEqual([])
     expect(
-      await messagesFor('src/platform/lib/example.ts', "import { cn } from '@/platform/lib/cn'"),
+      await messagesFor(
+        'src/platform/lib/example.ts',
+        "import { toFeedPage } from '@/platform/lib/paging'",
+      ),
     ).toEqual([])
   })
 })

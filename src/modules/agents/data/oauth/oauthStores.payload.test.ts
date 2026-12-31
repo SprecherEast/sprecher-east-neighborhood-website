@@ -4,17 +4,26 @@ import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
 import { OAUTH_CLIENTS } from '../../domain/oauth/constants'
-import { describeOAuthStoreContract, SEEDED_CLIENT } from '../../testing/oauthStoreContract'
+import { describeOAuthRevocationContract } from '../../testing/oauthRevocationContract'
+import {
+  describeOAuthStoreContract,
+  type OAuthStoreFixture,
+  SEEDED_CLIENT,
+} from '../../testing/oauthStoreContract'
 
 /**
- * The Payload stores, as `data/adapter.ts` binds them, against the sign-in's storage contract, on
- * in-memory SQLite. Clients are registered as an admin registers them; their public ids come from
+ * The Payload stores of clients and credentials, as `data/adapter.ts` binds them, against the
+ * sign-in's storage contract, on in-memory SQLite. Clients are registered as an admin registers them; their public ids come from
  * the collection's own hook.
  */
 
 vi.mock('server-only', () => ({}))
 
-describeOAuthStoreContract('the Payload stores', async () => {
+/** The site booted once for the file, with the accounts and clients both suites read. */
+let booted: Promise<OAuthStoreFixture> | undefined
+const seeded = () => (booted ??= seed())
+
+async function seed(): Promise<OAuthStoreFixture> {
   const { payload } = await bootPayload()
   // Loaded after Payload boots: the config reads its environment when it is imported
   const { agentsAdapter } = await import('../adapter')
@@ -50,4 +59,7 @@ describeOAuthStoreContract('the Payload stores', async () => {
     },
     expiredAt,
   }
-})
+}
+
+describeOAuthStoreContract('the Payload stores', seeded)
+describeOAuthRevocationContract('the Payload stores', seeded)

@@ -7,8 +7,8 @@ import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './sugg
 
 /*
  * The suggestion contract's third part (#2041): what a reviewer and the publisher read of a waiting
- * draft. The version it was read at, where it came from, its body as Markdown, and the queue of
- * suggestions waiting for review.
+ * draft. The version it was read at, a publish or a take-back of that version alone, where it came
+ * from, its body as Markdown, and the queue of suggestions waiting for review.
  */
 
 export function describeReviewContract<
@@ -48,11 +48,76 @@ export function describeReviewContract<
       seen.push(await versionNow())
       await store.desk.takeBack(id, { decision: 'Taken back.' })
       seen.push(await versionNow())
-      await store.intake.hold(id, 'Held.')
-      seen.push(await versionNow())
 
       expect(seen.every((version) => typeof version === 'string')).toBe(true)
       expect(new Set(seen).size).toBe(seen.length)
+    })
+  })
+
+  describe('publishing the version that was read', () => {
+    it('publishes when the version named is still the latest', async () => {
+      const { store, id } = await withStored()
+      const version = (await store.desk.read(id))?.state.latestVersion ?? ''
+
+      const answer = await store.desk.publish(id, {
+        decision: 'Published.',
+        approve: true,
+        version,
+      })
+
+      expect(answer).toMatchObject({ status: 'saved' })
+      expect((await store.desk.read(id))?.state.liveStatus).toBe('published')
+    })
+
+    it('answers stale, and publishes nothing, once a save came after it', async () => {
+      const { store, id } = await withStored()
+      const version = (await store.desk.read(id))?.state.latestVersion ?? ''
+      await store.desk.saveDraft(id, harness.retitle('Edited'), {
+        decision: 'Edited.',
+        versionOnly: false,
+      })
+      const before = await store.desk.read(id)
+
+      const answer = await store.desk.publish(id, {
+        decision: 'Published.',
+        approve: true,
+        version,
+      })
+
+      expect(answer).toEqual({ status: 'stale' })
+      expect(await store.desk.read(id)).toEqual(before)
+    })
+  })
+
+  describe('taking back the version that was read (#1977)', () => {
+    /** An item published as filed, and the version then live. */
+    async function published() {
+      const { store, id } = await withStored()
+      await store.desk.publish(id, { decision: 'Published.', approve: true })
+      return { store, id, version: (await store.desk.read(id))?.state.latestVersion ?? '' }
+    }
+
+    it('takes it back when the version named is still the latest', async () => {
+      const { store, id, version } = await published()
+
+      const answer = await store.desk.takeBack(id, { decision: 'Taken back.', version })
+
+      expect(answer).toMatchObject({ status: 'saved' })
+      expect((await store.desk.read(id))?.state.liveStatus).toBe('draft')
+    })
+
+    it('answers stale, and takes nothing back, once a save came after it', async () => {
+      const { store, id, version } = await published()
+      await store.desk.saveDraft(id, harness.retitle('Revised'), {
+        decision: 'Revision drafted.',
+        versionOnly: true,
+      })
+      const before = await store.desk.read(id)
+
+      const answer = await store.desk.takeBack(id, { decision: 'Taken back.', version })
+
+      expect(answer).toEqual({ status: 'stale' })
+      expect(await store.desk.read(id)).toEqual(before)
     })
   })
 

@@ -1,10 +1,11 @@
 /**
  * Revising a live item on the owner's word (#1488): his AI tool drafts a revision of a live post or
- * event, the live version stays up, and `publishItem` makes the revision live once he names it.
+ * event, the live version stays up, and `publishItem` makes the revision live on his word or his standing
+ * permission (decision 0032).
  * The server can't hear the chat, so these rules keep the tool to the narrowest thing that serves
  * that request: one live item, named by id and its exact live title, with nothing pending on it
- * but a revision these tools drafted, unsaved by anyone since. Pure rules; `cms/tools/draftRevision.ts`
- * and `cms/tools/publishItem.ts` apply them.
+ * but a revision these tools drafted, unsaved by anyone since. Pure rules; the use cases in
+ * `application/ownersWord/` apply them (#1934, #1935).
  */
 
 import { lastDecision } from '@/platform/lib'
@@ -41,6 +42,46 @@ export const revisionPublishedDecision = (agentId: number | string, at: Date): s
 export const NOT_REVISABLE =
   'Nothing was changed: no live item with that id and that exact title can take a revision now. ' +
   'A draft someone else is working on may be waiting on it.'
+
+/**
+ * Why a call was refused on an item with a revision already pending (#2208): adding to it would let
+ * a change nobody approved go live with this one. It names what that revision changes, never how.
+ */
+export const revisionPending = (fields: readonly string[] | null): string =>
+  'Nothing was changed: an earlier revision of this item is still pending, and publishing would ' +
+  `put both live. ${whatItChanges(fields)} Tell the owner, and only on his word send the call ` +
+  'again with addToPending: true.'
+
+function whatItChanges(fields: readonly string[] | null): string {
+  if (fields === null) return 'What it changes is not known.'
+  if (fields.length === 0) return 'So far it changes nothing.'
+  return `It differs from the live version in: ${fields.join(', ')}.`
+}
+
+/**
+ * The answer when another save landed between the read the rules decided on and the write, or the
+ * latest version can't be told, so a change nobody looked at is never built on (#2208).
+ */
+export const SAVED_MEANWHILE =
+  'Nothing was changed: the item was saved while this call was running, or its latest version ' +
+  'can’t be told. Try once more; if it is refused again, ask staff to look at it in Admin.'
+
+/** Why a new text was refused: it leaves out pictures or blocks the current text holds (`lostFromText`). */
+export const textLeavesOut = (lost: readonly string[]): string =>
+  `Nothing was changed: the new text leaves out ${lost.join(', ')} from the current text. ` +
+  'Keep them in, or ask staff to change it in Admin.'
+
+/** Why a link fix was refused: these replacements, by their place in the list, match no link. */
+export const linksNotFound = (unmatched: readonly number[]): string =>
+  `Nothing was changed: no link in the current text has the address, and the words when given, in ` +
+  `replaceLinks ${placesInList(unmatched)}. Check they are exactly as the text has them.`
+
+/** Why a fix of one link by its words was refused: several links have that address and words. */
+export const linksRepeated = (repeated: readonly number[]): string =>
+  `Nothing was changed: more than one link has the address and words in replaceLinks ` +
+  `${placesInList(repeated)}. Leave words out to change every link with the address.`
+
+const placesInList = (positions: readonly number[]) => positions.map((i) => `#${i + 1}`).join(', ')
 
 /** What the rules read about an item: `ItemState`, with its live title and its latest version's status. */
 export type RevisionState = ItemState & {

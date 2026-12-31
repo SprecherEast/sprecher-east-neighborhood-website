@@ -8,13 +8,12 @@ import {
   isSignedInHere,
   lockOut,
   mailedLink,
+  MINUTE,
   NEW_PASSWORD,
   NOBODY,
   signIn,
   UNCONFIRMED,
 } from './fixtures'
-
-const MINUTE = 60_000
 
 /** The contract's cases on reset links: who gets one, and what setting a password from it does. */
 export function describeResetLinks(harness: () => AccountStoreHarness) {

@@ -1,5 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
+import type { EmailConfirmer } from '@/platform/lib/emailConfirmation'
+
 import type { ContactFlows } from '../domain/ports'
 
 /**
@@ -8,3 +10,10 @@ import type { ContactFlows } from '../domain/ports'
  * transaction. `cms.ts` binds this to the adapter; the hooks know only the port.
  */
 export type ContactFlowsFor = (req: PayloadRequest) => ContactFlows
+
+/**
+ * How a hook reaches Email verification's confirmer (decision 0008, #1903): the kernel's
+ * `EmailConfirmer` for its own request, which `payload.config.ts` binds; the hooks know only the
+ * contract.
+ */
+export type EmailConfirmerFor = (req: PayloadRequest) => EmailConfirmer
