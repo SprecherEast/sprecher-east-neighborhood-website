@@ -30,7 +30,7 @@ beforeAll(async () => {
   const { getPayload } = await import('payload')
   payload = await getPayload({ config: await (await import('@payload-config')).default })
   links = await import('./socialLinkRequests')
-}, 60_000)
+})
 
 beforeEach(() => {
   web.reset()

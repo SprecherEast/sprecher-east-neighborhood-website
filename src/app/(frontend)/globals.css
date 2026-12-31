@@ -52,7 +52,7 @@
   --breakpoint-sm: 40rem;
   --breakpoint-md: 48rem;
   /* 960px, not 1024: a phone's "desktop site" mode lays the page out about 980px wide, and it must
-     get the desktop layout (#545). SiteHeaderBar.client.tsx repeats this value for matchMedia. */
+     get the desktop layout (#545). `WIDE_QUERY` in platform/ui/layoutSizes.ts repeats this value for matchMedia. */
   --breakpoint-lg: 60rem;
   --breakpoint-xl: 80rem;
   --breakpoint-2xl: 86rem;

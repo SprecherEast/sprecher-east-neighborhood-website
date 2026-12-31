@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ConsentRequest } from '../../domain/oauth/consent'
 import type { Grantee } from '../../domain/oauth/types'
-import type { OAuthStores } from '../../domain/ports'
+import type { AuthorizationStores } from '../../domain/ports'
 import { fakeClient, inMemoryOAuthStores } from '../../testing/inMemoryOAuthStores'
 import { createAuthorizationServer } from './authorizationServer'
 
@@ -30,7 +30,7 @@ const REQUEST: ConsentRequest = {
 /** A message that must never reach the core: it stands for a query, an address or a token */
 const SECRET_MESSAGE = 'select * from oauth_tokens where token_hash = sea_leaked'
 
-const stores = (over: Partial<OAuthStores['credentials']> = {}): OAuthStores => {
+const stores = (over: Partial<AuthorizationStores['credentials']> = {}): AuthorizationStores => {
   const real = inMemoryOAuthStores({ clients: [CLIENT], agentIds: ['1'] })
   return { ...real, credentials: { ...real.credentials, ...over } }
 }

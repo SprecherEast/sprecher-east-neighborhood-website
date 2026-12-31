@@ -26,7 +26,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   await createAccount(payload, 'admin', 'first')
   ada = await createAccount(payload, 'guest', 'ada')
-}, 60_000)
+})
 
 beforeEach(() => {
   sendEmail = vi.fn().mockResolvedValue(undefined)

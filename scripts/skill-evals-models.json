@@ -9,8 +9,8 @@
       "reason": "Only the chief of staff runs it, on the strongest tier (Opus), so its evals run there."
     },
     "make-illustration": {
-      "models": ["sonnet"],
-      "reason": "Main sessions carry out illustration work on the standard tier (Sonnet); no other tier runs it."
+      "models": ["opus"],
+      "reason": "Illustrations are always made by the strongest tier (Opus), the owner's decision (2026-12-28, docs/process/agent-runs.md), so its evals run there."
     },
     "outsider-review": {
       "models": ["sonnet", "opus"],

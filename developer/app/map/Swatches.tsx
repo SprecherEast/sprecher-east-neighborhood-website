@@ -1,5 +1,5 @@
 import { ChevronRight, Triangle, X } from 'lucide-react'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import type { KindToken } from './kinds'
 import { swatchLine } from './lineSpec'

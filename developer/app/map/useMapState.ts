@@ -12,7 +12,7 @@ import { routeFocus } from './routeFocus'
 import { searchNodes } from './search'
 import { buildStyles } from './style'
 import type { MapGraph } from './types'
-import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from './useMediaQuery'
+import { DESKTOP_QUERY, DETAILS_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from './useMediaQuery'
 import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { forcedParts } from './reveal'
@@ -63,7 +63,7 @@ export function useMapState(graph: MapGraph) {
   const view = useRef<MapViewHandle>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const desktop = useMediaQuery(DESKTOP_QUERY)
-  const wide = useMediaQuery(WIDE_QUERY)
+  const wide = useMediaQuery(DETAILS_QUERY)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
   const palette = usePalette(root)
   const areaColours = useDomainColours(palette, tree)

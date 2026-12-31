@@ -3,7 +3,7 @@
 import { Maximize2 } from 'lucide-react'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { Button } from './Button'
 import { Dialog } from './Dialog.client'

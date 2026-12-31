@@ -40,10 +40,10 @@ App shell
   src/endpoints/seed/  Seed data and script (exception)
 
 Shared kernel
-  src/platform/lib/    Pure helpers: paging, roles, dates and the site timezone, URLs, `cn`
+  src/platform/lib/    Pure helpers: paging, roles, dates and the site timezone, URLs
 
 Design system
-  src/platform/ui/     The UI kit: `Button`, `Link`, `Media`, `LinkButton`, `JsonLd`, `Breadcrumbs`, `LoadMore`…
+  src/platform/ui/     The UI kit: `Button`, `Link`, `Media`, `LinkButton`, `JsonLd`, `Breadcrumbs`, `LoadMore`, `cn`…
   src/platform/theme/  The theme contract (`tokens.ts`), its Tailwind mapping, theme options and decorations, light and dark mode providers
   src/themes/          Theme values
 

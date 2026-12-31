@@ -34,7 +34,7 @@ describe('classify: area and layer', () => {
       area: 'payload',
       layer: null,
     })
-    expect(classify('src/platform/lib/cn.ts').area).toBe('lib')
+    expect(classify('src/platform/lib/paging.ts').area).toBe('lib')
   })
 
   it('makes each document folder its own area', () => {

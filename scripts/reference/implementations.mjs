@@ -13,6 +13,7 @@ import ts from 'typescript'
 import {
   functionOf,
   isFunctionLike,
+  isEntryFile,
   isPlainFunction,
   isSource,
   isTestFile,
@@ -193,16 +194,22 @@ function newFinder(program, root, knownSlugs) {
   const ask = (node, question) =>
     question(serviceFor(program), node.getSourceFile().fileName, node.getStart()) ?? []
 
-  /** The bindings of one factory: from its calls in the source, through each reference to it. */
-  const factoryBindings = (fn) => {
-    if (factories.has(fn)) return factories.get(fn)
+  /** The calls in the source to a function, found by its name through each reference to it. */
+  const callsTo = (fn) => {
     const name = factoryName(fn)
-    const calls = (name ? ask(name, (s, f, p) => s.getReferencesAtPosition(f, p)) : [])
+    return (name ? ask(name, (s, f, p) => s.getReferencesAtPosition(f, p)) : [])
       .map((reference) => nameAt(program, reference))
       .filter((node) => node && ts.isCallExpression(node.parent) && node.parent.expression === node)
       .map((node) => node.parent)
       .filter(inSource)
-    const bound = joinBindings(calls.map((call) => callBindings(checker, knownSlugs, fn, call)))
+  }
+
+  /** The bindings of one factory: from its calls in the source, through each reference to it. */
+  const factoryBindings = (fn) => {
+    if (factories.has(fn)) return factories.get(fn)
+    const bound = joinBindings(
+      callsTo(fn).map((call) => callBindings(checker, knownSlugs, fn, call)),
+    )
     factories.set(fn, bound)
     return bound
   }
@@ -268,5 +275,28 @@ function newFinder(program, root, knownSlugs) {
     found.set(declaration, each)
     return each
   }
-  return Object.assign(implementations, { given })
+
+  /**
+   * For a parameter (or a name in its pattern), each `{ parameter, argument }` an entry file or
+   * Payload's config passes in a call to the function it belongs to. An entry file binds a value
+   * once for the whole site; a call anywhere else (a shared helper's `fn`, given a different
+   * function by each task) says nothing about which one a walk reached. Nothing for any other
+   * declaration, or a function never called by name.
+   */
+  const entryFound = new Map()
+  const entryArguments = (declaration) => {
+    if (!entryFound.has(declaration)) entryFound.set(declaration, entryArgumentsOf(declaration))
+    return entryFound.get(declaration)
+  }
+  const entryArgumentsOf = (declaration) => {
+    let parameter = declaration
+    while (ts.isBindingElement(parameter)) parameter = parameter.parent.parent
+    if (!ts.isParameter(parameter) || !isFunctionLike(parameter.parent)) return []
+    const index = parameter.parent.parameters.indexOf(parameter)
+    return callsTo(parameter.parent)
+      .filter((call) => isEntryFile(path.relative(root, call.getSourceFile().fileName)))
+      .filter((call) => call.arguments[index])
+      .map((call) => ({ parameter, argument: call.arguments[index] }))
+  }
+  return Object.assign(implementations, { given, entryArguments })
 }

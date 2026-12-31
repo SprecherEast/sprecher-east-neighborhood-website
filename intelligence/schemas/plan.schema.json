@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprechereast.com/intelligence/schemas/plan.schema.json",
+  "title": "Plan step output: one action per waiting draft, and where the chain has stopped",
+  "description": "What the daily publishing run does today (prompts/plan.md). No action publishes: a draft goes live only after the separate review of scheduled-run.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items", "stalled"],
+  "properties": {
+    "items": {
+      "description": "Every draft once, in the order the run works.",
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["collection", "id", "title", "action", "reason"],
+        "properties": {
+          "collection": { "$ref": "common.schema.json#/$defs/collection" },
+          "id": { "$ref": "common.schema.json#/$defs/documentId" },
+          "title": { "$ref": "draft.schema.json#/properties/title" },
+          "action": { "$ref": "#/$defs/action" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "stalled": {
+      "description": "Empty while the chain runs.",
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["link", "reason"],
+        "properties": {
+          "link": { "$ref": "#/$defs/link" },
+          "reason": { "type": "string", "minLength": 1, "maxLength": 600 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "action": { "enum": ["ready", "make", "wait", "drop", "person"] },
+    "link": { "enum": ["scout", "drafts", "decisions"] }
+  }
+}

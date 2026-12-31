@@ -291,20 +291,28 @@ jobs:
 
   # The account and contact flows as a resident uses them, on a phone and a desktop (#311):
   # Playwright against a production build with a fresh database, emails caught by a local SMTP
-  # server and the robot check off (e2e/serve.mjs). Not a required check yet, and the deploy
-  # doesn't wait for it; the ruleset change that requires it is the owner's step (#868).
+  # server and the robot check off (e2e/serve.mjs). Three jobs: the gate decides whether the tests
+  # are due, `e2e-flows` runs them in parts, and `End-to-end tests` reports for all of them.
   #
-  # The job always runs so "End-to-end tests" always reports a result: a skipped job counts as
-  # passing and could hide a failure. A step decides whether the rest run (.github/scripts/e2e-gate.mjs):
-  # always on a push to main, on a pull request that changes the UI (comment-only and
-  # formatting-only edits, tests and docs don't count) unless its description holds a written
-  # "End-to-end exemption", or when the tests themselves change. If the step fails, they run.
-  e2e:
-    name: End-to-end tests
+  # The gate (.github/scripts/e2e-gate.mjs) says yes always on a push to main, on a pull request that
+  # changes the UI (comment-only and formatting-only edits, tests and docs don't count) unless its
+  # description holds a written "End-to-end exemption", or when the tests themselves change. If it
+  # can't read the pull request, they run. It is a job of its own because the image below has no
+  # GitHub CLI, and because the image is named after the Playwright version it reads.
+  e2e-gate:
+    name: End-to-end gate
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the pull request's files and description
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      playwright: ${{ steps.gate.outputs.playwright }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Decide whether the browser tests are due
         id: gate
@@ -315,34 +323,77 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node .github/scripts/e2e-gate.mjs
 
+  # Playwright's own image for the installed version holds the browsers (Chromium, and WebKit for the
+  # tab-link test on an iPhone, #1844) and their system packages. Installing those here instead ran
+  # past the time limit whenever the runner's package mirror was slow (#2140). `resolute` is the
+  # Ubuntu release `ubuntu-latest` runs, so fonts and libraries are the ones the tests had before.
+  #
+  # Each part is one Playwright shard on its own runner, with its own server, database, mailbox and
+  # form limits, so parts share nothing. To add a part, add its number to `shard`.
+  e2e-flows:
+    name: End-to-end flows, part ${{ matrix.shard }}
+    needs: e2e-gate
+    if: needs.e2e-gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false # every flow runs, even when another part has failed
+      matrix:
+        shard: [1, 2]
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.e2e-gate.outputs.playwright }}-resolute
+      options: --ipc=host # Chromium runs out of shared memory in a container without it
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - uses: actions/setup-node@v7
-        if: steps.gate.outputs.run != 'false'
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
-        if: steps.gate.outputs.run != 'false'
         run: npm ci
 
-      # WebKit for the tab-link test on an iPhone, the browser the owner's phone uses (#1844)
-      - name: Install the browsers
-        if: steps.gate.outputs.run != 'false'
-        run: npx playwright install --with-deps chromium webkit
-
       - name: Run the flows
-        if: steps.gate.outputs.run != 'false'
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Keep the report
-        if: failure() && steps.gate.outputs.run != 'false'
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # The one check that speaks for the browser tests. It always runs, because a skipped job counts as
+  # passing and could hide a failure, and passes only when every part passed or the gate said they
+  # aren't due (.github/scripts/e2e-verdict.mjs). Not a required check yet, and the deploy doesn't wait
+  # for it; the ruleset change that requires it is the owner's step (#868).
+  e2e:
+    name: End-to-end tests
+    needs: [e2e-gate, e2e-flows]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Pass only if every part passed
+        env:
+          GATE_RESULT: ${{ needs.e2e-gate.result }}
+          RUN: ${{ needs.e2e-gate.outputs.run }}
+          FLOWS_RESULT: ${{ needs.e2e-flows.result }}
+        run: node .github/scripts/e2e-verdict.mjs
 
   # Pushes to main deploy once the build above has passed; the deploy also waits for the Lint
   # checks (#245). Pull requests skip this job.
@@ -353,5 +404,6 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write # only the deploy's Preflight and Deploy jobs take it, for Tailscale (#2121)
     uses: ./.github/workflows/deploy.yml
     secrets: inherit

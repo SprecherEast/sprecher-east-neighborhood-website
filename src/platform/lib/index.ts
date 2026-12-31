@@ -54,6 +54,7 @@ export type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   ListedItem,
   LiveCheck,
   PostChanges,
@@ -72,6 +73,8 @@ export type {
   SuggestedItem,
   SuggestionIntake,
   Suggestions,
+  VersionedSaveAnswer,
 } from './suggestions'
+export type { SuggestedPost } from './suggestedPost'
 export type { ActionResult } from './actionResult'
 export type { CookieFlags, CookieScope, WebCookies, WebRequest } from './webRequest'

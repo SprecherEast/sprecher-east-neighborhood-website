@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { BILL_BODIES, BILL_BODY_NAMES } from '@/platform/lib/billShare'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { lexicalRoot } from '@/platform/richtext/lexicalTree'
 import { RichText } from '@/platform/richtext/RichText'
 import { Card } from '@/platform/ui/Card'

@@ -1,4 +1,4 @@
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { Text } from '@/platform/ui/Text'
 

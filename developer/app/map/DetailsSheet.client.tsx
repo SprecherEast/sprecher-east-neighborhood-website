@@ -3,7 +3,7 @@
 import { Crosshair, GitBranch, Minimize2, Route as RouteIcon, SquareCode } from 'lucide-react'
 import React, { useEffect, useRef } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
 import { Disclosure } from '@/platform/ui/Disclosure'

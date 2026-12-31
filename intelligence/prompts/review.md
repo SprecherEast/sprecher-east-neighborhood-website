@@ -22,9 +22,13 @@ stage you are unsure of is never routine.
 version token of what you read), `$.draft.summary` (the card text), `$.draft.bodyMarkdown` (the
 page's text), `$.draft.categoryIds`, the cover `$.draft.coverId` and the link preview's
 `$.draft.previewImageId` (media ids, null when none is placed), `$.draft.source` (`$.draft.source.name`
-and `$.draft.source.url`, where its facts came from) and, for an event, `$.draft.event`:
-`$.draft.event.day` (the calendar day is its first ten characters), `$.draft.event.timeStart`,
+and `$.draft.source.url`, where its facts came from), `$.draft.activeUntil` (the last day a post is
+current news, null when the draft names none, and always for an event) and, for an event,
+`$.draft.event`: `$.draft.event.day` (the calendar day is its first ten characters), `$.draft.event.timeStart`,
 `$.draft.event.timeEnd` and `$.draft.event.registrationUrl`. A post's `$.draft.event` is null.
+`$.picture` is the library picture the cover will be, given only by the
+[daily publishing run](../daily-publishing.md), which builds `$.draft` from the
+scout's report because its connection can't read a waiting draft; both media ids are null there.
 `$.runDate` is today in the site's time zone, from the run's own clock; `$.minLeadDays` (from
 `pipeline.yaml`) and `$.definition` (the version of `safety.yaml`) come from your own checkout.
 
@@ -58,7 +62,15 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
 2. **Rules.** The brand voice (the name is "Sprecher East", we and us, plain words, no hype), every
    fact in the draft against its source page and the official pages it links (a fact none of them
    states fails), the lead time (an event whose day is fewer than `$.minLeadDays` days after
-   `$.runDate` fails), duplicates (look for the same item among the published events and posts,
+   `$.runDate` fails), the last day (a post whose news ends, so that after some day it no longer
+   helps a neighbor, needs `$.draft.activeUntil`, because the site takes it off the News list only
+   by that day: judge by what the news means, whatever its subject or wording. The last day is the
+   one after which nothing in the post still helps a neighbor, so with several dates it is the
+   latest that still matters. A period the official page states ends on its last calendar day. No
+   day fails, even when no official page gives one, and the reason says the last day is missing. A
+   day that is not that one, that no official page gives, or that is before `$.runDate` fails too.
+   News with no end needs none), duplicates (look for the same
+   item among the published events and posts,
    through the connector's find tools or the live site's public pages; one already there fails),
    the safety definition in `safety.yaml` and the sensitive topics. A safety or police item is
    `safety`, never routine. Money and taxes, or politics and city decisions, go in
@@ -68,19 +80,25 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
    parts, a chart for numbers, key facts, steps for an action) and to keep only the words those
    blocks can't carry. Dates in order belong on a timeline. A wall of text, or sentences doing what
    a block would show at a glance, is not routine; neither is a body longer than one screen.
-4. **Picture.** With no cover placed (`$.draft.coverId` null), or a link preview that is not the
-   cover, the stage is not routine: an item never goes live without its own illustration. Otherwise
-   find which approved library picture the cover is: the site's public record of that media item
+4. **Picture.** With no cover placed (`$.draft.coverId` null and no `$.picture`), or a link preview
+   that is not the cover, the stage is not routine: an item never goes live without its own
+   illustration. When `$.picture` is given, that is the library picture to judge. Otherwise find
+   which approved library picture the cover is: the site's public record of that media item
    (under `/api/media/` on the site's address) names its file, which starts with `library-` and the
    picture's name; open that picture in the checkout's approved library
-   (`src/modules/agents/pictures/`, its words in `library.json`). A cover from anywhere else, or a
-   picture made for another item, whose scene or panel shows something else or facts that differ
-   from the draft's, is not routine. Then look at it as the card and the page show it, at phone and
-   at desktop width: lay it into the card's and page's frames, with an event's date badge over its
-   top-left corner. Judge it by the image rules and its kind: a post and an event both follow the
-   news scenes (rule 5), and an event keeps its date badge fully visible over a clear corner that
-   covers no part of the subject or the panel (rule 1). Text that can't be read at card size on a
-   phone fails (rule 2). A picture you couldn't see in place is not routine.
+   (`src/modules/agents/pictures/`, its words in `library.json`). A cover from anywhere else is not
+   routine. Then, in this order:
+   - Say from the picture alone what it shows. A scene no person could come across, or an element with
+     no reason to be there, is not routine
+     ([how to look](../../.agents/skills/make-illustration/references/picture-review.md)).
+   - Compare it with the draft. A picture made for another item, whose scene or panel shows something
+     else or facts that differ from the draft's, is not routine.
+   - Look at it as the card and the page show it, at phone and at desktop width: lay it into the card's
+     and page's frames, with an event's date badge over its top-left corner. Judge it by the image rules
+     and its kind: a post and an event both follow the news scenes (rule 5), and an event keeps its date
+     badge fully visible over a clear corner that covers no part of the subject or the panel (rule 1).
+     Text that can't be read at card size on a phone fails (rule 2). A picture you couldn't see in place
+     is not routine.
 
 ## Judgment and record
 

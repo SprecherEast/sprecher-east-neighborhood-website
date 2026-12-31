@@ -27,6 +27,7 @@ const post: PostDetail = {
   description: null,
   image: null,
   source: null,
+  currentUntil: null,
   heroImage: photo,
   backdrop: null,
   content: {

@@ -2,7 +2,7 @@
 
 How the neighborhood agents (#255) read the site's content and suggest events and posts (#336).
 They use Payload's official MCP plugin (`@payloadcms/plugin-mcp`) at `/api/mcp`; the `agents`
-module (`src/modules/agents/`) holds its options, two tools of ours and the run history. What
+module (`src/modules/agents/`) holds its options, nine tools of ours and the run history. What
 they suggest waits in the [review queue](review-queue.md) until staff publish it.
 
 ## Who can do what
@@ -16,27 +16,29 @@ optional expiry (#1499), which narrow the tools below: a tool outside them is no
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
 
-| Tool                                                  | What it does                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
-| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
-| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
-| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed               |
-| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
-| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
-| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
-| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
-| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
-| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
+| Tool                                                  | What it does                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                                                                |
+| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                          |
+| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                         |
+| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                              |
+| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion or a revision, on the owner's word or standing permission (0032); takes back what it published |
+| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion, on the same word or permission                                        |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                              |
+| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version                                                |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report                                                        |
+| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool                                                  |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run                                                          |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
-on the owner's word (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
+on the owner's word or standing permission (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
-The owner names an item in chat and his AI tool publishes it here (#1659). Summary of his decision
+The owner names an item in chat and his AI tool publishes it here (#1659); his standing permission
+covers a few cases without that ([decision 0032](decisions/0032-standing-permission-daily-run.md), and
+"What only words hold" below). Summary of his decision
 (2026-12-02, Claude Duet chat, recorded on #1659): publishing goes through the MCP only, his word
 in chat naming the item is the approval, and no admin sign-in is needed, not even once. The server
 cannot hear the chat, so the tools are kept to the narrowest thing that serves that request
@@ -95,15 +97,27 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
   connection. A scheduled task run in the owner's own Claude account with this site's connector
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
-  the owner's own words in the conversation, never on content or in a scheduled run), the
-  scheduled run's own instructions, and his AI tool's confirmation rules.
-- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
-  only [the site's publisher](#the-sites-publisher-publishrevieweddrafts) (#1976) publishes one by
-  itself, after a separate review, with the publish rule's switch on.
+  the owner's own words in the conversation, or in the cases of his standing permission, never on content), the run's own
+  instructions, and his AI tool's confirmation rules.
+- **The daily publishing run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md))
+  is off until #2202 is done. It has his standing permission (2026-12-28) to publish a new routine
+  item that a fresh reviewer, with no part in the draft or its picture, judged routine at every stage.
+  It then places the picture that
+  reviewer saw, publishes, and takes back what fails its live check. The server checks none of that
+  here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
+  (#2202). Of a live item, only
+  a wrong link's address and the last day of a post's news are corrected without his word in chat, by the
+  chief of staff and only when no earlier revision is pending (0032, point 8). `draftRevision` refuses
+  a call while an earlier revision is pending, unless it asks to add to it (#2208).
+- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
+  Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
+  (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
+  above put one live; while that run is off, the chief of staff publishes a routine item that is ready
+  (0032, point 7).
 
 ### Pictures on the owner's word: `setPictures`
 
-The owner's Claude connection gives a held suggestion its pictures before he publishes it (#1671).
+The owner's Claude connection gives a held suggestion its pictures before it is published (#1671).
 Summary of his decision (2026-12-02, Claude Duet chat, recorded on #1671): several pictures per
 item, plugged in the same way as `publishItem`, logged and undoable, never for scouts or API keys,
 and no uploads from outside or pictures fetched from links. It replaces the November rule "media
@@ -143,8 +157,8 @@ Payload side `data/pictures/library.ts`).
 - **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before
   the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
-  run on the same OAuth connection; there the tool description (only on the owner's own words,
-  never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
+  run on the same OAuth connection; there the tool description (only on the owner's own words, or in
+  the cases of his standing permission) and the run's own instructions hold. The write is the server's, as above.
 
 ### Revising a live item on the owner's word: `draftRevision`
 
@@ -160,14 +174,25 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
   `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
   timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
-  `http(s)` link, or null to take it off). `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
-  and changes only the links of the current text with that exact address, in the text and inside
+  `http(s)` link, or null to take it off). For a post, `activeUntil` (#2189) is the last day it is
+  current news, `YYYY-MM-DD`, or null for none: once the revision is live, the post moves from News
+  to Past news the day after, at the same address; an event or a day that doesn't exist is refused,
+  as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, words?, to, text? }`
+  and changes only the links of the current text with that exact address, and those exact `words` when
+  given (then one link only, #2208), in the text and inside
   blocks, saving every other node as it was; `to` is an `http(s)` address (500 characters at most) or a site path, an autolink then shows its new address, a `from`
-  that matches nothing, or named twice, refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,
+  that matches nothing, or named twice without different `words`, refuses the call, and it isn't sent with `bodyMarkdown`.
+  `replaceText` (#2208) takes up to 10 `{ from, to }` and changes a few exact words, in the text and in
+  a block's words, formatting kept (`domain/replaceText.ts`): words found zero or several times, across
+  formatting, in a link, as part of a longer word or number (`can` in `can’t` too), or in a `[picture: name]` line refuse the
+  call. It is plain text, isn't sent with `bodyMarkdown`, and always needs his word.
+  `addToPending: true`, beside `changes`, adds to a revision already pending. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.
 - **Which items:** a live item with nothing pending on it, or with a pending revision these tools
-  drafted that nobody saved since (a second call adds to it). A draft staff saved over the live
+  drafted that nobody saved since. That pending revision is added to only with `addToPending: true`;
+  without it the call is refused, naming the fields it changes (#2208). A save landing after the
+  tool read the item refuses the call too (`stale`). A draft staff saved over the live
   item, or any save after the revision, ends that: every save adds a version carrying
   `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
 - **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
@@ -193,7 +218,9 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   `draft: true`), so visitors keep reading the live version, and an agent's own update stays
   refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
   fields changed, and a line to the log. It answers
-  `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
+  `{"status":"revision-drafted","collection","id","title","changed","differsFromLive"}`, never the
+  item's content: `changed` is the call's own fields, `differsFromLive` every stored field that differs
+  from the live version, read after the save (null when it can't be read).
 - **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
   makes the latest draft live and leaves the review status and `sourceRunId` as they are, so staff
   content stays staff content. That is recorded as a revision going live, never as a publish on request, so
@@ -244,9 +271,9 @@ OAuth client with `review`, which no credential holds with `suggest`, `publish` 
 ([scopes](agent-oauth.md#scopes)). An API key is never offered them and its call is refused
 (`OAUTH_ONLY_TOOLS`, #1976): reviews come only from an OAuth reviewer connection, the one the
 publisher checks.
-`findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
-name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
-fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
+`findReviewQueue` reads the waiting drafts another agent filed, with a post's last day as current
+news (`activeUntil`, null when it names none, #2206) and the version a review must name;
+`recordReview` keeps a judgment of one, as the credential's account. Each refusal is in fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
 and `recordReview`'s arguments are its output's `record` (`intelligence/prompts/review.md`, #2062);
 `cms/tools/reviews.test.ts` holds both to those schemas, loaded with
 `testing/intelligenceSchemas.ts`.
@@ -424,9 +451,14 @@ client holding `runs`, is "not found" either way.
   working when its account is no longer an agent or it has passed its expiry (`checkAgentKey` in
   `cms/mcp.ts`); its scopes narrow its boxes (`cms/scopes.ts`).
 - **No personal data to the model** (`domain/agentView.ts`): every find answer is rebuilt from
-  an allowlist of fields per collection (`cms/agentViews.ts`, checked against the generated
-  types, so a renamed field fails `tsc`); related documents become ids; no authors, emails or
-  rich text. The two tools answer only a status and an id.
+  an allowlist of fields per collection, declared by the content's owner (Events, News, the shared
+  content base; the run log's is in `cms/agentViews.ts`), checked against the generated
+  types, so a renamed field fails `tsc`, and pinned whole in
+  `src/payload.config.agentViews.test.ts` (#1938); related documents become ids; no authors, emails or
+  rich text. Of our own tools, `findReviewQueue` answers the waiting drafts themselves (title,
+  card text, body, a post's last day, event details, category and picture ids, source), never the
+  filing account or run; the other eight answer a status with ids and facts of the call or the item (collection,
+  address, title, picture names, names of changed fields), never its body or card text.
 - **Limits** (`domain/mcpLimits.ts`): 120 requests a minute per connection, counted before the
   key is looked up, so guessing keys is slow; then 60 a minute per key. Past either, 429. Caddy caps request
   bodies at 256 KB (`ops/caddy/form-limits.caddy`).
@@ -486,6 +518,11 @@ are in the [area note](../../src/modules/agents/README.md#rules-and-the-tests-th
   makes each picture's media item as the server; both picture flows use it, and use-case tests use
   `testing/inMemoryPictureLibrary.ts`. The publisher's approved-pictures check reads the same
   files through the adapter.
+- **The reviewer's account** (#1929): `src/payload.config.ts` hands `createPublisherTask` Accounts'
+  reader for each request, which the publisher asks whether the reviewer's account is still an
+  agent's; one that is gone or can't be read is not (`cms/publisher.payload.test.ts`).
+- **The check on every call with an access token** (#1936):
+  [agent OAuth](agent-oauth.md#the-check-on-every-call).
 
 ## Run history (`agent-runs`)
 

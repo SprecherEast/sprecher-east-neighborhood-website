@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { Badge } from './Badge'
 import { Caption } from './Caption'

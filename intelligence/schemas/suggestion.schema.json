@@ -36,6 +36,9 @@
     "address": {
       "$ref": "draft.schema.json#/properties/address"
     },
+    "activeUntil": {
+      "$ref": "draft.schema.json#/properties/activeUntil"
+    },
     "sourceName": {
       "$ref": "provenance.schema.json#/properties/sourceName"
     },
@@ -78,5 +81,23 @@
     "contentHash",
     "audience",
     "runId"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "const": "events"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "activeUntil": {
+            "type": "null"
+          }
+        }
+      }
+    }
   ]
 }

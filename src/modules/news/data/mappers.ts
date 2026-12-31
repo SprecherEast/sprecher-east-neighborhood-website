@@ -17,6 +17,7 @@ import {
   type TopIssuesBlockProps,
 } from '../domain/topIssues'
 import type { ArchiveRequest } from '../domain/archive'
+import { toDay } from '../domain/current'
 import type { PostCategory, PostDetail, PostKind, PostSource, PostSummary } from '../domain/types'
 
 /** The fields `toPostSummary` reads; queries for summaries select exactly these. */
@@ -28,6 +29,7 @@ export const SUMMARY_FIELDS = {
   meta: true,
   sourceName: true,
   sourceUrl: true,
+  activeUntil: true,
 } as const
 
 type SummaryDoc = Pick<Post, 'id' | keyof typeof SUMMARY_FIELDS>
@@ -70,6 +72,7 @@ export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {
     description: doc.meta?.description ?? null,
     image: toImageRef(doc.meta?.image),
     source: toPostSource(doc.sourceName, doc.sourceUrl),
+    currentUntil: toDay(doc.activeUntil),
   }
 }
 
@@ -175,6 +178,8 @@ export function toSearchResult(
     description: doc.meta?.description ?? null,
     image: toImageRef(doc.meta?.image),
     source: toPostSource(doc.sourceName, doc.sourceUrl),
+    // Search lists every post, whatever its day, and the index doesn't copy it (#1817)
+    currentUntil: null,
     cancelled: doc.cancelled === true,
   }
 }
@@ -197,6 +202,9 @@ function toTopIssue({ title, summary, link }: StoredIssue): TopIssue | null {
   }
 }
 
+/** A "top issues" block as it is stored: what `toTopIssuesBlockProps` reads of it. */
+export type StoredTopIssuesBlock = Pick<TopIssuesBlock, 'id' | 'heading' | 'reviewedAt' | 'items'>
+
 /**
  * "Top issues" as it draws (#484), from the stored block: the issues that can be shown, in the
  * editor's order, at most five. With none left the block draws nothing, so this gives `null`.
@@ -206,7 +214,7 @@ export function toTopIssuesBlockProps({
   heading,
   reviewedAt,
   items,
-}: Pick<TopIssuesBlock, 'id' | 'heading' | 'reviewedAt' | 'items'>): TopIssuesBlockProps | null {
+}: StoredTopIssuesBlock): TopIssuesBlockProps | null {
   const shown = (items ?? [])
     .flatMap((item) => toTopIssue(item) ?? [])
     .slice(0, TOP_ISSUES_LIMITS.items.max)

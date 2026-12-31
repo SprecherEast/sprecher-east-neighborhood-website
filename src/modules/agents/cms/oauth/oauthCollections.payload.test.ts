@@ -30,7 +30,7 @@ beforeAll(async () => {
   editor = await createAccount(payload, 'editor', 'ed')
   clientId = await registerClient(payload, admin, agent)
   await signIn(payload, admin, clientId)
-}, 60_000)
+})
 
 const clientData = {
   name: 'Tool',

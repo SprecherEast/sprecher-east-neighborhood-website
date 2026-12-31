@@ -2,7 +2,7 @@ import React from 'react'
 import { MapPin, Clock, Calendar } from 'lucide-react'
 
 import { Media } from '@/platform/ui/Media'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Badge, BadgeList } from '@/platform/ui/Badge'
 import { Card, CardBody, CardFooter, CardMedia, CardTitle } from '@/platform/ui/Card'
 import { DateBadge } from '@/platform/ui/DateBadge'
@@ -11,6 +11,7 @@ import { MetaList, type IconMetaItem } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import type { EventSummary } from '../domain/types'
+import { eventHref } from './eventsHref'
 import { EventTitleLabels } from './EventTitleLabels'
 
 /** A place on one line, cut with an ellipsis, so cards in a row stay level (#873); the event page has it in full. */
@@ -30,7 +31,7 @@ export const EventCard: React.FC<{
 
   if (!slug) return null
 
-  const href = `/events/${slug}`
+  const href = eventHref(slug)
 
   if (compact) {
     return (

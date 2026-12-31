@@ -66,6 +66,9 @@
           "additionalProperties": false,
           "properties": {
             "draftsSoFar": { "type": "integer", "minimum": 0 },
+            "aroundTownTaken": {
+              "$ref": "item.schema.json#/properties/run/properties/aroundTownTaken"
+            },
             "mcpAnswers": {
               "type": "array",
               "items": { "enum": ["created", "duplicate", "transient-error"] },
@@ -150,6 +153,25 @@
           "uniqueItems": true,
           "maxItems": 4,
           "items": { "enum": ["links", "rules", "content", "picture"] }
+        },
+        "actions": {
+          "description": "The plan step's items in order: each draft's id and its action.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "action"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/documentId" },
+              "action": { "$ref": "plan.schema.json#/$defs/action" }
+            }
+          }
+        },
+        "stalled": {
+          "description": "Where the plan step says the chain has stopped; empty while it runs.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "plan.schema.json#/$defs/link" }
         },
         "deferred": {
           "description": "Left for the next run, not marked as seen.",

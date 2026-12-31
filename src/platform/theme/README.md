@@ -45,7 +45,7 @@ How the site's look is themed: where each colour and size token is named and val
 ## Boundaries
 
 - **May rely on:** itself, the [UI kit](../ui/README.md) (`ThemeSelector` uses `Field`), Tailwind CSS, `next/font` and the theme values in `src/themes/`; the Design system group has no Payload ([0026](../../../docs/architecture/decisions/0026-architecture-model.md) §1.2). `ThemeProvider` and `ThemeSelector` are client components, `InitTheme` and `ThemeDecoration` are not.
-- **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (G7, status N). Business areas reach it only through `src/platform/`.
+- **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (lint enforces it, G7). Business areas reach it only through `src/platform/`.
 - **To remove:** nothing in the model's inventory touches it; no item in 0026 §3.1 names the theme.
 
 ## Decisions

@@ -1,4 +1,4 @@
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /**
  * The key that does the same as a control, shown at its end like a keycap. Hidden from screen readers: the help

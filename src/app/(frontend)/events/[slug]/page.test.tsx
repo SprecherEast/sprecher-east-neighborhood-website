@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { documentHref } from '@/platform/lib/documentHref'
+
 const mockEvent = vi.hoisted(() => ({
   id: 1,
   slug: 'leaf-raking',
@@ -12,29 +14,36 @@ const mockEvent = vi.hoisted(() => ({
   registrationUrl: 'https://example.com/register' as string | null,
   draft: false,
 }))
+const mocks = vi.hoisted(() => ({ redirects: vi.fn(), missing: false }))
 
 // The modules are replaced: this tests the page's wiring, not events or the renderer
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: mockEvent.draft }) }))
 // The listener talks to Payload's admin and the Next router, which a page test has no use for
-vi.mock('@/platform/ui/LivePreviewListener.client', () => ({
+vi.mock('@/platform/payload/site/LivePreviewListener.client', () => ({
   LivePreviewListener: () => <div data-testid="live-preview" />,
 }))
 vi.mock('@/modules/events/server', () => ({
+  eventHref: (slug: string) => documentHref('events', slug),
   eventByline: () => [{ label: 'When', value: 'Sat, Nov 7' }],
   eventHeaderProps: () => ({ title: 'Leaf raking' }),
   EventLocation: () => null,
   eventJsonLd: () => ({}),
   findUpcomingEvents: async () => [],
-  getEventBySlug: async () => mockEvent,
+  getEventBySlug: async () => (mocks.missing ? null : mockEvent),
   listEventSlugs: async () => [],
   OfficialAgenda: () => null,
   SidebarEvents: () => null,
 }))
-vi.mock('../../redirects', () => ({ PayloadRedirects: () => null }))
+vi.mock('../../redirects', () => ({
+  PayloadRedirects: (props: unknown) => {
+    mocks.redirects(props)
+    return null
+  },
+}))
 vi.mock('@/platform/richtext/RichText', () => ({ RichText: () => null }))
 vi.mock('@/platform/seo/generateMeta', () => ({ generateMeta: async () => ({}) }))
 
-import EventPage from './page'
+import EventPage, { generateMetadata } from './page'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -44,6 +53,8 @@ beforeEach(() => {
   mockEvent.registrationUrl = 'https://example.com/register'
   mockEvent.image = null
   mockEvent.draft = false
+  mocks.missing = false
+  mocks.redirects.mockClear()
 })
 
 afterEach(() => {
@@ -166,5 +177,33 @@ describe('/events/[slug] live preview (#1864)', () => {
     mockEvent.draft = true
     await open()
     expect(screen.getByTestId('live-preview')).toBeTruthy()
+  })
+})
+
+// The addresses the page names, pinned as they were before `documentHref` made them (#2067)
+describe('/events/[slug] addresses', () => {
+  const params = (slug: string) => ({ params: Promise.resolve({ slug }) })
+
+  it.each([
+    ['leaf-raking', '/events/leaf-raking'],
+    ['caf%C3%A9-night', '/events/café-night'],
+  ])(
+    'looks up a redirect for %s at %s, when there is no event and when there is',
+    async (slug, url) => {
+      mocks.missing = true
+      render(await EventPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ url })
+
+      cleanup()
+      mocks.missing = false
+      render(await EventPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ disableNotFound: true, url })
+    },
+  )
+
+  it('names the event’s page as its og:url', async () => {
+    const meta = await generateMetadata(params('leaf-raking'))
+
+    expect(meta.openGraph?.url).toBe('/events/leaf-raking')
   })
 })

@@ -4,14 +4,16 @@ import type { Payload } from 'payload'
 
 import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
-import type { Viewer } from '@/platform/lib'
+import { ACCOUNTS_COLLECTION, type Viewer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { toItemId } from '@/platform/payload/storedId'
 import type { Account } from '@/platform/payload/testing/inMemoryPayload'
 
+import { hashToken } from '../data/oauth/secrets'
+import type { AccountReader } from '../domain/agentAccounts'
 import type { RawParams } from '../domain/oauth/authorizeRequest'
 import type { ConsentRequest } from '../domain/oauth/consent'
-import { OAUTH_CLIENTS } from '../domain/oauth/constants'
+import { OAUTH_CLIENTS, OAUTH_TOKENS, type TokenKind } from '../domain/oauth/constants'
 import { mcpResource, siteAddressesOf } from '../domain/oauth/resource'
 import { SCOPES, type Scope } from '../domain/scopes'
 import type { Decision } from '../application/oauth/decideConsent'
@@ -25,8 +27,29 @@ import type { Decision } from '../application/oauth/decideConsent'
  * environment.
  */
 
+/**
+ * The accounts as stored now, in place of Accounts' own reader, which only the app shell may hand in
+ * (#1929). The app shell's tests run the real one: the page in `connection.payload.test.tsx` and the
+ * token address in `token/token.payload.test.ts`, both in `src/app/(frontend)/oauth/`.
+ */
+export const storedAccounts = async (): Promise<AccountReader> => {
+  const payload = await (await import('../data/adapter')).agentsAdapter.storage()
+  return {
+    async find(id) {
+      const account = await payload.findByID({
+        collection: ACCOUNTS_COLLECTION,
+        id: Number(id),
+        depth: 0,
+        disableErrors: true,
+        overrideAccess: true,
+      })
+      return account && { name: account.name ?? null, isAgent: account.role === 'agent' }
+    },
+  }
+}
+
 export const begin = async (params: RawParams, viewer: Viewer | null, headers = new Headers()) =>
-  (await import('../server')).beginAuthorization(params, headers, viewer)
+  (await import('../server')).beginAuthorization(params, headers, viewer, await storedAccounts())
 export const continueFrom = async (params: RawParams, headers = new Headers()) =>
   (await import('../server')).continueAuthorization(params, headers)
 export async function decide(
@@ -123,6 +146,18 @@ export function onlyDoc<T>(result: { docs: T[] }): T {
   return doc
 }
 
+/** The stored row of a token of this kind, found as the store finds it: by its hash. */
+export const storedToken = async (payload: Payload, kind: TokenKind, token: string) =>
+  onlyDoc(
+    await payload.find({
+      collection: OAUTH_TOKENS,
+      where: { tokenHash: { equals: hashToken(token, payload.secret) }, kind: { equals: kind } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  )
+
 export const codeFrom = (url: string): string => new URL(url).searchParams.get('code') ?? ''
 
 export type TokenBody = {
@@ -137,9 +172,10 @@ export type TokenBody = {
 export const exchange = async (
   form: Record<string, string | string[]>,
   headers = new Headers(),
+  accounts?: AccountReader,
 ) => {
   const { exchangeToken } = await import('../server')
-  const answer = await exchangeToken(form, headers)
+  const answer = await exchangeToken(form, headers, accounts ?? (await storedAccounts()))
   return { ...answer, body: answer.body as TokenBody }
 }
 

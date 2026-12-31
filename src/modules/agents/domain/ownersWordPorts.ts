@@ -3,11 +3,13 @@ import type { BodyProblems, BodyReading, CategoryStore, ItemId } from '@/platfor
 import type { Caller } from './caller'
 import type { PictureLibrary, RunLog } from './ports'
 import type { LinkReplacement } from './replaceLinks'
+import type { TextReplacement } from './replaceText'
 import type { ReviewDesks } from './reviewDesks'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
- * Acting on the owner's word (#1659, #1934, #1935): the owner names an item in chat and his AI tool
+ * Acting on the owner's word (#1659, #1934, #1935): the owner names an item in chat, or his standing
+ * permission covers it (decision 0032), and his AI tool
  * publishes it, takes back what it published, drafts a revision of a live item, or puts library
  * pictures on a held draft or a pending revision. The flows reach the item only through the review
  * desk of the suggestion contract its area binds, each only through the methods it calls.
@@ -29,24 +31,32 @@ export type PublishRequest = NamedItem & { sourceRunId?: string }
 
 /**
  * The fields a revision may change (#1488), as the tool's checked arguments give them: the day,
- * times and registration link only on an event, which the tool's schema enforces.
+ * times and registration link only on an event, and the last current day only on a post, which the
+ * tool's schema enforces.
  */
 export type RevisionChanges = {
   title?: string
   summary?: string
   /** The whole new text, in Markdown. */
   bodyMarkdown?: string
-  /** Links fixed in the current text, by their address; never with `bodyMarkdown`. */
+  /** Links fixed in the current text, by address and words; never with `bodyMarkdown`. */
   replaceLinks?: readonly LinkReplacement[]
+  /** Exact words changed in the current text (#2208); never with `bodyMarkdown`. */
+  replaceText?: readonly TextReplacement[]
   startsAt?: string
   /** With `startsAt`: an end on the same day, or `null` for none. */
   endsAt?: string | null
   allDay?: boolean
   registrationUrl?: string | null
+  /** The last day, `YYYY-MM-DD`, a post is current news (#2189), or `null` for none. */
+  activeUntil?: string | null
 }
 
-/** A revision the owner asked for, of the live item named by its exact live title. */
-export type RevisionRequest = NamedItem & { changes: RevisionChanges }
+/**
+ * A revision the owner asked for, of the live item named by its exact live title. It is added to a
+ * revision already pending only when `addToPending` says so (#2208).
+ */
+export type RevisionRequest = NamedItem & { changes: RevisionChanges; addToPending?: boolean }
 
 /** Pictures the owner asked for, by library name: the first is the cover; an empty list takes them out. */
 export type PicturesRequest = NamedItem & { pictures: readonly string[] }
@@ -69,13 +79,18 @@ export type TakenBack = {
   by: ItemId
 }
 
-/** A revision drafted: the fields named, the title it now goes by, and the account that acted. */
+/**
+ * A revision drafted: the fields this call named, every field in which the revision differs from the
+ * live version (`null` when it could not be read back), the title it now goes by, and the account
+ * that acted.
+ */
 export type RevisionDrafted = {
   status: 'revision-drafted'
   collection: OwnersWordCollection
   id: ItemId
   title: string
   changed: string[]
+  differsFromLive: readonly string[] | null
   by: ItemId
 }
 
@@ -94,11 +109,13 @@ export type PicturesSet = {
  * whether an id exists: not the owner's connection (`not-allowed`); no such item waiting in the
  * review queue, or a source run the caller may not name (`not-publishable`); nothing this tool
  * published and nobody saved since (`not-taken-back`); no live item that can take a revision
- * (`not-revisable`); no held draft or pending revision to put pictures on (`not-a-held-draft`); a
+ * (`not-revisable`); a revision already pending the call didn't ask to add to, with the fields it
+ * changes (`pending`); no held draft or pending revision to put pictures on (`not-a-held-draft`); a
  * `[picture: name]` line left in the text or where no picture can go, with the words the picture
  * rules give it (`picture-line`); a new body the area's reader can't read, with its problems
  * (`body`); changes the item can't take, with the words the revision rules give it (`changes`); a
- * list of pictures the library or the text can't take (`pictures`); or a save the store would not
+ * list of pictures the library or the text can't take (`pictures`); an item saved since it was
+ * read (`stale`); or a save the store would not
  * make (`not-saved`).
  */
 export type OwnersWordRefusal =
@@ -106,11 +123,13 @@ export type OwnersWordRefusal =
   | { refused: 'not-publishable' }
   | { refused: 'not-taken-back' }
   | { refused: 'not-revisable' }
+  | { refused: 'pending'; differsFromLive: readonly string[] | null }
   | { refused: 'not-a-held-draft' }
   | { refused: 'picture-line'; problem: string }
   | { refused: 'body'; problems: BodyProblems }
   | { refused: 'changes'; problem: string }
   | { refused: 'pictures'; problem: string }
+  | { refused: 'stale' }
   | { refused: 'not-saved' }
 
 /** The stores publishing reads and writes: the desks' `read` and `publish`, and the run log's owner read. */

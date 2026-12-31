@@ -1,8 +1,8 @@
 # 0027: Revising a live item on the owner's word: a draft revision beside the live version
 
 - **Date:** 2026-12-11
-- **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488, #1943, #1848; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Status:** Proposed; amended by [0032](0032-standing-permission-daily-run.md), point 8: two small fixes to a live item need no word in chat. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
+- **Issues and PRs:** #1488, #1943, #1848, #2189, #2208; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -38,12 +38,24 @@ calls, so a key-run job never edits live content.
 2. **One live item, named by collection, id and its exact live title.** The item must be live and
    have nothing pending on it but a revision these tools drafted and nobody saved since (every save
    adds a version that carries `publishDecision` forward, so a staff draft or a later staff save
-   ends it; an unreadable version history refuses). A second call adds to the same revision. Anything
-   else gets one answer and nothing changes.
+   ends it; an unreadable version history refuses). Anything else gets one answer and nothing changes.
+   **A pending revision is never added to silently (#2208):** a call on an item that has one is
+   refused, naming the fields that revision changes, unless it sends `addToPending: true`. Before, a
+   second call added to it and answered only its own fields, so an earlier change nobody had approved
+   could go live with it (security review of #2217). Refusing by default was chosen over a flag that
+   asks for the refusal, which protects only a caller who remembers it. Every answer also has
+   `differsFromLive`, each field in which the revision differs from the live version, by its stored
+   name (`content`, `meta.title`), compared on the whole stored item and read back after the save; it
+   is null when that read fails, since the revision is saved by then. A new title or card text brings
+   its search and link-preview text with it (point 5), so those are named too.
+   **It saves only over the version it read (#2208):** the desk's `saveDraft` takes that version, as
+   `publish` and `takeBack` do, and answers `stale` when another came since; the call is then refused,
+   as it is when the latest version can't be told.
 3. **Only named fields change:** title, card text (a post's search-engine description, an event's
    description), the body as Markdown through the same converter and tag checks as
    `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
-   event's `registrationUrl` (an `http(s)` address, or null to take it off). The schema is strict,
+   event's `registrationUrl` (an `http(s)` address, or null to take it off), and a post's last
+   current day, `activeUntil` (#2189, below). The schema is strict,
    so `_status`, review fields, slugs, categories, authors and every other field are refused; only
    `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
    dropped by the MCP server before the handler, as for every tool.
@@ -56,6 +68,23 @@ calls, so a key-run job never edits live content.
    (`isLinkAddress`: no script, protocol-relative or backslash form, no spaces); at most 20 per call;
    not together with `bodyMarkdown`. It takes the same scope, connection, title and pending-revision
    rules as every other change; the decision line names `replaceLinks`.
+   **One link of several (#2208):** with `words`, the link's current words, only the one link with
+   that address and exactly those words changes; none or several refuse the call. Without `words`,
+   every link with the address changes, as before.
+   **Exact words (#2208):** `replaceText`, at most 10 `{ from, to }` of one line and 200 characters
+   each, changes a few words of the current text, a price for example, in the text and in the fields
+   of a block that hold words. The words must be there exactly once as a reader sees the text:
+   formatting, links and blocks are all counted, so one of two is never changed by chance. Words that
+   run across formatting or into a link, are a link's own, or are only part of a longer word or number
+   (`$5` in `$50`, `can` in `can’t`, a letter without its accent, half an emoji) are refused, as is a change that would make, break or rename a `[picture: name]`
+   line. Quotes and spaces are taken as they are; control characters, line breaks and new words the same
+   as the old ones are refused. The new words are plain text. It needs the owner's
+   word, always: it is not one of the two small fixes of 0032. A headless Lexical editor was not used
+   for it: it writes every node again and doesn't reach a block's own fields.
+   **A post's last current day (#2189):** summary of the owner's request (2026-12-28, voice): dated
+   news leaves the News list once it is over, its address kept. `activeUntil` sets the day #1817
+   added, or clears it with null, on a live post, checked and refused as `submitSuggestion` does (here `null` on an event is refused too); it
+   is drafted and published like every other change.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
@@ -102,12 +131,15 @@ calls, so a key-run job never edits live content.
 - **What only words hold,** as in 0025: the server can't tell his chat from a scheduled run or from
   content his AI tool read on the same OAuth connection. The tool description, the run's own
   instructions and his AI tool's confirmation rules hold that line.
-- **A read-then-write window,** as in 0025: a staff save landing in the same instant as the tool's
-  is not seen, since the database runs without transactions.
+- **A read-then-write window,** as in 0025, is down to the write itself for `draftRevision` (#2208): a
+  staff save landing after the store has checked the version is not seen, since the database runs
+  without transactions; `setPictures` still has the wider one.
 - **Scheduled publishing, a known gap:** posts and events can be scheduled to publish in Admin
   (decision 0011). A publish staff scheduled on a live item would make a pending revision live
   without the owner's word. It is unlikely, since a revision is refused while a staff draft is
   pending, and the job's target can't be read reliably from its stored input to refuse it here.
+- **A correction in a block can be too long for its field:** a draft doesn't check a block field's
+  length, so `publishItem` refuses it instead, and the live version stays as it was.
 - **Field gaps:** an event's place and map link, a cancellation and categories are not editable
   here; staff change them in Admin. Adding one is a change to this record.
 - The migration adds only the plugin's key box for the tool, which keys never use; no scope changes,

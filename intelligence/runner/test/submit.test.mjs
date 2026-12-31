@@ -47,6 +47,24 @@ describe('submit', () => {
     assert.equal(cms.writes.length, 0)
   })
 
+  it('sends the day a post is current until, and none for an event (#1817)', async () => {
+    const post = {
+      collection: 'posts',
+      startsAt: null,
+      allDay: null,
+      venue: null,
+      address: null,
+      activeUntil: '2026-12-08',
+    }
+    const cms = cmsWith()
+    const result = await submitItem(item({ draft: post }), { cms, runId, validate, contract })
+    assert.deepEqual(validate(result.calls[0]), [])
+    assert.equal(cms.submitted[0].activeUntil, '2026-12-08')
+
+    await submitItem(item(), { cms, runId, validate, contract })
+    assert.equal('activeUntil' in cms.submitted[1], false)
+  })
+
   it('reports image candidates as links with their credit, never uploads them', async () => {
     const image = {
       imageUrl: `https://www.madisonpubliclibrary.org/${'x'.repeat(240)}.jpg`,

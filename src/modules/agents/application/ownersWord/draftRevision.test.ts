@@ -89,6 +89,7 @@ describe('who and what may be revised', () => {
     expect(how).toEqual({
       decision: `${REVISION_PREFIX} (agent account 2, ${AT.toISOString()}): title, summary.`,
       versionOnly: true,
+      version: 'v2',
     })
     expect(answer).toEqual({
       status: 'revision-drafted',
@@ -96,6 +97,7 @@ describe('who and what may be revised', () => {
       id: '7',
       title: 'New title',
       changed: ['title', 'summary'],
+      differsFromLive: [],
       by: '2',
     })
     expect(events.read).not.toHaveBeenCalled()
@@ -108,6 +110,7 @@ describe('who and what may be revised', () => {
       id: '7',
       title: TITLE,
       changed: ['summary'],
+      differsFromLive: [],
       by: '2',
     })
   })

@@ -10,7 +10,7 @@ import type { Scope } from '../domain/scopes'
 
 /*
  * The sign-in's storage contract (decision 0026 §3.2, #1924): one suite, run against every store
- * of OAuth clients, credentials and agent accounts, so the in-memory fake the model's tests rely on
+ * of OAuth clients and credentials, so the in-memory fake the model's tests rely on
  * behaves as the real store does on what the security rules rest on: a credential found only by its
  * own secret, which never comes back; a spend that exactly one of two requests wins; a family that,
  * once ended, stays ended for what was saved before and after; and a client handed back as stored
@@ -98,31 +98,6 @@ export function describeOAuthStoreContract(name: string, setup: () => Promise<OA
       it('finds nothing under a public id no client has', async () => {
         expect(await f.stores.clients.findClient('mcp_nobody')).toBeNull()
         expect(await f.stores.clients.findClient('')).toBeNull()
-      })
-    })
-
-    describe('agent accounts', () => {
-      it('says an agent account is one, and any other account is not', async () => {
-        expect(await f.stores.accounts.isAgent(f.agentId)).toBe(true)
-        expect(await f.stores.accounts.isAgent(f.personId)).toBe(false)
-      })
-
-      it('says an id it never gave is no agent', async () => {
-        for (const id of ['999999', '0', '-1', 'abc', '']) {
-          expect(await f.stores.accounts.isAgent(id)).toBe(false)
-        }
-      })
-
-      it("gives an account's display name, never its email address", async () => {
-        const name = await f.stores.accounts.displayName(f.agentId)
-        expect(name).toEqual(expect.any(String))
-        expect(name).not.toContain('@')
-      })
-
-      it('gives no name for an id it never gave', async () => {
-        for (const id of ['999999', '0', '-1', 'abc', '']) {
-          expect(await f.stores.accounts.displayName(id)).toBeNull()
-        }
       })
     })
 

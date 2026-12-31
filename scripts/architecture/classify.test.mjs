@@ -48,7 +48,7 @@ const ROWS_1_6 = [
     'shell',
     ['src/endpoints/seed/index.ts', 'src/endpoints/seed/data/events.ts'],
   ],
-  ['src/platform/lib/', 'kernel', ['src/platform/lib/cn.ts', 'src/platform/lib/content.ts']],
+  ['src/platform/lib/', 'kernel', ['src/platform/lib/paging.ts', 'src/platform/lib/content.ts']],
   ['src/platform/ui/', 'design', ['src/platform/ui/Button/Button.tsx']],
   [
     'src/platform/theme/, src/themes/',

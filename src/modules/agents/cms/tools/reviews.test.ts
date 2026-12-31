@@ -51,6 +51,7 @@ const PACKET: ReviewPacket = {
   coverId: '11',
   previewImageId: null,
   source: { name: 'Parks', url: 'https://example.com/parks', externalId: 'parks:1' },
+  activeUntil: null,
   event: { day: '2026-12-20', timeStart: '17:00', timeEnd: null, registrationUrl: null },
 }
 
@@ -151,7 +152,14 @@ describe('the reviewer’s contract in intelligence/schemas', () => {
   const { validator: part } = intelligenceSchemas()
 
   it('takes every item the queue answers, an event and a post, as the review input’s draft', async () => {
-    const post = { ...PACKET, collection: 'posts', id: '8', coverId: null, event: null }
+    const post = {
+      ...PACKET,
+      collection: 'posts',
+      id: '8',
+      coverId: null,
+      activeUntil: '2026-12-26',
+      event: null,
+    }
     flows.findReviewQueue.mockResolvedValue([PACKET, post])
     const { items } = text(await findReviewQueueTool(reach).handler({}, requestOf()))
     const draft = part('review-input.schema.json#/properties/draft')

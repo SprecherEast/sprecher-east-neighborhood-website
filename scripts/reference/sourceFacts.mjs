@@ -135,8 +135,8 @@ function constValues(sourceFile) {
  * Plugin package to the modules whose code is named in the options the plugin is called with,
  * read from the config file: `searchPlugin({ ...searchOptions })` with `searchOptions` imported
  * from `@/modules/news/cms` gives `news`. A `const` of the config named there is read too, as
- * `mcpPlugin(createMcpOptions({ suggestions }))` names News's and Events's code through one
- * (#2016). A plugin called with no module code gives none.
+ * `mcpPlugin(createMcpOptions({ suggestions, contentForAgents }))` names News's and Events's code
+ * through two (#2016). A plugin called with no module code gives none.
  */
 export function findPluginConfigurers(program, root, configFile) {
   const sourceFile = program.getSourceFile(path.join(root, configFile))

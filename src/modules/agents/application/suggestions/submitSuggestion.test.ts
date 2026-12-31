@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ItemId, RichTextValue, SuggestedEvent, SuggestedItem } from '@/platform/lib'
+import type { ItemId, RichTextValue, SuggestedEvent, SuggestedPost } from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 
 import type { SuggestionRequest } from '../../domain/ports'
@@ -112,7 +112,17 @@ describe('4. the body', () => {
       externalId: POST.externalId,
       contentHash: POST.contentHash,
       audience: ['families'],
-    } satisfies SuggestedItem)
+      currentUntil: null,
+    } satisfies SuggestedPost)
+  })
+
+  it('keeps the day a post stays current until, and gives an event none (#1817)', async () => {
+    const store = vi.spyOn(h.posts.intake, 'store')
+    const eventStore = vi.spyOn(h.events.intake, 'store')
+    await h.submit({ ...POST, activeUntil: '2026-12-08' })
+    await h.submit({ ...EVENT, activeUntil: '2026-12-08' })
+    expect(store.mock.calls[0]?.[0]).toMatchObject({ currentUntil: '2026-12-08' })
+    expect(eventStore.mock.calls[0]?.[0]).not.toHaveProperty('currentUntil')
   })
 
   it('refuses a body the area could not read, with its problems, and stores nothing', async () => {

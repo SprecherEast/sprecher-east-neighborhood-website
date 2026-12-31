@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test'
 
-import { expect } from './test'
+import { expect, hydrated } from './test'
 
 /** The header's account links: in the bar on a desktop, in the menu on a phone (#281). */
 async function accountLinks(page: Page) {
   const openMenu = page.getByRole('button', { name: 'Open menu' })
   if (await openMenu.isVisible()) {
+    await hydrated(openMenu)
     await openMenu.click()
     return page.getByRole('dialog')
   }

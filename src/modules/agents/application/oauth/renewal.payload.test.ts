@@ -29,7 +29,7 @@ let clientId: string
 
 beforeAll(async () => {
   ;({ payload, admin, agent, clientId } = await bootOAuth())
-}, 60_000)
+})
 
 describe('refreshing', () => {
   it('renews access and rotates the refresh token, so the old one stops working', async () => {

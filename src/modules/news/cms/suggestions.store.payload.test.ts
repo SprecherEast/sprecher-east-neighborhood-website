@@ -1,6 +1,7 @@
 import { ValidationError } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import type { SuggestedPost } from '@/platform/lib'
 import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
 import { refusalCause } from '@/platform/payload/suggestionStore'
 import { failAStepAfterSaving } from '@/platform/payload/testing/inMemoryPayload'
@@ -115,6 +116,52 @@ describe('an id that is no stored id', () => {
 
     expect(answer).toEqual({ status: 'refused' })
     expect((await desk.read(id))?.draft.title).toBe(suggestion().title)
+  })
+})
+
+describe('"Current until" (#1817)', () => {
+  const activeUntilOf = async (id: string) =>
+    (
+      await harness().payload.findByID({
+        collection: 'posts',
+        id: Number(id),
+        depth: 0,
+        draft: true,
+        overrideAccess: true,
+      })
+    ).activeUntil
+
+  it('stores the day a suggested post is current until as the admin stores a day, or none', async () => {
+    const post: SuggestedPost = { ...suggestion(2), currentUntil: '2026-12-08' }
+    const filed = await postSuggestions(await harness().request()).intake.store(post, FILING)
+    if (filed.status !== 'stored') throw new Error('not stored')
+    expect(await activeUntilOf(filed.id)).toBe('2026-12-08T12:00:00.000Z')
+
+    expect(await activeUntilOf(await stored(false))).toBeNull()
+  })
+
+  it('changes the day the same way, clears it, and keeps it when a save does not name it', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const how = { decision: 'Edited.', versionOnly: false }
+    await desk.saveDraft(id, { currentUntil: '2026-12-08' }, how)
+    await desk.saveDraft(id, { title: 'Changed' }, how)
+    expect(await activeUntilOf(id)).toBe('2026-12-08T12:00:00.000Z')
+    await desk.saveDraft(id, { currentUntil: null }, how)
+    expect(await activeUntilOf(id)).toBeNull()
+  })
+
+  it('reads the day back as a calendar day, or none (#2206)', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const dayRead = async () => (await desk.read(id))?.draft.currentUntil
+    expect(await dayRead()).toBeNull()
+    await desk.saveDraft(
+      id,
+      { currentUntil: '2026-12-08' },
+      { decision: 'Set.', versionOnly: false },
+    )
+    expect(await dayRead()).toBe('2026-12-08')
   })
 })
 

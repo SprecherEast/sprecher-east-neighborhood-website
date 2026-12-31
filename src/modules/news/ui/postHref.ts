@@ -16,13 +16,6 @@ export function postHref({ kind, slug }: Pick<PostSummary, 'kind' | 'slug'>): st
   return documentHref(CONTENT_TYPE[kind], slug)
 }
 
-/** `post` with the address of its page, for a screen that names it (the post page's metadata). */
-export function withPostHref<T extends Pick<PostSummary, 'kind' | 'slug'>>(
-  post: T,
-): T & { href: string } {
-  return { ...post, href: postHref(post) }
-}
-
 /**
  * The address a post is published at, from the slug its store gave, for another area's redirect
  * (#1919). `null` when there is no slug, or it isn't one safe part of an address, so a redirect

@@ -19,6 +19,7 @@ const post: PostSummary = {
   description: 'What the council decided.',
   image: null,
   source: null,
+  currentUntil: null,
 }
 
 describe('PostCard source line (#483)', () => {

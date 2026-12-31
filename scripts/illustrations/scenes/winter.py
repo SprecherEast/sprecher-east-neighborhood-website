@@ -10,11 +10,11 @@ def scene_winter():
     b+=person(700,828,.7,shirt="#4f8fc0",pants="#2b3556",skin="#b9825c",hat="beanie",cap=YEL)
     # ski trail tracks
     b+=f'<g stroke="#9db7c6" stroke-width="4" fill="none" stroke-linecap="round"><path d="M40,862 Q200,850 380,884"/><path d="M40,878 Q200,866 380,899"/></g>'
-    b+=person(300,880,.66,shirt="#e8b83b",pants=NAVY,skin="#a8714f",hat="beanie",cap=RED)
+    b+=person(300,880,.66,shirt=GOLDEN,pants=NAVY,skin="#a8714f",hat="beanie",cap=RED)
     b+=f'<g stroke="{NAVY}" stroke-width="5" stroke-linecap="round"><line x1="250" y1="884" x2="368" y2="884"/><line x1="268" y1="890" x2="386" y2="890"/></g>'
     random_flakes=[(70*i%900+30,(i*97)%360+200) for i in range(1,26)]
     for fx,fy in random_flakes:
         if fx<260 and fy<200: continue
-        b+=f'<circle cx="{fx}" cy="{fy}" r="4" fill="#fff" stroke="{NAVY}" stroke-width="1.5" opacity=".85"/>'
+        b+=flake(fx,fy,4,opacity=".85")
     b+=panel(["Winter at","Door Creek"],["Ice rink","Ski trails","Fireplace pavilion","Open once it is cold"])
     return b

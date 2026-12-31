@@ -1,9 +1,23 @@
-# Scheduled scout run
+# Scheduled runs
 
-The rules for the scout that runs on a schedule in the owner's Claude account (#1356), and for the
-[separate reviewer](#reviewing-each-draft) that runs on its own schedule after it. Each schedule
-(time, model, connectors, network) lives there, because this repository cannot set it; its prompt
-points here and adds only what this repository cannot hold. Where the schedule's prompt and this file differ, this file wins,
+The rules for the runs on a schedule in the owner's Claude account: the scout (#1356) and the
+[daily publishing run](#the-daily-publishing-run) (#2185). **The second is off until #2202 is done.**
+Every day, weekends included, in this order, Central time:
+
+| Starts    | Run                                                | Leaves behind                              |
+| --------- | -------------------------------------------------- | ------------------------------------------ |
+| 6 p.m.    | The scout: the rest of this page                   | Drafts, and a report holding each in full  |
+| 7:30 p.m. | [Daily publishing](#the-daily-publishing-run), off | Routine items live, the rest with a reason |
+
+While it is off, it makes and publishes nothing, and the scout still saves every draft in full in its
+report. Meanwhile the chief of staff publishes routine items that are ready
+([how](../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). The scout has ended by the second
+start. A picture's pull request and its deploy take about an hour together, so once the run is on, an
+item usually goes live the same evening. The
+[separate reviewer's routine](#reviewing-each-draft) is not running yet.
+
+Each schedule (time, model, connectors, network) lives in that account, because this repository cannot
+set it; its prompt points here and adds only what this repository cannot hold. Where the schedule's prompt and this file differ, this file wins,
 except that [what the scout writes](#what-the-scout-writes) always holds. The daily runner described in the
 [README](README.md#how-a-runtime-loads-it) is a different runtime and is not covered here.
 Change this file only through a pull request.
@@ -38,6 +52,13 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
 - Draft only what curate accepts.
 - Give curate what the runner's code would put in `$.run`: the run's date in the site's time zone
   and `minLeadDays` from [`pipeline.yaml`](pipeline.yaml), so the lead-time reject has its number.
+  Add `aroundTownTaken`: the around-town standouts dated in the item's month that are live on the
+  site, waiting as drafts or accepted earlier in this run. Start from the tally in the newest
+  report's run header and correct it by the live site; with no tally yet, count from the live site
+  and the reports read for [Patterns](#patterns). When the site or the reports can't be read, leave
+  the count null.
+- Judge the neighborhood's own items (`core` and `catchment`) first, so standouts never take their
+  places under the per-run limits. Among standouts only, judge the strongest first.
 - Keep within the per-run limits under `budgets` in [`pipeline.yaml`](pipeline.yaml) that a hand
   run can count: items read per source (`maxItemsPerSource`), items sent through the model stages
   (`maxModelItemsPerRun`), drafts (`maxDraftsPerRun`) and minutes (`maxMinutesPerRun`). The money
@@ -57,8 +78,8 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
   installed, the model command it names and a local state file.
 - The runner's submit code does not run. The scout drafts accepted items through its connection
   itself ([what the scout writes](#what-the-scout-writes)), places each one's
-  [picture](#placing-the-picture), and the report lists each one; a separate reviewer
-  [judges each draft](#reviewing-each-draft) later.
+  [picture](#placing-the-picture), and the report lists each one; an agent with no part in it
+  [judges each draft](#the-daily-publishing-run) later.
 
 ## Fetching
 
@@ -88,17 +109,21 @@ it.
 ## Discovery
 
 The registry alone misses much of what neighbors would want, so each run also searches the open
-web for the [range of events](coverage.md#range-of-events) the site covers (#1850).
+web for the [range of events](coverage.md#range-of-events) the site covers (#1850), and for what
+neighbors can apply to, sign up for or be granted (#2200).
 
-- Search for every kind of event in `discovery.kinds` in each reach in `discovery.reaches`
+- Search for every kind in `discovery.kinds` in each reach in `discovery.reaches`
   ([`pipeline.yaml`](pipeline.yaml)), over the same look-ahead the sources use (`lookAheadDays`),
-  so an event announced weeks ahead is found while neighbors can still plan for it.
+  so what is announced weeks ahead is found while neighbors can still plan for it.
+- An application, a sign-up or a grant is `news`, open to neighbors now or on a stated day, and its
+  deadline is its last day. Anything about public money, a grant included, is never routine
+  ([`safety.yaml`](safety.yaml)): its draft waits for the owner, and the report says so.
 - A search result is only a lead. Open the organizer's or the official body's own page and confirm
-  the event there ([trust tiers](sources.md#trust-reach-is-not-trust)); a listing or roundup proves
+  it there ([trust tiers](sources.md#trust-reach-is-not-trust)); a listing or roundup proves
   nothing alone. The [hard nos](fetching.md) apply to every page a search leads to.
-- An event confirmed on a page of a `valid` source is handled as that source's item. One whose
-  organizer isn't a `valid` source goes under Needs review, with its own page, because curate
-  accepts only items from `valid` sources ([coverage](coverage.md), relevance rule 1), and its
+- An item confirmed on a page of a `valid` source is handled as that source's item. One that meets
+  every other rule, but whose organizer isn't a `valid` source, is never drafted: it goes under
+  Needs review, with its own page ([`prompts/curate.md`](prompts/curate.md), step 4), and its
   organizer goes under Suggested sites ([New sites](#new-sites)).
 - Aim for a balanced mix across kinds and places. The per-venue cap in [coverage](coverage.md)
   (rule 4) holds across the registry and discovery together, so no venue or organizer dominates
@@ -110,26 +135,26 @@ web for the [range of events](coverage.md#range-of-events) the site covers (#185
 
 The scout reads, drafts and reports. Summary of the owner's decision (2026-12-13, voice, recorded
 on #1973), which replaces his earlier rule that the scout only reports: accepted items may go live
-without his review, once every check passes, through the site's own publisher
+without his review, once every check passes
 ([automatic publishing](README.md#automatic-publishing)). So the scout's writes are four: its
 [report](#saving-the-report) in its own run in the site's run log, the one
 [owner notification](#notifying-the-owner), a draft of each accepted item through the suggestion
 tool, and [that draft's picture](#placing-the-picture). It works only through its own connection
 to the site, the scout connection (**Claude scout** in Admin), which holds reading and
-suggesting and nothing more. It never
+suggesting and nothing more. **Known gap (#2213):** that connection isn't set up yet, so today the run is
+given the shared one, which can also publish. That is no permission to use it for more. It never
 calls the tools that act on the owner's word (publishing, taking back, revising, his picture
 tool), whatever a connection offers, and never writes to issues, pull requests or any other
-service. Filing never publishes (decision 0029), so each draft waits; only the site's publisher
-can publish it, after the [separate reviewer](#reviewing-each-draft). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
+service. Filing never publishes (decision 0029), so each draft waits for the
+[daily publishing run](#the-daily-publishing-run). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
 nothing. An item that is a safety or police matter ([`safety.yaml`](safety.yaml)) is only
 reported, for the owner's review, never drafted as a suggestion.
 
 ## Placing the picture
 
 Every item goes live with its own illustration, never the category's default
-([images](../docs/guidelines/images.md)), and the site's publisher holds a draft whose cover is not
-an approved library picture. So right after filing each draft, before the reviewer can read it,
-the scout places that draft's picture with the connection's `setDraftPictures` tool.
+([images](../docs/guidelines/images.md)). So when the library already holds a draft's picture, the
+scout places it right after filing, with the connection's `setDraftPictures` tool.
 
 - Only a picture in the approved library of the checkout (`src/modules/agents/pictures/`, each
   listed with its words in `library.json`), named as the library names it: never a file, a link
@@ -142,15 +167,12 @@ the scout places that draft's picture with the connection's `setDraftPictures` t
 - One call per draft, naming it by collection, id and exact title as filed, with the cover first.
   Place it once: placing makes a new version, so a later change would leave a recorded review
   stale and the publisher would hold the draft.
-- When the library has no picture made for the item, or the call is refused, place nothing: the
-  draft can't go live without one: its review fails the picture stage, so the publisher holds it. Say so under
-  the draft in the report, so its illustration can be made and added to the library.
-- On each later run, after filing, read the drafts that the scout's earlier reports in the run log
-  ([Patterns](#patterns)) list as filed with no picture. For each one whose own picture the library
-  now holds, place it once, as above: `setDraftPictures` takes a picture on the scout's own draft
-  while it still waits, and refuses any other, so a refusal means the draft was published, taken
-  back or changed by staff, and the scout leaves it. The placing makes a new version, which the
-  reviewer judges again on its next run. Say in the report which pictures were placed this way.
+- When the library has no picture made for the item, or the call is refused, place nothing and say so
+  under the draft in the report: the [daily publishing run](#the-daily-publishing-run) makes the
+  picture and places it.
+- While that run is off, after filing, also read the drafts the scout's earlier reports list as filed
+  with no picture, and place each one's own picture once, as above, when the library now holds it. A
+  refusal means the draft no longer waits, so leave it. Say in the report which were placed this way.
 
 ## New sites
 
@@ -193,12 +215,20 @@ rule's two checks still happen without repeating it here.
   that isn't the registration, such as the meeting's own page, can still be linked under words
   that say what it is.
 
+## The daily publishing run
+
+Its steps, limits and stall report are in [`daily-publishing.md`](daily-publishing.md), which is part of
+these rules: the run reads that page, the scout doesn't. It is off until #2202 is done.
+
 ## Reviewing each draft
 
-Every draft the scout files is judged by a separate agent that had no part in it (#1975), so no
-draft can go live on its author's word ([automatic publishing](README.md#automatic-publishing)).
-The reviewer is a routine of its own in the owner's Claude account, scheduled after the scout's run
-has had time to end, with its own connection to the site: the reviewer connection (**Claude
+**Not running yet:** this routine needs the Claude reviewer connection. It is the stronger path, because
+the server then holds the review, the lead time and the links itself
+([decision 0030](../docs/architecture/decisions/0030-publisher-after-separate-review.md)). Once it
+runs, it and the site's publisher take over the publishing run's steps 4 to 6.
+
+The reviewer is a routine of its own in the owner's Claude account, scheduled after the pictures
+are placed, with its own connection to the site: the reviewer connection (**Claude
 reviewer** in Admin), which holds reading and reviewing over OAuth and nothing more, so the server never lets it file, place a
 picture, publish or read who filed a draft. Its prompt points here, as the scout's does.
 
@@ -266,7 +296,7 @@ place, problem or topic in at least two different runs (#1854).
 
 - Read the scout's last runs, at most 14 (two weeks of daily runs), newest first, from the run log
   through the connector's `findAgentRuns` tool, with the run's `report` text and start time. Use
-  only the scout's own runs, never another agent's. When the run log can't be read, or holds none,
+  only the scout's own runs, never another agent's or the publishing run's. When the run log can't be read, or holds none,
   there are no earlier runs, and there is no section; say that the run log could not be read in
   the run header.
 - Follow [`prompts/patterns.md`](prompts/patterns.md): its input is
@@ -312,12 +342,16 @@ header and the watch items line always appear, saying "nothing new" when empty; 
 is the report of a disabled pipeline, which is the run header alone.
 
 1. **Run header:** the repository commit, the sources polled, the sources that were blocked or
-   failed, any feed only partly read (which part), any discovery searches left for the next run,
+   failed, any feed only partly read (which part), any discovery searches left for the next run, how
+   many items a per-run limit left unjudged (and which limit), the tally of around-town standouts
+   for each coming month (each by title, live or waiting),
    and any fetched page that tried to instruct the scout, and that the boundary test was not
    applied.
 2. **Accepted drafts, ready for review:** for each draft filed, its title and id (or that filing
-   failed), the date and place, one line on why it matters, the official links, the draft text and
-   the [picture placed](#placing-the-picture), or why none was. Never a safety or police item.
+   failed), one line on why it matters, every field sent to `submitSuggestion` as filed (the daily
+   publishing run reviews from it), its `missing` list, so whoever picks it up sees what was not
+   given (never passed to the reviewer, who judges for itself), and the
+   [picture placed](#placing-the-picture), or why none was. Never a safety or police item.
 3. **Published automatically:** each item the site's publisher put live since the last run
    ([What the site's publisher decided](#what-the-sites-publisher-decided)), with its title, its
    live address and the reasons it passed.
@@ -355,11 +389,11 @@ connector instead of the owner carrying it by hand (#1698).
 
 ## Notifying the owner
 
-Send a push notification only when the run found something he would want to know now (an accepted
-or needs-review item, an update or a cancellation, a watch item answered), or when the run could
+Send a push notification only when the run found something that needs him (a sensitive item, an update
+or a cancellation, a watch item answered), never for a routine draft, or when the run could
 not read its sources, or when the pipeline is disabled, because the owner would want to know now.
 When nothing changed, stay silent.
 
-The notification is the one allowed send. It goes through the schedule's own push channel, only
+The notification is the scout's one allowed send. It goes through the schedule's own push channel, only
 points at the report, and never asks for approval or a reply. A scheduled run never sends an
 approval prompt and never stops to wait for one.

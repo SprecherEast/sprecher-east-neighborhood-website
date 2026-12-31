@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CircleDashed, Clock } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Badge, type BadgeProps } from '@/platform/ui/Badge'
 import { Link } from '@/platform/ui/Link'
 

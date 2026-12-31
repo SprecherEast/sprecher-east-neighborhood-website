@@ -3,18 +3,12 @@ to the brim with books on the sale table, a "$5 a bag" tag hanging from its hand
 books waiting beside it. Close up and drawn at one scale; the wall above stays clear for the date
 badge. The panel carries the facts."""
 from ..parts import *
+from ..props import BOOKS, book, crate_front
 
 PANEL = (["Pop-up", "book sale"], ["Sat., Dec. 12", "9:30 a.m. to 4:30", "$5 a bag after 3:30", "Pinney Library atrium"])
 WALL = "#e8e1d2"; TABLE = "#2f7a3f"
 PPM = 1000         # a close view of the table top
 TOP = 700          # the table top
-BOOKS = ("#c0392b", "#4f8fc0", "#f2b632", "#7d3c98", "#2f7a3f", "#e3dcc8", "#a8714f", "#1f2a44", "#d9532f")
-
-
-def book(x, y, w, h, c, tilt=0):
-    """One book standing on (x, y), w by h pixels, with a spine band, tilted by `tilt` degrees."""
-    return (f'<g transform="rotate({tilt} {x + w / 2:g} {y:g})"><rect x="{x:g}" y="{y - h:g}" width="{w:g}" height="{h:g}" rx="4" fill="{c}" {O}/>'
-            f'<rect x="{x + 4:g}" y="{y - h * .78:g}" width="{w - 8:g}" height="{h * .08:g}" fill="#ffffff" opacity=".7"/></g>')
 
 
 def tote(cx, y, ppm, w=.42, h=.38):
@@ -57,8 +51,7 @@ def crate(x, y, ppm, w=.4, h=.22):
         bw = 30 + (i * 9) % 16
         g += book(bx, y - H_ + .1 * ppm, bw, .13 * ppm + (i * 13) % 30, BOOKS[(i + 3) % 9])
         bx += bw + 3; i += 1
-    g += f'<rect x="{x:g}" y="{y - H_ + .08 * ppm:g}" width="{W_:g}" height="{H_ - .08 * ppm:g}" fill="#c8a06a" {O}/>'
-    g += "".join(f'<path d="M{x:g},{y - H_ + .08 * ppm + k * (H_ - .08 * ppm) / 3:g} l{W_:g},0" stroke="#a8804e" stroke-width="5"/>' for k in (1, 2))
+    g += crate_front(x, y, W_, H_ - .08 * ppm, "#c8a06a", "#a8804e")
     return g
 
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 

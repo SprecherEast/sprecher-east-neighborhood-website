@@ -42,7 +42,7 @@ def bus(x, y, ppm, length=12.2, flip=False):
     g += f'<rect x="{x + L - 1.5 * ppm:g}" y="{y - Hh + .3 * ppm:g}" width="{1.3 * ppm:g}" height="{2.3 * ppm:g}" rx="6" fill="{GLASS}" {O}/>'  # front door
     g += f'<rect x="{x + L - 1.2 * ppm:g}" y="{y - Hh + .1 * ppm:g}" width="{1.0 * ppm:g}" height="{.22 * ppm:g}" fill="#111827"/>'
     for wx in (x + 2.2 * ppm, x + L - 2.7 * ppm):
-        g += f'<circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.5 * ppm:g}" fill="#2b2b36" {O}/><circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.2 * ppm:g}" fill="#9aa3b2"/>'
+        g += f'<circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.5 * ppm:g}" fill="{SHOE}" {O}/><circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.2 * ppm:g}" fill="#9aa3b2"/>'
     return g
 
 

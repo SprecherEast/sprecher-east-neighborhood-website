@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { IMAGE_QUALITIES } from '@/imageQualities'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import {
   resolveBandBackdrop,
   type BackdropSize,

@@ -40,7 +40,7 @@ beforeAll(async () => {
   ;({ payload, config } = await bootPayload())
   mcp = mcpClient(config)
   admin = await createAccount(payload, 'admin', 'ana')
-}, 60_000)
+})
 
 describe('an API key', () => {
   const key = (n: number) => `scope-suite-key-${n}-0123456789abcdef`

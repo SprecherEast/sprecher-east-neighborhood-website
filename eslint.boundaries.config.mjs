@@ -180,8 +180,20 @@ export const RAW_DATA = [`data/!(${ADAPTER_NAME}).ts`, 'data/*.tsx', 'data/*/**'
 
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
+// What the developer pages (developer/, a second Next.js project, #1530) may not import of src/:
+// an area's files other than index.ts and server.ts, the app shell, the seed, a root file (#2156)
+const NOT_FOR_DEVELOPER = [
+  {
+    to: {
+      element: { type: 'module', fileInternalPath: `!${entries('index', 'server')}` },
+    },
+  },
+  { to: { element: { type: ['app', 'seed'] } } },
+  { to: { file: { categories: 'root' } } },
+]
+
 export const boundariesConfig = {
-  files: ['src/**/*.{ts,tsx}'],
+  files: ['src/**/*.{ts,tsx}', 'developer/**/*.{ts,tsx}'],
   plugins: { boundaries },
   settings: {
     'boundaries/elements': [
@@ -191,6 +203,7 @@ export const boundariesConfig = {
       // The one template folder that stays: seed data and its script. ESLint skips it (and the
       // generated migrations/ and app/(payload)/), so only its importers are checked.
       { type: 'seed', pattern: 'src/endpoints/seed', partialMatch: false },
+      { type: 'developer', pattern: 'developer', partialMatch: false },
     ],
     'boundaries/files': [
       // Root files (payload.config.ts, proxy.ts) belong to no element; this makes them checked
@@ -461,6 +474,11 @@ export const boundariesConfig = {
             from: [APP_SOURCE, ROOT_SOURCE],
             disallow: ADAPTER_KIT_BUT_SITE,
             message: `The app shell uses platform services only through what they export for it, never the Payload adapter kit but its listed ${PAYLOAD_SITE_FOLDER.slice('src/'.length)} folder: ask the area for what the page needs (G10)`,
+          },
+          {
+            from: { element: { type: 'developer' } },
+            disallow: NOT_FOR_DEVELOPER,
+            message: `The developer pages import a business area only through its index.ts and server.ts, and never the app shell, the seed or a root file of src/ (${rule(2)}, #2156)`,
           },
         ],
       },

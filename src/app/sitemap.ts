@@ -6,7 +6,7 @@ import { RESOURCE_GROUPS, resourceGroupHref } from '@/modules/directory'
 import { EVENTS_SITEMAP_CACHE_TAG } from '@/modules/events'
 import { listEventSlugs } from '@/modules/events/server'
 import { POSTS_SITEMAP_CACHE_TAG } from '@/modules/news'
-import { listPostSlugs } from '@/modules/news/server'
+import { hasPastNews, listPostSlugs } from '@/modules/news/server'
 import { PAGES_SITEMAP_CACHE_TAG } from '@/modules/site'
 import { listPageSlugs } from '@/modules/site/server'
 import { CONFIRM_EMAIL_PATH } from '@/modules/verification'
@@ -57,12 +57,19 @@ const pageEntries = cachedList(PAGES_SITEMAP_CACHE_TAG, async () => {
   ]
 })
 
-const postEntries = cachedList(POSTS_SITEMAP_CACHE_TAG, async () =>
-  (await listPostSlugs()).map(({ slug, updatedAt }) => ({
-    path: documentHref('posts', slug),
-    lastModified: updatedAt,
-  })),
-)
+// Past news (#1817) leads the posts while it holds one: an empty list page isn't worth a crawl.
+// Its posts stay listed at their own addresses either way
+const postEntries = cachedList(POSTS_SITEMAP_CACHE_TAG, async () => {
+  const [posts, pastNews] = await Promise.all([listPostSlugs(), hasPastNews()])
+
+  return [
+    ...(pastNews ? [{ path: '/past-news', lastModified: new Date().toISOString() }] : []),
+    ...posts.map(({ slug, updatedAt }) => ({
+      path: documentHref('posts', slug),
+      lastModified: updatedAt,
+    })),
+  ]
+})
 
 const eventEntries = cachedList(EVENTS_SITEMAP_CACHE_TAG, async () =>
   (await listEventSlugs()).map(({ slug, updatedAt }) => ({

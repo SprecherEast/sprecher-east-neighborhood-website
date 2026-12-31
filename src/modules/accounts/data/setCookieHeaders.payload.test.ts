@@ -89,7 +89,7 @@ beforeAll(async () => {
   cy = { email: account.email, password: testPassword('cy'), id: account.id }
   session = await import('./session')
   vi.useFakeTimers({ toFake: ['Date'], now: NOW })
-}, 60_000)
+})
 
 afterAll(() => {
   vi.useRealTimers()

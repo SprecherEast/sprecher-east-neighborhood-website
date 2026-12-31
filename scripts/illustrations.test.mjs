@@ -86,6 +86,101 @@ describe('illustration generator', () => {
     expect(summary.scenes.length).toBeGreaterThanOrEqual(7)
   })
 
+  // CI has no Poppins, so the panel check there measures with the table in glyph_widths.py. It must
+  // agree with the font, or a line that fits on an author's machine fails in CI.
+  const NO_FONT = `
+from scripts.illustrations import measure
+measure._font = lambda *a, **k: None
+`
+
+  it('fits every panel of every scene with the font lookup forced off', () => {
+    const r = run(
+      NO_FONT +
+        FIND +
+        `
+print(json.dumps(b.build(list(b.SCENES))[1]))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(JSON.parse(r.stdout)).toEqual([])
+  })
+
+  it.skipIf(!hasFont)(
+    'measures every panel line without the font within 1% of Poppins, never clearly under',
+    () => {
+      const r = run(
+        FIND +
+          `
+from scripts.illustrations import measure, settings as s
+lines = set()
+for draw in b.SCENES.values():
+    parts.PANELS.clear(); draw()
+    for p in parts.PANELS:
+        lines |= {(t, 'bold', s.TITLE_SIZE) for t in p['title']} | {(t, 'semibold', s.BULLET_SIZE) for t in p['bullets']}
+real = {l: measure.text_width(l[0], l[2], l[1]) for l in lines}
+measure._font = lambda *a, **k: None
+ratios = [(measure.text_width(t, size, w) / real[(t, w, size)], t) for t, w, size in lines]
+print(json.dumps([len(ratios), [x for x in ratios if not .999 <= x[0] <= 1.01]]))`,
+      )
+      expect(r.stderr).toBe('')
+      const [count, off] = JSON.parse(r.stdout)
+      expect(count).toBeGreaterThan(50)
+      expect(off).toEqual([])
+    },
+  )
+
+  it('takes a character the table does not hold to be as wide as its widest', () => {
+    const r = run(
+      NO_FONT +
+        `from scripts.illustrations.glyph_widths import ADVANCES
+print([measure.text_width(chr(0x2603), 1000, w) == max(ADVANCES.values()) for w in ('bold', 'semibold')])`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('[True, True]')
+  })
+
+  it.skipIf(!hasFont)('holds the width table that the installed font gives', () => {
+    const r = run(
+      `from scripts.illustrations import measure
+print(measure.table_source() == open('scripts/illustrations/glyph_widths.py').read())`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('True')
+  })
+
+  it('does not measure with another font that stands in for a missing Poppins', () => {
+    const r = run(
+      `import subprocess
+from scripts.illustrations import measure
+subprocess.check_output = lambda *a, **k: b'DejaVu Sans|Bold|/usr/share/fonts/DejaVuSans-Bold.ttf'
+print(measure.has_font())`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('False')
+  })
+
+  // The published bullets are drawn with Bold, so "semibold" asks for Bold by name, even where a real
+  // SemiBold is installed. Any other style in Bold's place counts as no font.
+  it('measures both weights with Poppins Bold and refuses any other style', () => {
+    const r = run(
+      `import subprocess
+from scripts.illustrations import measure
+asked = []
+def answer(style):
+    def fc_match(command, **k):
+        asked.append(command[-1])
+        return f'Poppins|{style}|/fonts/{style}.ttf'.encode()
+    subprocess.check_output = fc_match
+    return [measure._font_file(w) for w in ('bold', 'semibold')]
+print(answer('Bold'), set(asked))
+print([answer(s) for s in ('SemiBold', 'SemiBold,Regular', 'Medium,Regular', 'Bold Italic')])`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim().split('\n')).toEqual([
+      "['/fonts/Bold.ttf', '/fonts/Bold.ttf'] {'Poppins:bold'}",
+      '[[None, None], [None, None], [None, None], [None, None]]',
+    ])
+  })
+
   it('fails a scene that has no text panel', () => {
     const r = run(
       FIND +
@@ -146,6 +241,44 @@ print(arms(parts.person(0, 0)), arms(parts.person(0, 0, arm="none")), 'circle cx
     )
     expect(r.stderr).toBe('')
     expect(r.stdout.trim()).toBe('2 0 True')
+  })
+
+  it('draws a person walking in winter clothes only when a scene asks for it', () => {
+    const r = run(
+      `from scripts.illustrations import parts
+stands = parts.person(100, 500)
+walks = parts.person(100, 500, walk={'mittens': '#123456', 'holds': (40, 400)})
+shoes = parts.person(100, 500, walk={'mittens': '#123456', 'snowshoes': True})
+box = parts.PLACED[1]
+print('#123456' in stands, stands == parts.person(100, 500, walk=None), walks.count('fill="#123456"'), 'cx="-60.0" cy="-100.0"' in walks, box['kind'], box['box'][0] < 40, shoes.count('rx="29"'), walks.count('rx="29"'))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('False True 2 True person True 2 0')
+  })
+
+  it('shows a person from behind, all hair and no face, only when a scene asks for it', () => {
+    const r = run(
+      `from scripts.illustrations import parts
+front = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none')
+back = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back=True)
+long = parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back='long')
+head = lambda svg, c: f'r="13" fill="{c}"' in svg
+print(head(front, '#aabbcc'), head(back, '#aabbcc'), head(back, '#123456'), long.count('fill="#aabbcc"'), front == parts.person(100, 500, skin='#aabbcc', hair='#123456', arm='none', back=False))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('True False True 1 True')
+  })
+
+  it('forks a leafless tree to its twigs within the same box, only when asked', () => {
+    const r = run(
+      `import re
+from scripts.illustrations import parts
+plain, fine = parts.bare_tree(500, 600, 400), parts.bare_tree(500, 600, 400, fine=True)
+pts = [(float(a), float(b)) for a, b in re.findall(r'[ML](-?[\\d.]+),(-?[\\d.]+)', fine)]
+print(plain.count('<path'), len(pts) > 200, min(x for x, _ in pts) >= 355, max(x for x, _ in pts) <= 645, min(y for _, y in pts) >= 199.9, parts.PLACED[0]['box'] == parts.PLACED[1]['box'])`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('7 True True True True True')
   })
 
   it('scales everything drawn in a scene from one named setting', () => {
@@ -240,8 +373,8 @@ for name in ('trash', 'thanksgiving'): print(hashlib.sha256(SCENES[name]().encod
     )
     expect(r.stderr).toBe('')
     expect(r.stdout.trim().split('\n')).toEqual([
-      '4823ac58bdfb2ed2e33bd56a3b73d3254bf898b623d2df522f5b371265863e0f',
-      'c75f821c9024ab608968474aaa59234b42ae9ece84d8101a220a09b8e9c1d80e',
+      '9b0e50066589ff300820ca7d8aa79f745a642082f874e1e94ea2399fbd22285b',
+      '2c68e0c848be5c6ccd9793ea6f10d0079d51b78b066b0a8b5d9ecd134ad075bc',
     ])
   })
 
@@ -938,7 +1071,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(12)
+      expect(names).toHaveLength(24)
       expect(problems).toEqual([])
     })
 

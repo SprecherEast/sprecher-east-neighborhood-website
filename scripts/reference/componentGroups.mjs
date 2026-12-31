@@ -9,7 +9,7 @@ export const COMPONENT_GROUPS = [
     slug: 'actions',
     title: 'Actions',
     intro:
-      'Buttons and links. `Button` is the only thing that draws a button; `Link` only ever looks like text; `SegmentedControl` joins a few options into one picker; `BrandLogo` is the mark on a button for a way to sign in.',
+      'Buttons and links. `Button` is the only thing that draws a button; `Link` only ever looks like text; `SegmentedControl` joins a few options into one picker; `BrandLogo` is the mark on a button for a way to sign in; `Logo` is the name of the site, and `LogoLink` leads home with it.',
     components: [
       'Button',
       'ButtonRow',
@@ -18,6 +18,8 @@ export const COMPONENT_GROUPS = [
       'LinkButton',
       'SegmentedControl',
       'BrandLogo',
+      'Logo',
+      'LogoLink',
     ],
   },
   {
@@ -129,7 +131,6 @@ export const COMPONENT_GROUPS = [
       'PopoverMenu',
       'PopoverMenuItem',
       'RelatedLinks',
-      'LivePreviewListener',
       'VersionCheck',
       'NavigationProgress',
       'LinkPending',

@@ -67,7 +67,7 @@ beforeAll(async () => {
   })
   reader = (await signIn(h.payload, h.admin, clientId, 'read suggest publish runs')).body
     .access_token
-}, 60_000)
+})
 
 beforeEach(async () => {
   await h.setSwitch(false)

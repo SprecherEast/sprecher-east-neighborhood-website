@@ -1,13 +1,16 @@
+import type { ItemId } from '../itemId'
 import type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   PostChanges,
   PostDraft,
   SuggestedEvent,
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import type { SuggestedPost } from '../suggestedPost'
 import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
@@ -23,8 +26,8 @@ import {
 
 export type { InMemorySuggestionsOptions } from './inMemoryShop'
 
-/** The draft of a suggested post. */
-export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
+/** The fields every draft starts with. */
+const itemDraftOf = (suggestion: SuggestedItem): ItemDraft => ({
   title: suggestion.title,
   summary: suggestion.summary,
   previewTitle: null,
@@ -35,9 +38,15 @@ export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
   categoryIds: suggestion.categoryIds,
 })
 
+/** The draft of a suggested post. */
+export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
+  ...itemDraftOf(suggestion),
+  currentUntil: suggestion.currentUntil ?? null,
+})
+
 /** The draft of a suggested event. */
 export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
-  ...postDraftOf(suggestion),
+  ...itemDraftOf(suggestion),
   day: suggestion.day,
   timeStart: suggestion.timeStart,
   timeEnd: suggestion.timeEnd,
@@ -104,6 +113,15 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
   shop: Shop<Suggestion, Draft, Changes>,
 ): Suggestions<Suggestion, Draft, Changes>['desk'] {
   const { items, save, act } = shop
+  /** Whether the version a caller names is no longer the latest of an item the store has. */
+  const isStale = (id: ItemId, version: string | undefined) => {
+    const item = items.get(id)
+    return (
+      item !== undefined &&
+      version !== undefined &&
+      shop.readOf(item).state.latestVersion !== version
+    )
+  }
   return {
     async read(id) {
       const item = items.get(id)
@@ -124,10 +142,7 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
     },
 
     async publish(id, { decision, approve, sourceRunId, version }) {
-      const stored = items.get(id)
-      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
-        return { status: 'stale' }
-      }
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(
           item,
@@ -162,10 +177,7 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
     },
 
     async takeBack(id, { decision, version }) {
-      const stored = items.get(id)
-      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
-        return { status: 'stale' }
-      }
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(item, { status: 'draft', moderationStatus: 'suggested' }, decision)
         item.live = null
@@ -173,7 +185,8 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       })
     },
 
-    async saveDraft(id, changes, { decision, versionOnly }) {
+    async saveDraft(id, changes, { decision, versionOnly, version }) {
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         // A full save is for an item that is not live: on a live one it would change the site
         if (!versionOnly && item.live) return { status: 'refused' }
@@ -231,7 +244,7 @@ export function inMemorySuggestions<
 
 /** A store of suggested posts. */
 export const inMemoryPostSuggestions = (
-  options: Partial<InMemorySuggestionsOptions<SuggestedItem, PostDraft, PostChanges>> = {},
+  options: Partial<InMemorySuggestionsOptions<SuggestedPost, PostDraft, PostChanges>> = {},
 ) => inMemorySuggestions({ toDraft: postDraftOf, ...options })
 
 /** A store of suggested events. */

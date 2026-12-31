@@ -1,7 +1,7 @@
 import { ChevronRight, Ellipsis } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Button } from '@/platform/ui/Button'
 import { PopoverMenu, PopoverMenuItem } from '@/platform/ui/dialogs/PopoverMenu.client'
 

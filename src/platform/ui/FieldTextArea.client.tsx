@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import type { ComponentProps } from 'react'
 
 import { controlVariants } from './controlVariants'

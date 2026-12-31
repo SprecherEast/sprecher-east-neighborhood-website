@@ -61,6 +61,7 @@ describe('toPostSummary', () => {
       description: 'Public hearings.',
       image: toImageRef(image),
       source: null,
+      currentUntil: null,
     })
   })
 
@@ -75,6 +76,7 @@ describe('toPostSummary', () => {
       description: null,
       image: null,
       source: null,
+      currentUntil: null,
     })
   })
 
@@ -209,6 +211,8 @@ describe('toSearchResult', () => {
       description: 'Public hearings.',
       image: toImageRef(image),
       source: null,
+      // Search lists every post, whatever its day, and the index doesn't copy it
+      currentUntil: null,
       cancelled: false,
     })
   })
@@ -233,6 +237,7 @@ describe('toSearchResult', () => {
       description: null,
       image: null,
       source: null,
+      currentUntil: null,
       cancelled: false,
     })
   })

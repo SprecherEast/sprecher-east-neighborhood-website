@@ -16,6 +16,7 @@ import { SidebarCTA } from '@/platform/ui/SidebarCTA'
 import {
   eventByline,
   eventHeaderProps,
+  eventHref,
   EventLocation,
   SidebarEvents,
   eventJsonLd,
@@ -25,7 +26,7 @@ import {
   listEventSlugs,
 } from '@/modules/events/server'
 import { Alert, Button } from '@/platform/ui'
-import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
+import { LivePreviewListener } from '@/platform/payload/site/LivePreviewListener.client'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { Text } from '@/platform/ui/Text'
 
@@ -53,7 +54,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   const { slug = '' } = await paramsPromise
   const decodedSlug = decodeURIComponent(slug)
-  const url = '/events/' + decodedSlug
+  const url = eventHref(decodedSlug)
   const event = await getEventBySlug(decodedSlug)
 
   if (!event) return <PayloadRedirects url={url} />
@@ -146,7 +147,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
     ...meta,
     openGraph: {
       ...(meta.openGraph ?? {}),
-      url: `/events/${event.slug}`,
+      url: eventHref(event.slug),
     },
   }
 }

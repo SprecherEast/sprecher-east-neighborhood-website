@@ -171,6 +171,7 @@ describe('replaceLinksIn', () => {
     expect(replaceLinksIn(null, [{ from: OLD, to: NEW }])).toEqual({
       content: null,
       unmatched: [0],
+      repeated: [],
     })
   })
 })

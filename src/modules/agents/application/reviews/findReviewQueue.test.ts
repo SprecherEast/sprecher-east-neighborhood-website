@@ -50,8 +50,20 @@ describe('the reviewer’s queue', () => {
           url: FILED_POST.sourceUrl,
           externalId: FILED_POST.externalId,
         },
+        activeUntil: null,
         event: null,
       },
+    ])
+  })
+
+  it('gives a post’s last current day, and none for an event (#2206)', async () => {
+    await h.file({ ...FILED_POST, currentUntil: '2026-12-26' })
+    await h.file(FILED_EVENT)
+    expect(
+      (await h.queue()).map(({ collection, activeUntil }) => [collection, activeUntil]),
+    ).toEqual([
+      ['events', null],
+      ['posts', '2026-12-26'],
     ])
   })
 

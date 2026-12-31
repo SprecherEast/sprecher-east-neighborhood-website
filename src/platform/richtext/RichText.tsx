@@ -15,7 +15,7 @@ import type {
 import { RichText as ConvertRichText } from '@payloadcms/richtext-lexical/react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import type { RichTextValue } from '@/platform/lib'
 import { documentHref } from '@/platform/lib/documentHref'
 import { Link } from '@/platform/ui/Link'

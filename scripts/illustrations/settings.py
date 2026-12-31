@@ -26,7 +26,6 @@ BULLET_LINE = 74
 PANEL_PAD = 40          # inner padding on the left
 PANEL_RIGHT_MARGIN = 24 # text may not come closer than this to the panel's right edge
 BULLET_INDENT = 48      # bullet text starts this far in from the panel's left edge
-GLYPH_EM = 0.53         # fallback glyph width in em when the font cannot be measured
 PANEL_MAX_HEIGHT = H - 80
 
 # The card overlays a date badge on an event's picture, top left. Measured on the live events page
@@ -36,7 +35,7 @@ PANEL_MAX_HEIGHT = H - 80
 CLEAR_ZONE = (0, 0, 420, 420)
 # The pictures of events: nothing of the drawn scene may reach into CLEAR_ZONE (build.py checks).
 # Posts have no badge, so their scenes are not listed here and use the whole canvas.
-EVENT_SCENES = ("marimba", "workshop", "nutcracker", "countdown", "book_sale", "pathways", "atmosphere", "needtobreathe")
+EVENT_SCENES = ("marimba", "workshop", "nutcracker", "countdown", "book_sale", "pathways", "atmosphere", "needtobreathe", "candle_trail", "physics_show", "community_dinner", "garver_birthday")
 # How an event's scene is drawn so it clears the badge: scaled by this, anchored at the bottom
 # right corner of the scene, which moves it down and to the right, away from the badge.
 EVENT_SCENE_SCALE = 0.72
@@ -53,6 +52,20 @@ TAN = "#d9b27c"; YEL = "#f2b632"; GLASS = "#bcd9e8"; BROWN = "#a8714f"
 # Skin tones for people, lightest first. A crowd mixes the lighter and the darker ones about evenly.
 SKIN_LIGHTEST = "#f0d6b0"; SKIN_LIGHT = "#d09a73"; SKIN_MID = "#b9825c"; SKIN_DARK = "#a8714f"; SKIN_DARKEST = "#8d5a3b"
 
+# Colours more than one scene uses, named by what they look like
+# Hair, and browns near it
+ESPRESSO = "#2a1d17"; CHESTNUT = "#5a3524"; UMBER = "#6b4b3a"; HAZEL = "#8a5a2b"; SANDY = "#c98f4a"; ASH = "#8d9099"; FROST = "#cfd2d8"
+# Clothes
+PINE = "#3f7f6b"; DENIM = "#4f6fb0"; BERRY = "#8a3f6e"; MOSS = "#5d7a4a"; MUSTARD = "#e0a030"; VIOLET = "#7d5ba6"; CARROT = "#e8772e"; FERN = "#3a9a5c"; JEANS = "#2b3556"
+# Trees and leaves, light to dark; a golden yellow, a strong red and a copper brown; dark shoes
+TREE_PALE = "#7fb877"; TREE_GREEN = "#6fae6c"; TREE_DARK = "#4f8e56"; GOLDEN = "#e8b83b"; CRIMSON = "#c0392b"; COPPER = "#b5652a"; SHOE = "#2b2b36"
+# Things: metal, cloth and its folds, paper, cut wood, a wooden handle
+SILVER = "#c9d0dc"; LINEN = "#f7f1e6"; LINEN_FOLD = "#dccfb8"; PAPER = "#fffaf0"; CUT_WOOD = "#f0d9b0"; HANDLE = "#c9a06a"
+# Rooms: a grey floor, the library's wall, light wood with its seams and its edge
+FLOOR_GREY = "#8f949c"; LIBRARY_WALL = "#e9e3d6"; LIGHT_WOOD = "#d9ae74"; LIGHT_WOOD2 = "#c39255"; LIGHT_WOOD3 = "#b98554"
+# Food: mashed potatoes, green vegetables, pie crust and biscuits, roast meat
+MASHED = "#f7e9bd"; GREENS = "#5f8f4a"; PIE_CRUST = "#dba45c"; ROAST = "#c9782f"
+
 # Rules the build checks by itself (checks.py). Parts register what they draw (parts.place), and
 # these named values decide what fails. Change one here, never in a scene.
 #
@@ -62,7 +75,7 @@ SKIN_LIGHTEST = "#f0d6b0"; SKIN_LIGHT = "#d09a73"; SKIN_MID = "#b9825c"; SKIN_DA
 REAL_SIZE_M = {
     "person": (1.5, 1.95), "child": (1.0, 1.5), "car": (4.0, 5.3), "cart": (0.95, 1.2),
     "bike": (1.5, 2.0), "tree": (3, 22), "building": (3, 14), "bin": (1.0, 2.6), "bed": (0.3, 0.8),
-    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "drum": (0.45, 0.7), "bus": (9.0, 14.0), "road sign": (2.0, 9.0),
+    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "drum": (0.45, 0.7), "bus": (9.0, 14.0), "road sign": (2.0, 9.0), "cut tree": (1.2, 2.6), "truck back": (2.3, 2.6),
 }
 # The safe area: nothing registered comes closer to an edge than this, and nothing runs behind the panel.
 SAFE_MARGIN = 40

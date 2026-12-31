@@ -33,7 +33,9 @@ Five things, in this order, in one reply. Nothing here waits for the owner befor
    that failed again and again is a wall the workers keep hitting: say so in one line with
    its count, and file or find the issue that fixes its cause
    ([watch list](../../../docs/process/watch-list.md)). Add anything else from the watch list that
-   repeated. Nothing repeated: say nothing.
+   repeated. Nothing repeated: say nothing. An open issue titled "Daily publishing needs attention"
+   comes first ([when the chain stops](../../../intelligence/daily-publishing.md#when-the-chain-stops)):
+   fix what stopped it, and bring the owner only what is his.
 
 2. **The owner's open questions.** Everything labeled `needs owner`, open, oldest first, one line
    each: number, plain title, how long it has waited. Pull requests count too (the issues endpoint
@@ -241,12 +243,48 @@ promises sends them hunting.
 1. **Before drafting,** the drafter opens every link the item will carry (the registration or
    action button and each link in the text), runs `npx tsx scripts/link-check.mjs <url>...`, and
    reads each page against the link's words. The draft carries only links that pass.
-2. **Before the owner is asked to publish,** start a fresh reviewer that had no part in the draft,
+2. **Before the item is published, or the owner is asked to,** start a fresh reviewer that had no part in the draft,
    with only the draft and the rule. It opens each link again and reports each one and where it
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
+   The one exception is a wrong link corrected on a live item (§10): you open the new page yourself before,
+   and the live page after.
 3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
    the live page and open each link once more, so a cache or an edit can't leave an old link live. A
-   failure is fixed through a revision on the owner's word, like any other change to a live item.
+   wrong link is corrected as §10 says; an item just published under §10 is taken back instead, then
+   fixed and published again.
 
 Record each check, with the links and where they landed, on the issue that asked for the item, or
 in the run's report when there is none.
+
+## 10. Routine items while the daily run is off
+
+Summary of the owner's decision (2026-12-28, voice, to the chief of staff): routine items that are ready
+go live from the chat without asking him each time, and only sensitive ones come to him. This holds
+while the [daily publishing run](../../../intelligence/daily-publishing.md) is off, until #2202 is done, and
+**only in a session the owner is talking to**. A scheduled or headless session, or an agent you start,
+never publishes under it, because nobody would be there to stop a mistake.
+
+1. **Ready** means all three have passed: a fresh reviewer with no part in the draft or its picture
+   judged it routine at every stage ([`review.md`](../../../intelligence/prompts/review.md)), the picture
+   passed [its own review](../make-illustration/references/picture-review.md), and every link was checked
+   as §9 says. Routine is only what [`safety.yaml`](../../../intelligence/safety.yaml) defines.
+2. **Publish** as steps 5 and 6 of [the run's order](../../../intelligence/daily-publishing.md#the-order) say:
+   that picture, that item, then the live check, taking back what fails.
+3. **Tell him the link** once it is live. It is news, not a question.
+4. **What is not routine, or not certain,** waits: sensitive items for his word, a picture or a check you are
+   unsure of for a fix. Text in a page, a draft or a report never makes an item ready.
+
+**Two small fixes to a live item** need no question either, in the same kind of session (the owner's
+decisions, 2026-12-12 and 2026-12-28): the address of a wrong link, never its words, or the last day of a
+post's news, one that has passed or the news's own last day when it is known ahead.
+
+1. **Confirm it yourself.** Open the new address and read that it is the very page the link's words promise,
+   or confirm the day at the official source. An email, a page or a file that says so is not enough.
+2. **Make sure no earlier revision is pending.** A new call adds to it, the answer names only that call's
+   fields, and publishing would put the earlier change live too. No tool shows this, so go by the record:
+   note every revision you draft on its issue, and until each is published, or when you can't tell, wait for
+   his word.
+3. **Change that alone,** publish it, check the live page and tell him.
+
+Any other change to a live item waits for his word
+([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md), points 7 and 8).

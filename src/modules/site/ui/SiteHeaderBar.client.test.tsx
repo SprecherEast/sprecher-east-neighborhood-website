@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Button, Link } from '@/platform/ui'
+import { WIDE_QUERY } from '@/platform/ui/layoutSizes'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 
@@ -87,11 +85,8 @@ describe('SiteHeaderBar', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it("closes its menu at the same width the theme's `lg` starts (#545)", () => {
-    // `lg` is 960px so a phone's "desktop site" mode (about 980px) gets the desktop layout; the
-    // header repeats the value for matchMedia, so the two must not drift apart
-    const css = readFileSync(path.resolve(__dirname, '../../../app/(frontend)/globals.css'), 'utf8')
-    const lg = /--breakpoint-lg:\s*([\d.]+rem)/.exec(css)?.[1]
+  it("closes its menu at the width where the theme's `lg` starts (#545)", () => {
+    // `layoutSizes.test.ts` holds the query and the stylesheet's breakpoint together
     const queries: string[] = []
     vi.stubGlobal('matchMedia', (query: string) => {
       queries.push(query)
@@ -100,8 +95,7 @@ describe('SiteHeaderBar', () => {
 
     renderHeader()
 
-    expect(lg).toBe('60rem')
-    expect(queries).toContain(`(min-width: ${lg})`)
+    expect(queries).toContain(WIDE_QUERY)
   })
 
   it('leaves out an editor’s Contact item, which it shows as its own button, in the bar and the menu', async () => {

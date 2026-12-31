@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { Account } from '@/platform/payload/testing/inMemoryPayload'
 
+import type { AccountReader } from '../../domain/agentAccounts'
 import {
   approve,
   authorizeParams,
@@ -14,13 +15,14 @@ import {
   pkce,
   REDIRECT,
   registerClient,
+  RESOURCE,
   signIn,
   viewerOf,
 } from '../../testing/oauthFlow'
 
 /**
  * Two guards that were only ever true by accident of another check (#1501): the token address
- * asks again whether the account is still an agent, and the approval asks again whether the person
+ * asks again, through the accounts reader it is handed (#1929), whether the account is still an agent, and the approval asks again whether the person
  * pressing the button is still an admin. Each case changes the account in the database, as an
  * admin would in Admin, after the grant or the page was made.
  */
@@ -33,7 +35,7 @@ let clientId: string
 
 beforeAll(async () => {
   ;({ payload, admin, clientId } = await bootOAuth())
-}, 60_000)
+})
 
 const setRole = (account: Account, role: Account['role']) =>
   payload.db.updateOne({ collection: 'users', id: account.id, data: { role } })
@@ -67,6 +69,44 @@ describe('an account that stops being an agent', () => {
     })
     expect(traded.body.error).toBe('invalid_grant')
     expect(traded.body.access_token).toBeUndefined()
+  })
+
+  it('is refused while its account cannot be read, and its token is not spent', async () => {
+    const own = await createAgentClient('unread')
+    const first = (await signIn(payload, admin, own.clientId)).body
+    const refresh = (accounts?: AccountReader) =>
+      exchange(
+        {
+          grant_type: 'refresh_token',
+          client_id: own.clientId,
+          refresh_token: first.refresh_token,
+        },
+        new Headers(),
+        accounts,
+      )
+    // As Accounts answers a read that failed, and as a reader that throws would
+    const unread = await refresh({ find: async () => null })
+    expect(unread).toMatchObject({ status: 400, body: { error: 'invalid_grant' } })
+    const thrown = await refresh({ find: () => Promise.reject(new Error('database down')) })
+    expect(thrown).toMatchObject({ status: 500, body: { error: 'server_error' } })
+    for (const refused of [unread, thrown]) expect(refused.body.access_token).toBeUndefined()
+    expect(JSON.stringify(thrown.body)).not.toContain('database down')
+    // Refused before the token was spent, so it works again once the account can be read
+    expect((await refresh()).status).toBe(200)
+  })
+
+  it('exchanges nothing on a server given no accounts, as the approval, which only issues codes, builds it', async () => {
+    const own = await createAgentClient('none')
+    const first = (await signIn(payload, admin, own.clientId)).body
+    const { agentsAdapter } = await import('../../data/adapter')
+    const server = agentsAdapter.authorizationServer(payload, RESOURCE)
+    expect(
+      await server.exchange({
+        grant_type: 'refresh_token',
+        client_id: own.clientId,
+        refresh_token: first.refresh_token,
+      }),
+    ).toEqual({ ok: false, status: 400, error: 'invalid_grant' })
   })
 
   async function createAgentClient(name: string) {

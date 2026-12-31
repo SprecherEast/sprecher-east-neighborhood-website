@@ -59,7 +59,7 @@ The Platform services group of the [architecture model](../../../docs/architectu
 - **The core gets only the framework-free entry:** a `domain/` or `application/` file that imports `@/platform/service/next`, or any file in that folder, fails lint (L1, L3; `scripts/architecture/lint-ported.test.mjs`, `scripts/architecture/matchers.test.mjs`, #1837).
 - **May rely on:** the [Shared kernel](../lib/README.md), and the outside service each folder wraps. Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
 - **Must not rely on:** any business area or the app shell (lint enforces it, G3); business areas import these through `src/platform/`.
-- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` importing the generated types (not allowed by G9) and typed by the stored documents, planned to take our own metadata input type (27); it now reads `documentHref` from the [Shared kernel](../lib/README.md), not the [Payload adapter kit](../payload/README.md) (#1860). The background tasks adapter (#1835), the per-request memo adapter (#1858), the web request adapter (#1899) and the email sender port's adapter (`email/payloadEmailSender.ts`, #1808) arrived.
+- **Done** (0026 §3.1, items by number): `seo/generateMeta.ts` takes its own metadata input type, not the generated types (27), and reads `documentHref` from the [Shared kernel](../lib/README.md), not the [Payload adapter kit](../payload/README.md) (#1860). The background tasks adapter (#1835), the per-request memo adapter (#1858), the web request adapter (#1899) and the email sender port's adapter (`email/payloadEmailSender.ts`, #1808) arrived.
 
 ## Decisions
 

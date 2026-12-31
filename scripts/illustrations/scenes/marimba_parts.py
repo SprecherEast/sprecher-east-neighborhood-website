@@ -50,8 +50,7 @@ def abox(cam,x0,x1,y0,y1,z0,z1,fills):
 def stroke(cam,pts,col,w):
     """A rounded limb or shaft along world points, outlined like the people in parts.py."""
     d="M"+" L".join(f"{x:.1f},{y:.1f}" for x,y in (cam.pr(p) for p in pts))
-    return (f'<path d="{d}" fill="none" stroke="{NAVY}" stroke-width="{w+SW*2:.1f}" stroke-linecap="round" stroke-linejoin="round"/>'
-            f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w:.1f}" stroke-linecap="round" stroke-linejoin="round"/>')
+    return limb(d,col,join=True,fmt=".1f",widths=(w+SW*2,w))
 
 # ---- The marimba
 L=2.3; N=15; P=L/N; BW=P*.84; ZB=.9
@@ -146,7 +145,7 @@ def player(cam,base,facing,heads,lean=.06,spread=.34,skin=SKIN_DARKEST,shirt=GRE
     for s in (-1,1):
         hip=at(0,s*.11,.9); foot=at(.02,s*spread/2,.06)
         svg=stroke(cam,[hip,foot],pants,.16*k)
-        tip=at(.12,s*spread/2,.03); svg+=stroke(cam,[at(-.02,s*spread/2,.03),tip],"#2b2b36",.07*k)
+        tip=at(.12,s*spread/2,.03); svg+=stroke(cam,[at(-.02,s*spread/2,.03),tip],SHOE,.07*k)
         if split: legs+=svg
         else: parts.append((cam.depth(at(0,s*.11,.45)),svg))
     # torso: a block leaning forward from the hips

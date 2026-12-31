@@ -18,8 +18,7 @@ import { bootOAuth, signIn } from '../../testing/oauthFlow'
  * Who the `Viewers` port on Payload says is signed in (#1501, #1925): the guard that decides who is
  * shown the approval. It reads a real session the way a browser request carries one, a cookie
  * with the fetch-metadata headers, so each case below is an account and a request, not a hand-made
- * viewer. Then the approval page's other two reads on Payload: the consent tickets, signed with the
- * site's secret, and an agent account's display name.
+ * viewer. Then the approval page's consent tickets on Payload, signed with the site's secret.
  */
 
 vi.mock('server-only', () => ({}))
@@ -55,7 +54,7 @@ beforeAll(async () => {
   cookies.editor = await cookieFor(await createAccount(payload, 'editor', 'ed'))
   cookies.guest = await cookieFor(await createAccount(payload, 'guest', 'gus'))
   await createMcpKey(payload, admin, agent.id, KEY)
-}, 60_000)
+})
 describe('the viewers on Payload', () => {
   it('says an admin is an admin, with their account id', async () => {
     expect(await viewer({ ...SAME_ORIGIN, cookie: cookies.admin ?? '' })).toEqual({
@@ -127,26 +126,6 @@ const clientId = async () => {
   const { docs } = await payload.find({ collection: 'oauth-clients', overrideAccess: true })
   return docs[0]?.clientId
 }
-
-describe("an agent account's display name on Payload", () => {
-  const accounts = async () => (await adapter()).oauthStores(payload).accounts
-
-  it('gives the display name of an account, and only that', async () => {
-    expect(await (await accounts()).displayName(String(agent.id))).toBe(agent.name)
-  })
-
-  it('gives null for an account that does not exist, or an id no account could have', async () => {
-    expect(await (await accounts()).displayName('999999')).toBeNull()
-    expect(await (await accounts()).displayName('abc')).toBeNull()
-  })
-
-  it('asks for the name alone, never the whole account', async () => {
-    const find = vi.spyOn(payload, 'findByID')
-    await (await accounts()).displayName(String(agent.id))
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ select: { name: true } }))
-    find.mockRestore()
-  })
-})
 
 // Runs after the file's own `beforeAll` has booted Payload
 describeConsentTicketsContract('signed on Payload', async () =>

@@ -8,6 +8,7 @@ export const GALLERY_COMPONENTS = [
   'Link',
   'SegmentedControl',
   'BrandLogo',
+  'Logo',
   'TextDivider',
   'Field',
   'Switch',

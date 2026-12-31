@@ -9,6 +9,11 @@ from .settings import *
 SW=OUTLINE_WIDTH
 O=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'  # the outline every shape shares at full scale
 
+SNOW, SNOW2, SNOW3 = "#f3f7fa", "#dfe9f1", "#c5d3de"          # fresh snow, snow in shade, and its darkest edge
+WOODS, WOODS2, DUSK_SNOW, TRAIL = "#1f2742", "#2f3a5a", "#9fb0cc", "#d3ddeb"   # at dusk: near and far woods, snow, a packed path
+FLAME, AMBER = "#ffd76a", "#f39a2e"                      # small lights: the flame and its warm edge
+TRIM, LIT, DOOR = "#fbf8f1", "#f6d98a", "#2f4a3a"            # a house: white trim, a lit pane, a dark green door
+
 def sc(v):
     """A size in the scene, multiplied by the named scene scale (unchanged at 1)."""
     return v if SCENE_SCALE==1 else v*SCENE_SCALE
@@ -58,11 +63,74 @@ def lowered(content, k=None):
     LOWERED.append((content, k))
     return f'<g transform="translate({SCENE_WIDTH*(1-k):g},{H*(1-k):g}) scale({k:g})">{content}</g>'
 
+def flake(x, y, r, edge=NAVY, opacity=None):
+    """One falling snowflake of radius r centred on (x, y), edged in `edge` (None: no edge)."""
+    fade = "" if opacity is None else f' opacity="{opacity}"'
+    line = f' stroke="{edge}" stroke-width="1.5"' if edge else ""
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff"{line}{fade}/>'
+
+def outlined(d, colour, width, edge=3, extra=' fill="none" stroke-linecap="round"', fmt="g"):
+    """A line along the path `d`, `width` thick in `colour`, with a navy edge `edge` thick on both sides."""
+    return "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w, fmt)}"{extra}/>' for c, w in ((NAVY, width + 2 * edge), (colour, width)))
+
+def limb(d, sleeve, hand=None, outline=O, s=1, fmt="g", join=False, widths=(15, 10.5)):
+    """An outlined arm along the path `d` in the `sleeve` colour, its outline and sleeve `widths` wide in
+    person() units, times `s`. `hand` is (x, y, radius, colour), edged with `outline`; `join` rounds a
+    bent arm's elbow. `fmt` formats the widths and the hand's place."""
+    bend = ' stroke-linejoin="round" fill="none"' if join else ""
+    outer, inner = (w * s for w in widths)
+    g = outlined(d, sleeve, inner, (outer - inner) / 2, f' stroke-linecap="round"{bend}', fmt)
+    if hand:
+        x, y, r, colour = hand
+        g += f'<circle cx="{format(x, fmt)}" cy="{format(y, fmt)}" r="{r}" fill="{colour}" {outline}/>'
+    return g
+
+def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True, outline=O, frame=12, bar=5, fmt=None, glass=LIT):
+    """A window in white trim, lit unless `glass` gives another colour, its glass from (x0, y0) to (x1, y1) and the frame `frame` wider all
+    round: `cols` sashes side by side, each with a grid of `bar` wide strips in its upper sash. `fmt`
+    formats the coordinates."""
+    n = lambda v: format(v, fmt or "g")
+    m = lambda v: format(v, fmt or ".0f")
+    g = f'<rect x="{n(x0 - frame)}" y="{n(y0 - frame)}" width="{n(x1 - x0 + 2 * frame)}" height="{n(y1 - y0 + 2 * frame)}" fill="{TRIM}" {outline}/>'
+    g += f'<rect x="{n(x0)}" y="{n(y0)}" width="{n(x1 - x0)}" height="{n(y1 - y0)}" fill="{glass}" {outline}/>'
+    w = (x1 - x0) / cols
+    for c in range(cols):
+        a = x0 + c * w
+        if c:
+            g += f'<rect x="{m(a - 5)}" y="{n(y0)}" width="10" height="{n(y1 - y0)}" fill="{TRIM}" stroke="{NAVY}" stroke-width="2.5"/>'
+        mid = y0 + (y1 - y0) * (.48 if sashes else 1)
+        gx, gy = mullion_grid
+        for i in range(1, gx):
+            xx = a + w * i / gx
+            g += f'<path d="M{m(xx)},{n(y0)} L{m(xx)},{m(mid)}" stroke="{TRIM}" stroke-width="{bar}"/>'
+        for j in range(1, gy):
+            yy = y0 + (mid - y0) * j / gy
+            g += f'<path d="M{m(a)},{m(yy)} L{m(a + w)},{m(yy)}" stroke="{TRIM}" stroke-width="{bar}"/>'
+        if sashes:
+            g += f'<path d="M{m(a)},{m(mid)} L{m(a + w)},{m(mid)}" stroke="{TRIM}" stroke-width="9"/>'
+    return g
+
+def indoor_floor(floor, fill):
+    """The floor of a room from `floor` down, across the whole canvas."""
+    return f'<rect x="-10" y="{floor:g}" width="{W + 20}" height="{H - floor + 10:g}" fill="{fill}" {O}/>'
+
+def indoor_wall(floor, fill):
+    """The back wall of a room, down to `floor`."""
+    return f'<rect width="{W}" height="{floor:g}" fill="{fill}"/>'
+
+def clipped(name, x0, y0, x1, y1, content):
+    """`content` shown only inside a box: what is outside a window, a mural on its wall. `name` is unique in a scene."""
+    return f'<clipPath id="{name}"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}"/></clipPath><g clip-path="url(#{name})">{content}</g>'
+
 def person_torso(shirt,o,hem=-96,shade=True):
     """The shirt of a person facing us, in person() units; hem is where it ends at the waist."""
     g=f'<path d="M-23,-166 Q0,-175 23,-166 L20,{hem} Q0,{hem+6} -20,{hem} Z" fill="{shirt}" {o}/>'
     if shade: g+=f'<path d="M3,-170 Q14,-170 23,-166 L20,{hem} Q10,{hem+3} 3,{hem+3} Z" fill="#000" opacity=".12"/>'
     return g
+
+def knit_hat(hr,cap,o):
+    """A knit hat with its bobble on the crown, on a head of radius hr, in person() units."""
+    return f'<circle cx="0" cy="{-190-hr-4}" r="5" fill="{cap}" {o}/><path d="M{-hr-1},-191 Q{-hr-1},{-190-hr-2} 0,{-190-hr-2} Q{hr+1},{-190-hr-2} {hr+1},-191 Z" fill="{cap}" {o}/><rect x="{-hr-3}" y="-197" width="{2*hr+6}" height="8" rx="3.5" fill="{cap}" {o}/>'
 
 def person_head(skin,hair,hr,o,hat=None,cap=None):
     """Neck, head and hair (or a hat) of a person facing us, in person() units."""
@@ -71,16 +139,62 @@ def person_head(skin,hair,hr,o,hat=None,cap=None):
     g.append(f'<circle cx="0" cy="-190" r="{hr}" fill="{skin}" {o}/>')
     if hat=="beanie":
         g.append(f'<path d="M{-hr-1},-192 Q0,{-190-hr-12} {hr+1},-192 Z" fill="{cap or RED}" {o}/><rect x="{-hr-2}" y="-196" width="{2*hr+4}" height="7" rx="3" fill="{cap or RED}" {o}/><circle cx="0" cy="{-190-hr-10}" r="4" fill="{cap or RED}" {o}/>')
+    elif hat=="knit":  # a knit hat whose bobble sits on the crown (the beanie's floats; published pictures keep it)
+        g.append(knit_hat(hr,cap or RED,o))
     elif hat=="police":
         g.append(f'<path d="M{-hr-2},-197 Q0,{-190-hr-14} {hr+2},-197 L{hr+2},-192 L{-hr-2},-192 Z" fill="{NAVY}" {o}/><rect x="{-hr-4}" y="-194" width="{2*hr+14}" height="5" rx="2" fill="#111827" {o}/>')
     else:
         g.append(f'<path d="M{-hr},-191 Q{-hr+1},{-190-hr-3} 0,{-190-hr-3} Q{hr+1},{-190-hr-3} {hr},-191 Q{hr-3},-198 0,-197 Q{-hr+3},-198 {-hr},-191 Z" fill="{hair}" {o}/>')
     return "".join(g)
 
-def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False):
+def _walking(x,y,s,coat,pants,hair,hr,flip,cap,child,mittens,scarf=None,snowshoes=False,holds=None,leads=None):
+    """person() in stride, three-quarters from behind and heading right: the front knee bent, the back heel
+    lifted, in a quilted winter coat, a knit hat and mittens. `holds` and `leads` are points on
+    the canvas (another's hand) that the back and the front hand reach; without them the arms swing."""
+    sx=-s if flip else s
+    o=f'stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round" stroke-linecap="round"'
+    path=lambda *pts: "M"+" L".join(f"{a:.1f},{b:.1f}" for a,b in pts)
+    sleeve=lambda pts,end: limb(path(*pts),coat,(*end,7.5,mittens),o,fmt=".1f",join=True)
+    leg=lambda *pts: limb(path(*pts),pants,s=1.2,fmt=".1f",join=True)
+    shoe=lambda cx,cy,t: f'<g transform="translate({cx},{cy}) rotate({t})"><ellipse rx="29" ry="7" fill="#f2b632" {o}/><path d="M-18,0 H18 M-8,-5 V5 M8,-5 V5" stroke="{NAVY}" stroke-width="1.8"/></g>'
+    boot=lambda cx,cy,t: f'<path transform="translate({cx},{cy}) rotate({t})" d="M-8,-20 H8 V-9 Q20,-8 20,0 H-9 Z" fill="#5a4030" {o}/>'
+    hand=((holds[0]-x)/sx,(holds[1]-y)/s) if holds else (-31,-103)
+    elbow=((-21+hand[0])/2-5,(-157+hand[1])/2+4) if holds else (-37,-130)
+    g=f'<g transform="translate({x:g},{y:g}) scale({sx:.4f},{s:.4f})"><ellipse cx="0" cy="2" rx="40" ry="6" fill="#000" opacity=".14"/>'
+    front=((leads[0]-x)/sx,(leads[1]-y)/s) if leads else (48,-115)
+    g+=sleeve(((20,-157),((20+front[0])/2+3,(-157+front[1])/2+4),front),front)   # the far arm swings forward
+    if snowshoes: g+=shoe(-24,-3,26)+shoe(25,-1,0)
+    g+=leg((-6,-92),(-7,-52),(-25,-22))+boot(-27,-8,34)                                               # the back leg, heel lifted
+    g+=leg((7,-92),(23,-54),(19,-18))+boot(20,0,0)                                                    # the front leg, knee bent
+    g+=f'<path d="M-22,-165 Q0,-175 22,-165 Q27,-124 27,-84 Q0,-76 -27,-84 Q-27,-124 -22,-165 Z" fill="{coat}" {o}/><path d="M5,-170 Q14,-170 22,-165 Q27,-124 27,-84 Q16,-80 7,-79 Z" fill="#000" opacity=".12"/>'
+    g+="".join(f'<path d="M{-w},{v} Q0,{v+7} {w},{v}" fill="none" stroke="{NAVY}" stroke-width="1.6" opacity=".55"/>' for v,w in ((-145,23),(-124,25),(-103,26)))
+    g+=sleeve(((-21,-157),elbow,hand),hand)
+    hy=-190
+    g+=f'<circle cx="0" cy="{hy}" r="{hr}" fill="{hair}" {o}/>'        # the back of the head
+    g+=f'<rect x="-15" y="-180" width="30" height="13" rx="6" fill="{scarf or coat}" {o}/>'
+    if scarf: g+=f'<path d="M-9,-170 L-20,-138 L-9,-134 L0,-168 Z" fill="{scarf}" {o}/>'
+    g+=knit_hat(hr,cap,o)+'</g>'
+    reach=[x+sx*hand[0],x+sx*front[0]]
+    place("child" if child else "person",min(x-40*s,min(reach)-8*s),y-(190+hr+9)*s,max(x+40*s,max(reach)+8*s),y+8*s,size=(190+hr+6)*s)
+    return g
+
+def person_back(shirt,skin,hair,o,hem=-98,long=False):
+    """Someone seen from behind down to `hem`, in person() units: shirt, neck, ears and the back of the
+    head; `long` lets the hair fall over the shoulders."""
+    g=person_torso(shirt,o,hem=hem,shade=False)
+    g+=f'<rect x="-6" y="-182" width="12" height="14" fill="{skin}" {o}/>'
+    if long: return g+f'<path d="M-14,-191 A14,14 0 0 1 14,-191 L16,-158 Q0,-150 -16,-158 Z" fill="{hair}" {o}/>'
+    g+=f'<circle cx="-13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="13" cy="-189" r="3.5" fill="{skin}" {o}/><circle cx="0" cy="-191" r="13" fill="{hair}" {o}/>'
+    return g
+
+def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair=ESPRESSO,hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None,back=False):
     """A standing person at (x, y). arm: "down", "wave", "pad", "reach" (one arm forward at chest height), or "none" when the scene draws the arms itself.
-    child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M)."""
+    child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M).
+    back: True, or "long" for long hair, shows them from behind; the scene then draws the arms (arm="none").
+    walk: a dict (mittens, and optionally scarf, snowshoes, holds, leads) draws them walking instead, seen from behind
+    and dressed for winter, `shirt` the coat's colour and `cap` the hat's; see _walking()."""
     s=sc(s)
+    if walk is not None: return _walking(x,y,s,shirt,pants,hair,hr,flip,cap or RED,child,**walk)
     top=(217 if arm=="wave" else 190+hr+3)*s
     place("child" if child else "person",x-52*s,y-top,x+52*s,y+8*s,size=(190+hr+3+3)*s)
     sx=-s if flip else s
@@ -88,24 +202,24 @@ def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,
     g=[f'<g transform="translate({x},{y}) scale({sx},{s})">']
     g.append(f'<ellipse cx="0" cy="1" rx="34" ry="6" fill="#000" opacity=".12"/>')
     g.append(f'<rect x="-17" y="-104" width="15" height="98" rx="5" fill="{pants}" {o}/><rect x="2" y="-104" width="15" height="98" rx="5" fill="{pants}" {o}/>')
-    g.append(f'<ellipse cx="-11" cy="-4" rx="12" ry="5.5" fill="#2b2b36" {o}/><ellipse cx="11" cy="-4" rx="12" ry="5.5" fill="#2b2b36" {o}/>')
+    g.append(f'<ellipse cx="-11" cy="-4" rx="12" ry="5.5" fill="{SHOE}" {o}/><ellipse cx="11" cy="-4" rx="12" ry="5.5" fill="{SHOE}" {o}/>')
     if arm=="wave":
         g.append(f'<path d="M-24,-160 L-30,-104" stroke="{shirt}" stroke-width="12" stroke-linecap="round"/><circle cx="-30" cy="-98" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
         g.append(f'<rect x="-36" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="-30" cy="-95" r="6" fill="{skin}" {o}/>')
-    g.append(person_torso(shirt,o))
+    if not back: g.append(person_torso(shirt,o))
     if arm=="wave":
-        g.append(f'<path d="M24,-160 L44,-206" stroke="{NAVY}" stroke-width="15" stroke-linecap="round"/><path d="M24,-160 L44,-206" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round"/><circle cx="46" cy="-211" r="6.5" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L44,-206", shirt, (46, -211, 6.5, skin), o))
     elif arm=="reach":
-        g.append(f'<path d="M24,-160 L58,-136" stroke="{NAVY}" stroke-width="15" stroke-linecap="round"/><path d="M24,-160 L58,-136" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round"/><circle cx="62" cy="-134" r="6.5" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L58,-136", shirt, (62, -134, 6.5, skin), o))
     elif arm=="pad":
-        g.append(f'<path d="M24,-160 L36,-128 L12,-120" stroke="{NAVY}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24,-160 L36,-128 L12,-120" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="2" y="-146" width="20" height="26" rx="2" fill="#f5ede1" {o}/><circle cx="12" cy="-120" r="6" fill="{skin}" {o}/>')
+        g.append(limb("M24,-160 L36,-128 L12,-120", shirt, join=True) + f'<rect x="2" y="-146" width="20" height="26" rx="2" fill="#f5ede1" {o}/><circle cx="12" cy="-120" r="6" fill="{skin}" {o}/>')
     elif arm!="none":
         g.append(f'<rect x="24" y="-165" width="12" height="68" rx="6" fill="{shirt}" {o}/><circle cx="30" cy="-95" r="6" fill="{skin}" {o}/>')
-    g.append(person_head(skin,hair,hr,o,hat,cap))
+    g.append(person_back(shirt,skin,hair,o,hem=-96,long=back=="long") if back else person_head(skin,hair,hr,o,hat,cap))
     g.append('</g>'); return "".join(g)
 
-def tree(x,y,h=300,c="#6fae6c",d="#4f8e56",trunk="#6b4b3a"):
+def tree(x,y,h=300,c=TREE_GREEN,d=TREE_DARK,trunk=UMBER):
     h=sc(h)
     place("tree",x-.4*h,y-.9*h,x+.4*h,y+10,size=.9*h,bleed="sides")
     r=h*.22
@@ -117,6 +231,62 @@ def tree(x,y,h=300,c="#6fae6c",d="#4f8e56",trunk="#6b4b3a"):
     f'<circle cx="{x-r*.15}" cy="{y-h*.72}" r="{r*.8}" fill="{c}" stroke="{NAVY}" stroke-width="{SW}"/>'
     f'<circle cx="{x-r*.35}" cy="{y-h*.78}" r="{r*.32}" fill="#fff" opacity=".18"/></g>')
 
+def bare_tree(x, y, h, wood="#7b6656", fine=False):
+    """A leafless tree in winter, h pixels tall, its foot at (x, y): scenery, too far back to share the scale.
+    `fine` tapers its limbs and forks them down to twigs, for a tree near enough to be looked at."""
+    place("tree", x - .36 * h, y - h, x + .36 * h, y, bleed="sides")
+    if fine: return _forked_tree(x, y, h, wood)
+    g = f'<g fill="none" stroke="{wood}" stroke-linecap="round"><path d="M{x},{y} V{y - .55 * h:g}" stroke-width="{h * .045:.1f}"/>'
+    for dx, a, b in ((-.26, .4, .86), (.27, .45, .9), (-.13, .52, 1), (.12, .54, .98), (-.33, .52, .7), (.34, .54, .74)):
+        g += f'<path d="M{x},{y - a * h:g} Q{x + dx * h * .4:g},{y - (a + b) / 2 * h:g} {x + dx * h:g},{y - b * h:g}" stroke-width="{h * .022:.1f}"/>'
+    return g + '</g>'
+
+def _forked_tree(x, y, h, wood):
+    """bare_tree's limbs forked six times over, each thinner than the one it grows from, fitted to its box."""
+    limbs=[]
+    def grow(px,py,angle,length,level):
+        qx,qy=px+length*math.sin(angle),py-length*math.cos(angle)
+        limbs.append((px,py,qx,qy,level))
+        if level<6:
+            turn=.36+.05*((level*5+len(limbs))%3)
+            for k in ((-1,0,1) if level in (1,3) else (-1,1)):
+                grow(qx,qy,angle*.86+k*turn,length*(.8 if k else .92)*(1-.05*((len(limbs)+level)%3)),level+1)
+    grow(0,0,0,1.15,0)
+    kx=.36*h/max(abs(q[2]) for q in limbs); ky=h/-min(q[3] for q in limbs)
+    g=f'<g fill="none" stroke="{wood}" stroke-linecap="round">'
+    for level in range(7):
+        d="".join(f'M{x+a*kx:.1f},{y+b*ky:.1f}L{x+c*kx:.1f},{y+e*ky:.1f}' for a,b,c,e,n in limbs if n==level)
+        g+=f'<path d="{d}" stroke-width="{max(.8,h*.042*.62**level):.1f}"/>'
+    return g+'</g>'
+
+def dusk(horizon):
+    """The sky just after sunset, the far woods and the snow, across the whole canvas. Defines the `glow`
+    gradient for the lights of a dusk scene."""
+    return (f'<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a63"/><stop offset=".5" stop-color="#7c86a8"/><stop offset=".85" stop-color="#f0b483"/><stop offset="1" stop-color="#fbd9a6"/></linearGradient>'
+            f'<radialGradient id="glow"><stop offset="0" stop-color="{FLAME}" stop-opacity=".95"/><stop offset=".45" stop-color="{AMBER}" stop-opacity=".5"/><stop offset="1" stop-color="{AMBER}" stop-opacity="0"/></radialGradient></defs>'
+            f'<rect width="{W}" height="{horizon + 20}" fill="url(#dusk)"/>'
+            f'<path d="M-10,{horizon + 30} V{horizon - 30} ' + "q30,-34 62,-6 q22,-30 50,2 q34,-26 58,4 " * 10 + f'V{horizon + 30} Z" fill="{WOODS2}"/>'
+            f'<path d="M-10,{horizon} Q400,{horizon - 12} 800,{horizon + 2} T{W + 10},{horizon - 4} V{H + 10} H-10 Z" fill="{DUSK_SNOW}" {O}/>')
+
+def bulbs(x0, x1, y, sag, n):
+    """A sagging string of warm bulbs from x0 to x1 at height y."""
+    g = f'<path d="M{x0},{y} Q{(x0 + x1) / 2:g},{y + 2 * sag} {x1},{y}" fill="none" stroke="#4a5168" stroke-width="3"/>'
+    for k in range(1, n):
+        t = k / n; bx = x0 + (x1 - x0) * t; by = y + 4 * sag * t * (1 - t)
+        g += f'<circle cx="{bx:g}" cy="{by + 10:g}" r="9" fill="#f2b632"/><circle cx="{bx:g}" cy="{by + 10:g}" r="18" fill="#f2b632" opacity=".18"/>'
+    return g
+
+def balloon(x, y, r, fill, hand=None):
+    """A balloon of radius r centred on (x, y), its string loose; `hand` is a point that holds the string, for a
+    balloon near enough to show a highlight."""
+    if hand is None:
+        return (f'<path d="M{x},{y + r} q-6,40 4,80" stroke="#c6cdd9" stroke-width="2" fill="none"/>'
+                f'<ellipse cx="{x}" cy="{y}" rx="{r * .85:g}" ry="{r}" fill="{fill}" {O}/>'
+                f'<path d="M{x - 5},{y + r} l5,9 l5,-9 Z" fill="{fill}" {O}/>')
+    return (f'<path d="M{x},{y + r + 6} Q{x + 10},{(y + hand[1]) / 2:g} {hand[0]},{hand[1]}" fill="none" stroke="#e8edf4" stroke-width="3"/>'
+            f'<ellipse cx="{x}" cy="{y}" rx="{r * .86:g}" ry="{r}" fill="{fill}" {O}/><path d="M{x - 6},{y + r + 7} l6,-8 l6,8 Z" fill="{fill}" {O}/>'
+            f'<ellipse cx="{x - r * .3:g}" cy="{y - r * .35:g}" rx="5" ry="9" fill="#fff" opacity=".6"/>')
+
 def cloud(x,y,s=1):
     return (f'<g transform="translate({x},{y}) scale({s})" fill="#fff" stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round">'
     '<path d="M-60,20 Q-78,20 -76,2 Q-74,-14 -54,-12 Q-52,-38 -22,-38 Q0,-52 24,-34 Q56,-38 62,-8 Q84,-4 80,14 Q78,22 64,20 Z"/></g>')
@@ -125,7 +295,7 @@ def backdrop(sky_top="#f0f6ee", horizon=700, snow=False, edge=True):
     """Sky, hills and ground. `edge=False` leaves the ground's far edge without an outline, so a thin line
     behind a subject cannot be read as a rail or fence."""
     global HILL1,HILL2,GROUND,GROUND2
-    if snow: HILL1,HILL2,GROUND,GROUND2="#e6eef3","#dbe6ee","#f3f7fa","#e1ebf2"
+    if snow: HILL1,HILL2,GROUND,GROUND2="#e6eef3","#dbe6ee",SNOW,"#e1ebf2"
     else: HILL1,HILL2,GROUND,GROUND2="#d6e8d1","#c6ddc0","#cfe3c9","#bcd6b4"
     g=f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky_top}"/><stop offset="1" stop-color="{MINT}"/></linearGradient>'
     g+=f'<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{GROUND}"/><stop offset="1" stop-color="{GROUND2}"/></linearGradient>'
@@ -181,9 +351,9 @@ def car(x,y,body=BLUE,w=250,police=False,flip=False,suv=False,hatch=False):
         g.append(f'<rect data-part="cargo-bay" x="8" y="{bt}" width="48" height="{-50-bt}" fill="#2b3040" {o}/>')
         g.append(f'<rect x="6" y="{bt-6}" width="46" height="6" rx="2" fill="{body}" {o}/>')
         g.append(f'<g data-part="hatch-door" transform="translate({hx},{hy}) rotate(-103)"><path d="M0,-5 L60,-9 L60,9 L0,6 Z" fill="{body}" {o}/><path d="M8,-3 L52,-5.5 L52,4.5 L8,3 Z" fill="{GLASS}" {o}/></g>')
-        g.append(f'<circle cx="{hx}" cy="{hy}" r="4.5" fill="#c9d0dc" {o}/>')
+        g.append(f'<circle cx="{hx}" cy="{hy}" r="4.5" fill="{SILVER}" {o}/>')
     for cx in (58,196):
-        g.append(f'<circle cx="{cx}" cy="-16" r="27" fill="#1a2033" {o}/><circle cx="{cx}" cy="-16" r="13" fill="#c9d0dc" {o}/><circle cx="{cx}" cy="-16" r="4" fill="{NAVY}"/>')
+        g.append(f'<circle cx="{cx}" cy="-16" r="27" fill="#1a2033" {o}/><circle cx="{cx}" cy="-16" r="13" fill="{SILVER}" {o}/><circle cx="{cx}" cy="-16" r="4" fill="{NAVY}"/>')
     g.append('</g>'); return "".join(g)
 
 def dog(x,y,s=1,flip=False):
@@ -239,7 +409,7 @@ def bike(x,y,s=1,flip=False,shirt=RED,helmet=YEL,skin=SKIN_DARK):
     g.append(f'<path d="M-42,-30 L-8,-30 L8,-72 L-18,-72 Z M-8,-30 L8,-72 M8,-72 L42,-30 M8,-72 L16,-84" fill="none" {o} stroke-width="4.5"/>')
     g.append(f'<path d="M-20,-72 L-30,-72" {o} stroke-width="6"/>')
     g.append(f'<path d="M-14,-76 L2,-120 L16,-88" fill="none" stroke="{shirt}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>')
-    g.append(f'<path d="M-14,-76 L0,-48 L-8,-30" fill="none" stroke="#2b3556" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>')
+    g.append(f'<path d="M-14,-76 L0,-48 L-8,-30" fill="none" stroke="{JEANS}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>')
     g.append(f'<path d="M6,-112 L22,-92" stroke="{shirt}" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="-90" r="5" fill="{skin}"/>')
     g.append(f'<circle cx="8" cy="-134" r="13" fill="{skin}" {o} stroke-width="3"/><path d="M-5,-136 Q8,-156 22,-136 Z" fill="{helmet}" {o} stroke-width="3"/>')
     g.append('</g>')
@@ -260,8 +430,18 @@ def calendar_page(x,y,month,day,w=230,h=250):
             +text_in(day,free,size)
             +f'<circle cx="{x+w*.226:.0f}" cy="{y+2}" r="9" fill="{NAVY}"/><circle cx="{x+w*.774:.0f}" cy="{y+2}" r="9" fill="{NAVY}"/></g>')
 
-def roast_turkey(x,y,s=1):
-    """A roast turkey on its platter, the platter's centre at (x, y)."""
+def roast_turkey(x,y,s=1,full=False):
+    """A roast turkey on its platter, the platter's centre at (x, y). `full` draws the whole bird from its
+    side, with its drumstick, wing and a bed of greens; without it, the small plain one of earlier pictures."""
+    if full:
+        o=f'stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round" stroke-linecap="round"'
+        g=f'<g transform="translate({x:g},{y:g}) scale({s:g})"><ellipse cx="0" cy="6" rx="128" ry="24" fill="#fff" {o}/>'
+        g+="".join(f'<circle cx="{cx}" cy="{cy}" r="13" fill="{TREE_DARK}" {o}/>' for cx,cy in ((-94,-2),(-76,8),(-52,13),(-26,15),(0,16),(28,15),(54,13),(78,7),(95,-3)))
+        g+=f'<path d="M-88,-8 Q-96,-52 -48,-76 Q6,-98 52,-70 Q86,-48 84,-8 Q40,12 -8,10 Q-60,10 -88,-8 Z" fill="{ROAST}" {o}/>'
+        g+='<path d="M-66,-44 Q-34,-76 22,-72 Q-14,-60 -34,-36 Q-48,-24 -66,-44 Z" fill="#e6a24e" opacity=".9"/>'
+        g+=f'<path d="M-46,-14 Q-34,-40 -4,-32 Q8,-20 -8,-10 Q-26,0 -46,-14 Z" fill="{COPPER}" {o}/>'
+        g+=outlined("M88,-46 L112,-60",CREAM,10)+f'<circle cx="114" cy="-64" r="7" fill="#f5ede1" {o}/><circle cx="118" cy="-55" r="7" fill="#f5ede1" {o}/>'
+        return g+f'<path d="M28,-6 Q16,-44 50,-52 Q78,-56 96,-50 Q100,-42 88,-32 Q70,2 28,-6 Z" fill="#d98a3c" {o}/></g>'
     s=f"{s:g}".removeprefix("0")
     return (f'<g transform="translate({x},{y}) scale({s})"><ellipse cx="0" cy="6" rx="110" ry="16" fill="#fff" stroke="{NAVY}" stroke-width="{SW}"/>'
             f'<ellipse cx="0" cy="-14" rx="76" ry="38" fill="#c9843c" stroke="{NAVY}" stroke-width="{SW}"/><ellipse cx="-20" cy="-26" rx="40" ry="16" fill="#e0a257" opacity=".8"/>'

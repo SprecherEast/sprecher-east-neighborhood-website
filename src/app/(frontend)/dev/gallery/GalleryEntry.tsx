@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
 import { Text } from '@/platform/ui/Text'
 

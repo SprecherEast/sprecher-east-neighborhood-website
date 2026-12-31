@@ -46,13 +46,13 @@ def fence(x0, x1, y, ppm, h=1.8):
 def scene_winter_hours():
     b = backdrop(horizon=650, snow=True, edge=False)
     b += f'<rect x="-10" y="{GROUND}" width="1700" height="200" fill="#e9eef3" stroke="{NAVY}" stroke-width="{SW}"/>'
-    b += tree(470, GROUND - 1.6 * PPM, h_tree(PPM, 3.4), c="#dfe8ee", d="#c5d3de")
+    b += tree(470, GROUND - 1.6 * PPM, h_tree(PPM, 3.4), c="#dfe8ee", d=SNOW3)
     b += dumpster(535, GROUND - .2 * PPM, PPM)
     b += focal(hours_board(50, GROUND + 40, PPM), "the winter hours board")
     s = s_person(PPM, 1.74)
     b += person(620, GROUND + 80, s, shirt=RED, pants="#2b3556", skin=SKIN_LIGHT, hair="#5a3a22", hat="beanie", cap=BLUE, arm="reach")
     b += box_bundle(620 + 62 * s - .1 * PPM, GROUND + 80 - 120 * s, PPM, .62)
     flakes = ((120, 90), (260, 60), (380, 140), (520, 80), (700, 120), (860, 70), (640, 230), (300, 220), (900, 260))
-    b += "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="#ffffff" stroke="#c5d3de" stroke-width="1.5"/>' for x, y in flakes)
+    b += "".join(flake(x, y, 5, edge=SNOW3) for x, y in flakes)
     b += panel(["Drop-off sites:", "winter hours"], ["Closed Wednesdays", "Closed weekends", "Through Fri., Apr. 9", "East: Sycamore Ave."])
     return b

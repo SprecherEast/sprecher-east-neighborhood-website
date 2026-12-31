@@ -7,6 +7,7 @@ import type { RelyingParty } from './passkeys'
 import type { SocialFlow } from './socialCookies'
 import type { SignInStanding, SocialProfile, SocialProvider } from './socialSignIn'
 import type { SignUpStore } from './signUpPorts'
+import type { AccountNames, AgentAccounts } from './accountReference'
 import type { CurrentUser } from './types'
 
 /*
@@ -312,6 +313,8 @@ export type AccountsAdapter = {
   providers: SignInProviders
   signInFlows: SignInFlows
   notes: AccountNotes
+  /** The accounts AI agents act as (#1928), for the app shell to hand AI agent access. */
+  agentAccounts: AgentAccounts
   adminPath: string
 }
 
@@ -321,11 +324,24 @@ export type AccountsAdapter = {
  * framework and the browser a session, a challenge or a flow belongs to is the request's own.
  * `server.ts` and `actions.ts` hand it the Next.js adapter. `data/adapter.ts` exports exactly one
  * value of this type, and nothing else. `HookRequest` is the CMS's own request, which this layer
- * never reads (as Contact forms' adapter takes it, #1881).
+ * never reads (as Contact forms' adapter takes it, #1881); nor does it read `Store` and
+ * `StoredUser`, the CMS itself and an account as it stores one.
  */
-export type AccountsRequestAdapter<HookRequest> = {
+export type AccountsRequestAdapter<HookRequest, Store = unknown, StoredUser = unknown> = {
   /** The stores for this request; the same ones each time it is asked for the same request. */
   on(request: WebRequest): AccountsAdapter
+  /**
+   * The account references another area names accounts by (#1880): the names, read inside the
+   * CMS's own request (its transaction), which the composition root hands that area.
+   */
+  namesFor(request: HookRequest): AccountNames
+  /** The accounts AI agents act as (#1928), read inside the CMS's own request (its transaction). */
+  agentAccountsFor(request: HookRequest): AgentAccounts
+  /**
+   * The stored account an agent's credential acts as, or null when it is gone or no longer an
+   * agent's (#1928): for the CMS's own access checks alone, bound in `cms.ts`, never for a core.
+   */
+  agentUser(store: Store, id: AccountId): Promise<StoredUser | null>
   /**
    * The stores the CMS hooks' flows run on (#1901), inside the hook's own request (its
    * transaction). They read an account and mail its own address, and touch no browser, so a hook

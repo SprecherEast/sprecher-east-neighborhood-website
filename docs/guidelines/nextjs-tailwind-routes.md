@@ -33,7 +33,7 @@ Fetch data through the owning module's use cases (from its `server.ts`), whose `
 - Use `generateMeta()` from `src/platform/seo/generateMeta.ts` for CMS pages. Collection detail pages (`/posts/[slug]`, `/events/[slug]`) must override `openGraph.url` with the correct route prefix — `generateMeta` only produces generic `/${slug}`.
 - For custom routes, return `{ title: 'Page Name', description: '...' }` directly
 - When writing fallback strings with template literals, always guard against null/undefined: `event?.title ? \`Details for ${event.title}\` : ''`— never`\`Details for ${event?.title}\``which produces`"Details for undefined"`
-- The SEO plugin `generateTitle` (`src/payload.config.ts`) returns the page name only — never append brand name there either. Fallback should be `'Sprecher East'` (not empty string) so the admin UI pre-fill is useful
+- The SEO plugin `generateTitle` (`src/platform/payload/seoGenerators.ts`) returns the page name only — never append brand name there either. Fallback should be `'Sprecher East'` (not empty string) so the admin UI pre-fill is useful
 
 ## Caching
 

@@ -1,4 +1,6 @@
-import type { ItemId, PostChanges, PostDraft, Provenance, SuggestedItem } from '@/platform/lib'
+import { isDeepStrictEqual } from 'node:util'
+
+import type { ItemDraft, ItemId, PostChanges, Provenance, SuggestedItem } from '@/platform/lib'
 import { relationId, type Relation } from '@/platform/lib/relationId'
 import { root } from '@/platform/lib/lexicalNodes'
 
@@ -52,7 +54,7 @@ export function sharedStored(suggestion: SuggestedItem): StoredDoc | null {
 }
 
 /** The shared fields of a stored document, as the draft reads them. */
-export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previewSummary'> {
+export function sharedDraft(doc: StoredDoc): Omit<ItemDraft, 'summary' | 'previewSummary'> {
   const meta = objectOf(doc.meta)
   const categories = Array.isArray(doc.categories) ? doc.categories : []
   return {
@@ -63,6 +65,25 @@ export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previe
     previewImageId: refOf(meta.image),
     categoryIds: categories.flatMap((category) => refOf(category) ?? []),
   }
+}
+
+/** What every save writes by itself: a difference there is no change to the item. */
+const BOOKKEEPING = new Set(['id', '_status', 'createdAt', 'updatedAt', 'publishDecision'])
+
+/**
+ * The fields in which two stored versions of an item differ, the SEO tab's one by one
+ * (`meta.title`). It compares every stored field, known to the bindings or not, so no change is
+ * left out; an empty field and a missing one are the same.
+ */
+export function differingFields(live: StoredDoc, latest: StoredDoc): string[] {
+  const keys = (a: StoredDoc, b: StoredDoc) => [...new Set([...Object.keys(a), ...Object.keys(b)])]
+  const differs = (a: unknown, b: unknown) => !isDeepStrictEqual(a ?? null, b ?? null)
+  return keys(live, latest).flatMap((key) => {
+    if (BOOKKEEPING.has(key)) return []
+    if (key !== 'meta') return differs(live[key], latest[key]) ? [key] : []
+    const [was, is] = [objectOf(live.meta), objectOf(latest.meta)]
+    return keys(was, is).flatMap((name) => (differs(was[name], is[name]) ? [`meta.${name}`] : []))
+  })
 }
 
 /** Where a stored item came from, from the review queue's fields; `null` where it names none. */

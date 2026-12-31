@@ -1,7 +1,8 @@
 import { lastDecision } from '@/platform/lib'
 
 /**
- * Publishing on the owner's word (#1659): the owner names an item in chat and his AI tool
+ * Publishing on the owner's word (#1659): the owner names an item in chat, or his standing
+ * permission covers it (decision 0032), and his AI tool
  * publishes it through the agent address. The server can't hear the chat, so these rules keep
  * the tool to the narrowest thing that can serve that request: one item still waiting in the
  * review queue with nothing of it live, named by its id and its exact title; and taking back only what

@@ -47,7 +47,7 @@ beforeAll(async () => {
   adapter = (await import('../data/adapter')).accountsAdapter.on(request)
   ada = await createAccount(payload, 'guest', 'ada')
   bob = await createAccount(payload, 'guest', 'bob')
-}, 60_000)
+})
 
 afterAll(() => vi.unstubAllEnvs())
 

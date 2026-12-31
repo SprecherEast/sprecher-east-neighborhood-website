@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 /*
  * The import rules lint enforces in every area since #1820 (decision 0026 section 2.4): one failing
- * and one passing sample each, at real paths in an area not on its port, so a test fails if its rule
+ * and one passing sample each, at real paths outside Events, so a test fails if its rule
  * stops firing. Lint and the scan agreeing on the real code is lint-scan-agree.test.mjs.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -29,7 +29,7 @@ describe.each([
     'G7',
     'src/platform/ui/Example.tsx',
     "import { PUBLISHED } from '@/platform/payload/published'",
-    "import { cn } from '@/platform/lib/cn'",
+    "import { getMediaUrl } from '@/platform/lib/getMediaUrl'",
   ],
   [
     'G9',

@@ -2,10 +2,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The agents module is replaced: this tests the page's wiring, not the sign-in
+// The accounts and agents modules are replaced: this tests the page's wiring, not the sign-in
 const mocks = vi.hoisted(() => ({
   beginAuthorization: vi.fn(),
   getViewer: vi.fn(),
+  agentAccounts: { find: vi.fn() },
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`)
   }),
@@ -28,6 +29,7 @@ vi.mock('@/modules/agents/server', () => ({
     </p>
   ),
 }))
+vi.mock('@/modules/accounts/server', () => ({ agentAccounts: mocks.agentAccounts }))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': '1.2.3.4' }),
 }))
@@ -48,13 +50,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('/oauth/approve', () => {
-  it('hands the request, the headers and the viewer to the module, untouched', async () => {
+  it('hands the request, the headers, the viewer and the accounts reader to the module, untouched', async () => {
     mocks.beginAuthorization.mockResolvedValue({ kind: 'refused', message: 'x' })
     await ApprovePage(page({ client_id: 'mcp_abc', state: ['a', 'b'] }))
-    const [params, headers, viewer] = mocks.beginAuthorization.mock.lastCall ?? []
+    const [params, headers, viewer, accounts] = mocks.beginAuthorization.mock.lastCall ?? []
     expect(params).toEqual({ client_id: 'mcp_abc', state: ['a', 'b'] })
     expect((headers as Headers).get('x-forwarded-for')).toBe('1.2.3.4')
     expect(viewer).toEqual({ id: 1, isAdmin: true })
+    expect(accounts).toBe(mocks.agentAccounts)
   })
 
   it('shows an admin the approval', async () => {

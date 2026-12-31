@@ -1,4 +1,11 @@
-import type { EventChanges, EventDraft, PostChanges, PostDraft, ReviewDesk } from '@/platform/lib'
+import type {
+  EventChanges,
+  EventDraft,
+  ItemDraft,
+  PostChanges,
+  PostDraft,
+  ReviewDesk,
+} from '@/platform/lib'
 
 /*
  * The review desks this area's flows reach, defined once (#1934): each flow names the methods it
@@ -16,10 +23,10 @@ export type ReviewDesks<Method extends DeskMethod> = {
 }
 
 /**
- * A draft as a flow reads it whichever collection the caller named: a post's, and an event's day,
- * times and registration link when it has them.
+ * A draft as a flow reads it whichever collection the caller named: what every draft holds,
+ * a post's last day when it is a post's, and an event's day, times and registration link.
  */
-export type PostOrEventDraft = PostDraft & Partial<EventDraft>
+export type PostOrEventDraft = ItemDraft & Partial<PostDraft> & Partial<EventDraft>
 
 /**
  * One desk, whichever collection the caller named, cut down to the methods named. It reads either

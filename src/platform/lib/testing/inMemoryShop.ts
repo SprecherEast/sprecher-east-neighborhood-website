@@ -108,6 +108,12 @@ export function shopOf<Suggestion extends SuggestedItem, Draft extends Pictured,
   }
 }
 
+/** The fields of a draft that are not the live version's; a save copies what it doesn't change. */
+const fieldsApart = <Draft extends Pictured>(live: Draft, latest: Draft): string[] =>
+  Object.entries(latest).flatMap(([field, value]) =>
+    value === live[field as keyof Draft] ? [] : [field],
+  )
+
 function readOf<Draft extends Pictured>(
   item: Stored<Draft>,
   { historyUnreadable }: { historyUnreadable: boolean },
@@ -133,6 +139,7 @@ function readOf<Draft extends Pictured>(
       coverId: live?.draft.coverId ?? null,
       previewImageId: live?.draft.previewImageId ?? null,
     },
+    differsFromLive: live && !historyUnreadable ? fieldsApart(live.draft, latest.draft) : null,
     provenance: {
       sourceName: item.sourceName,
       sourceUrl: item.sourceUrl,

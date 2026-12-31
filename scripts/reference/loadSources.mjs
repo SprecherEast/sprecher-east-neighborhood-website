@@ -17,16 +17,27 @@ export async function loadSources({ importConfig, importAgents, step }) {
   return { config, mcpOptions }
 }
 
-/** The suggestion contracts, left unbound: describing the tools never calls them. */
+/** The suggestion contracts and Accounts' reads, left unbound: describing the tools never calls them. */
 const unbound = () => {
   throw new Error('The reference generator describes the AI agent tools and never runs one.')
 }
 
 /**
  * The AI agent tools module's MCP plugin options, built as `payload.config.ts` builds them, from
- * the areas' suggestion contracts (#1872), which no description reaches.
+ * the areas' suggestion contracts (#1872), which no description reaches, and what each owner lets
+ * an agent read of its content (#1938), whose words the pages show.
  */
 export async function importAgentOptions() {
   const { createMcpOptions } = await import('../../src/modules/agents/cms.ts')
-  return { mcpOptions: createMcpOptions({ suggestions: { posts: unbound, events: unbound } }) }
+  const { eventsForAgents } = await import('../../src/modules/events/cms.ts')
+  const { postsForAgents } = await import('../../src/modules/news/cms.ts')
+  const { categoriesForAgents } = await import('../../src/platform/payload/categoryAgentView.ts')
+  return {
+    mcpOptions: createMcpOptions({
+      suggestions: { posts: unbound, events: unbound },
+      contentForAgents: [eventsForAgents, postsForAgents, categoriesForAgents],
+      agentAccounts: unbound,
+      findAgentUser: unbound,
+    }),
+  }
 }

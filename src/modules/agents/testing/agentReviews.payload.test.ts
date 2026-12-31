@@ -34,7 +34,12 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 const desk = payloadSuggestions<SuggestedItem, PostDraft, PostChanges>({
   collection: 'posts',
   toStored: () => null,
-  toDraft: (doc) => ({ ...sharedDraft(doc), summary: '', previewSummary: null }),
+  toDraft: (doc) => ({
+    ...sharedDraft(doc),
+    summary: '',
+    previewSummary: null,
+    currentUntil: null,
+  }),
   toStoredChanges: () => null,
 })
 
@@ -100,7 +105,7 @@ beforeAll(async () => {
   reviewer = await createAccount(h.payload, 'agent', 'reviewer')
   editor = await createAccount(h.payload, 'editor', 'eda')
   post = await filePost()
-}, 60_000)
+})
 
 describe('a review that is refused stores nothing', () => {
   it.each([

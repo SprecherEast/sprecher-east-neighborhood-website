@@ -3,7 +3,7 @@
 import { PanelLeft } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Button } from '@/platform/ui/Button'
 import { Dialog } from '@/platform/ui/Dialog.client'
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'

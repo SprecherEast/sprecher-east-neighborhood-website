@@ -4,7 +4,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { cva } from 'class-variance-authority'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { GLASS_SURFACE } from '../glassSurface'
 

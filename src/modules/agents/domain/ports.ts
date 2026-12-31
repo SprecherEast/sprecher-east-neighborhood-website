@@ -7,7 +7,7 @@ import type {
   ReviewDesk,
   StoreAnswer,
   SuggestedEvent,
-  SuggestedItem,
+  SuggestedPost,
   SuggestionIntake,
   Viewer,
 } from '@/platform/lib'
@@ -24,13 +24,14 @@ import type {
   ReviewerClients,
   SiteDocuments,
 } from './publisherPorts'
+import type { Scope } from './scopes'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
  * The sign-in's storage ports (decision 0026 §3.2, #1924): what the OAuth sign-in asks of the
- * store that keeps registered AI tools, their codes and tokens, and the agent accounts they act as,
- * in this area's own words. The OAuth library runs the protocol; these stores keep what it
+ * store that keeps registered AI tools, their codes and tokens, and of the accounts they act as, in
+ * this area's own words. The OAuth library runs the protocol; these stores keep what it
  * remembers, and three of the rules the library leaves to its model rest on them: a code or
  * refresh token is spent by exactly one request (`spend`), a spent one used again ends its family
  * (`endFamily`, `isFamilyEnded`), and a token's client is read as it is now (`findBySecret`).
@@ -75,9 +76,56 @@ export type CredentialStore = {
 
   /** Whether any credential of the family has been ended, which ends every one it holds or will hold. */
   isFamilyEnded(family: string): Promise<boolean>
+
+  /**
+   * Ends, at `at`, every credential of a client or of a family that has not ended yet; one that has
+   * keeps the moment it first ended. For an admin's change in Admin (a client moved to another agent
+   * account, a token revoked), so the store's own rules for a change of a credential apply to each.
+   * Not one step, as `endFamily` is: the sign-in ends a replayed family with that one, never this.
+   */
+  revokeUnrevoked(which: RevokedTogether, at: Date): Promise<void>
+
+  /** Deletes every credential of a client, which is about to be deleted itself. */
+  deleteAllOfClient(clientRecord: ItemId): Promise<void>
 }
 
-/** The accounts a client acts as. Accounts' own reference replaces this (#1929). */
+/** Whose credentials an admin's change ends: a client's, by its record's id, or a family's. */
+export type RevokedTogether = { clientRecord: ItemId } | { family: string }
+
+/** The part of the credential store an admin's change in Admin reaches (#1936). */
+export type CredentialRevocations = Pick<CredentialStore, 'revokeUnrevoked' | 'deleteAllOfClient'>
+
+/** The public ids of the AI tools an admin registers. */
+export type ClientIds = {
+  /** A new id no other client has, which nobody could guess. */
+  newClientId(): string
+}
+
+/**
+ * The answer to an access token: whose it is and what it may do now, or a plain no. A no carries no
+ * reason, so nothing that hears it can tell the caller which check failed.
+ */
+export type AccessTokenAnswer =
+  | {
+      ok: true
+      /** The record of the client the token was given to */
+      clientRecord: ItemId
+      /** The agent account it acts as */
+      agentId: ItemId
+      scopes: Scope[]
+    }
+  | { ok: false }
+
+/** The check on every MCP call with an access token (#1936), bound to one request by `cms.ts`. */
+export type AccessTokenFlows = {
+  /** Whether `token` may be used now at the MCP address `resource`. A failed read throws. */
+  checkAccessToken(token: string, resource: string): Promise<AccessTokenAnswer>
+}
+
+/**
+ * The accounts a client acts as, answered from the reader Accounts supplies (`agentAccountsOf` in
+ * `agentAccounts.ts`, #1929): this area reads no account itself.
+ */
 export type AgentAccounts = {
   /** Whether this account still exists and is an agent: a changed role ends its tokens. */
   isAgent(id: ItemId): Promise<boolean>
@@ -89,12 +137,14 @@ export type AgentAccounts = {
   displayName(id: ItemId): Promise<string | null>
 }
 
-/** The three stores the sign-in reads and writes. */
+/** The two stores the sign-in reads and writes. */
 export type OAuthStores = {
   clients: ClientRegistry
   credentials: CredentialStore
-  accounts: AgentAccounts
 }
+
+/** What the authorization server runs on: the stores, and the accounts the clients act as. */
+export type AuthorizationStores = OAuthStores & { accounts: AgentAccounts }
 
 /**
  * The tickets the approval page carries to its buttons (CSRF defence, #1501): one signs the admin
@@ -320,7 +370,7 @@ export type PublishRuleSettingsStore = { read(): Promise<PublishRuleSettings> }
 
 /** The ways in for new items of one request, by the collection an agent names: only the intakes. */
 export type IntakesByCollection = {
-  posts: SuggestionIntake<SuggestedItem>
+  posts: SuggestionIntake<SuggestedPost>
   events: SuggestionIntake<SuggestedEvent>
 }
 
@@ -337,6 +387,8 @@ export type SuggestionRequest = {
   allDay?: boolean | null
   venue?: string | null
   address?: string | null
+  /** Posts only (#1817): the last day, `YYYY-MM-DD`, the post is current news. */
+  activeUntil?: string | null
   sourceName: string
   sourceUrl: string
   externalId: string
@@ -460,9 +512,12 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
 /**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
- * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
- * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * authorization server on those stores for the MCP address `resource` (#1926), asking `accounts`
+ * whether a token's account is still an agent's; given none, as the approval gives none because
+ * issuing a code asks about no account, it exchanges nothing (#1929); and, for `cms.ts`,
+ * what ends or deletes a client's credentials inside one Payload request (`revocationsFor`) and new
+ * clients' public ids (#1936), the run log of one Payload request (`runLogFor`, #1930), and the
+ * categories as a visitor reads them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
  * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
  * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).
@@ -471,7 +526,13 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
-  authorizationServer(storage: Storage, resource: string): AuthorizationServer
+  revocationsFor(request: Request): CredentialRevocations
+  clientIds: ClientIds
+  authorizationServer(
+    storage: Storage,
+    resource: string,
+    accounts?: AgentAccounts,
+  ): AuthorizationServer
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
   runLogFor(request: Request): RunLog

@@ -13,13 +13,15 @@ import {
   withRunKeepers,
 } from '../cms'
 import type * as reviewItems from '../cms/agentReviewItems'
-import type { SuggestionFlowsFor } from '../cms/flows'
+import type { AccessTokenFlowsFor, SuggestionFlowsFor } from '../cms/flows'
 import type * as keepers from '../cms/keepers'
 import type * as mcp from '../cms/mcp'
 import type * as retention from '../cms/runRetention'
 import type { SuggestionStores } from '../cms/tools/suggestionStores'
-import type { PublishedReads, RunLog } from '../domain/ports'
+import type { OAuthStores, PublishedReads, RunLog } from '../domain/ports'
+import { CONTENT_FOR_AGENTS, NO_ACCOUNTS } from './contentForAgents'
 import { contractOf } from './publishedContracts'
+import { fakeClient, inMemoryOAuthStores } from './inMemoryOAuthStores'
 import { type Harness, harness, POST } from './submitHarness'
 
 /*
@@ -57,8 +59,12 @@ vi.mock('../data/adapter', () => ({
   agentsAdapter: {
     runLogFor: () => world.runLog,
     categories: () => world.categories,
+    oauthStores: () => signInStores,
   },
 }))
+
+/** The sign-in's stores, for the check of an access token. */
+let signInStores: OAuthStores
 
 /** The run log and published reads each upkeep was built on, as `cms.ts` handed them over. */
 const builtOn: { runLog: RunLog; published: PublishedReads }[] = []
@@ -147,7 +153,11 @@ describe('the suggest flow `cms.ts` binds', () => {
       posts: () => posts,
       events: () => events,
     } as unknown as SuggestionStores
-    const { suggestFor } = createMcpOptions({ suggestions }) as unknown as {
+    const { suggestFor } = createMcpOptions({
+      suggestions,
+      contentForAgents: CONTENT_FOR_AGENTS,
+      ...NO_ACCOUNTS,
+    }) as unknown as {
       suggestFor: SuggestionFlowsFor
     }
 
@@ -161,6 +171,40 @@ describe('the suggest flow `cms.ts` binds', () => {
     const answer = await flows.submitSuggestion(caller, POST)
     expect(answer).toMatchObject({ status: 'created', published: false })
     expect(reached).not.toHaveBeenCalled()
+  })
+})
+
+describe('the check of an access token `cms.ts` binds (#1936)', () => {
+  it('asks Accounts’ reader for that request, and is a no once it says no', async () => {
+    const resource = 'https://sprechereast.com/api/mcp'
+    signInStores = inMemoryOAuthStores({ clients: [fakeClient({ id: '3', agentId: '1' })] })
+    await signInStores.credentials.save({
+      kind: 'access',
+      secret: 'sea_x',
+      family: 'f',
+      clientId: '3',
+      agentId: '1',
+      consentedBy: null,
+      resource,
+      scope: ['read'],
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    let isAgent = true
+    const find = vi.fn(async () => ({ name: 'scout', isAgent }))
+    const agentAccounts = vi.fn(() => ({ find }))
+    const { accessFor } = createMcpOptions({
+      suggestions: {} as SuggestionStores,
+      contentForAgents: CONTENT_FOR_AGENTS,
+      ...NO_ACCOUNTS,
+      agentAccounts,
+    }) as unknown as { accessFor: AccessTokenFlowsFor }
+
+    const check = () => accessFor(req).checkAccessToken('sea_x', resource)
+    expect(await check()).toMatchObject({ ok: true, agentId: '1' })
+    expect(agentAccounts).toHaveBeenCalledWith(req)
+    expect(find).toHaveBeenCalledWith('1')
+    isAgent = false
+    expect(await check()).toEqual({ ok: false })
   })
 })
 
