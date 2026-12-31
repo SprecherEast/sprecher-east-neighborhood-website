@@ -9,8 +9,9 @@ const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
 const fontsDir = path.join(__dirname, 'fonts')
 
 const source = read('src/platform/theme/fonts.ts')
-const [latin, ext] = siteFontCalls()
-const listed = [...latin.faces, ...ext.faces].map((face) => face.file)
+const calls = siteFontCalls()
+const [upright, italic, ext] = calls
+const listed = calls.flatMap((call) => call.faces.map((face) => face.file))
 
 // The site's body font is defined once (fonts.ts), from the font files kept in the repository next to it, and
 // every surface reads it from there: the root layout imports those objects, and the component showcase
@@ -24,13 +25,29 @@ describe('the site font', () => {
     expect(layout).not.toMatch(/next\/font/)
   })
 
-  it('has two definitions: latin, preloaded, and latin-ext, fetched only for a page that needs it', () => {
-    expect(siteFontCalls()).toHaveLength(2)
-    expect(latin).toMatchObject({ variable: '--font-poppins', preload: true, range: '' })
+  it('preloads the upright latin faces alone; the rest are fetched only for a page that needs them', () => {
+    // `preload` covers every file of a call, so the faces a first screen doesn't use have calls of their own
+    expect(calls).toHaveLength(3)
+    expect(upright).toMatchObject({ variable: '--font-poppins', preload: true, range: '' })
+    expect(new Set(upright.faces.map((face) => face.style))).toEqual(new Set(['normal']))
+    expect(italic).toMatchObject({ preload: false, range: '' })
+    expect(new Set(italic.faces.map((face) => face.style))).toEqual(new Set(['italic']))
     expect(ext).toMatchObject({ variable: '--font-poppins-ext', preload: false })
     // Fontsource's own range for the latin-ext subset: a page without those letters never fetches it
     expect(ext.range).toMatch(/^U\+0100-02BA,/)
     expect(ext.range).toContain('U+A720-A7FF')
+  })
+
+  it('declares the italic faces in the upright call’s family, and on the page, so italic text finds them', () => {
+    // Next.js names a local font's family after its export, and font-sans reads the upright call's variable
+    // alone: an italic call under another name would leave the browser to slant the upright letters
+    expect(upright.family).toBe(upright.name)
+    expect(italic.name).not.toBe(upright.name)
+    expect(italic.family).toBe(upright.family)
+    expect(ext.family).not.toBe(upright.family)
+    for (const layout of ['src/app/(frontend)/layout.tsx', 'developer/app/layout.tsx'])
+      for (const call of calls)
+        expect(read(layout), `${layout}: ${call.name}`).toContain(`${call.name}.variable`)
   })
 
   it('reads latin-ext BEFORE latin in font-sans, because --font-poppins carries next/font’s Arial fallback', () => {
@@ -47,17 +64,14 @@ describe('the site font', () => {
         .map((part) => part.trim())
         .slice(0, 2),
     ).toEqual(['var(--font-poppins-ext)', 'var(--font-poppins)'])
-    const layout = read('src/app/(frontend)/layout.tsx')
-    expect(layout).toMatch(/poppins\.variable/)
-    expect(layout).toMatch(/poppinsLatinExt\.variable/)
   })
 
   it('lists every weight, upright and italic, from 300 to 700, in each subset', () => {
     const wanted = ['300', '400', '500', '600', '700'].flatMap((weight) =>
       ['normal', 'italic'].map((style) => `${weight} ${style}`),
     )
-    for (const call of [latin, ext])
-      expect(call.faces.map((face) => `${face.weight} ${face.style}`).sort()).toEqual(wanted.sort())
+    for (const faces of [[...upright.faces, ...italic.faces], ext.faces])
+      expect(faces.map((face) => `${face.weight} ${face.style}`).sort()).toEqual(wanted.sort())
   })
 
   it('reads a face by its keys in any order, and refuses one it cannot read', () => {
@@ -77,7 +91,7 @@ describe('the site font', () => {
   })
 
   it('has each listed file in the folder, named for its face, a real woff2, and no file nothing lists', () => {
-    for (const call of [latin, ext])
+    for (const call of calls)
       for (const { file, weight, style } of call.faces) {
         const subset = call === ext ? 'latin-ext' : 'latin'
         expect(file).toBe(`poppins-${subset}-${weight}-${style}.woff2`)
