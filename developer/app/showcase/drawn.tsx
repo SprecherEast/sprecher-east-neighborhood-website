@@ -17,15 +17,22 @@ export type Drawings = Map<string, React.ReactNode>
 export const drawAll = async (all: [string, Promise<React.ReactNode>][]): Promise<Drawings> =>
   new Map(await Promise.all(all.map(async ([key, node]) => [key, await node] as const)))
 
-/** An example as it starts: a server one is drawn here, a client one by a client component. */
+/** An example as it starts: a server one is drawn here, a client one by a client component that is handed it. */
 export async function drawn({ file, name, kind }: ExampleSource): Promise<React.ReactNode> {
-  if (kind === 'client') return <ClientExample file={file} name={name} kind={kind} />
   try {
-    const examples = (await import(
-      /* @vite-ignore */ `../../../src/platform/${exampleStem(file)}.examples.tsx`
-    )) as Record<string, Example>
+    const stem = exampleStem(file)
+    const examples = (await (kind === 'client'
+      ? import(/* @vite-ignore */ `../../../src/platform/${stem}.examples.client.tsx`)
+      : import(/* @vite-ignore */ `../../../src/platform/${stem}.examples.tsx`))) as Record<
+      string,
+      Example
+    >
     const example = examples[name]
-    return example.render(defaultSettings(example.settings))
+    return kind === 'client' ? (
+      <ClientExample example={example} />
+    ) : (
+      example.render(defaultSettings(example.settings))
+    )
   } catch (error) {
     console.error(`The example ${name} of ${file} did not load:`, error)
     return PROBLEM

@@ -1,6 +1,7 @@
-import React, { Suspense } from 'react'
+import React from 'react'
 
 import type { ExampleSource } from '../shell/showcaseIndex'
+import { LoadedExample } from './ClientExample.client'
 import { drawn, PROBLEM } from './drawn'
 import { FitPreview } from './FitPreview.client'
 import { Waiting, WhenNear } from './WhenNear.client'
@@ -19,8 +20,17 @@ export async function previewOf(example: ExampleSource): Promise<React.ReactNode
     >
       <FitPreview>
         <WhenNear fallback={PROBLEM}>
-          {/* A client example's code is loaded now, not with the page */}
-          <Suspense fallback={<Waiting />}>{await drawn(example)}</Suspense>
+          {/* A client example's code is loaded then, not with the page */}
+          {example.kind === 'client' ? (
+            <LoadedExample
+              file={example.file}
+              name={example.name}
+              kind={example.kind}
+              start={<Waiting />}
+            />
+          ) : (
+            await drawn(example)
+          )}
         </WhenNear>
       </FitPreview>
     </div>

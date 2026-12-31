@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -122,8 +122,7 @@ describe('an example to try', () => {
         As it starts
       </LiveExample>,
     )
-    // Its load is waited for by React, so the typing has to be too
-    await act(() => userEvent.type(screen.getByRole('textbox', { name: 'label' }), 'b'))
+    await userEvent.type(screen.getByRole('textbox', { name: 'label' }), 'b')
     expect(await screen.findByText('This example did not load.')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.getByText('As it starts')).toBeTruthy()

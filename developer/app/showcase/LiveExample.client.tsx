@@ -10,7 +10,7 @@ import { defaultSettings } from '@/platform/ui/example'
 import { CodeBlock } from '@/platform/richtext/CodeBlock'
 
 import type { ShowcaseExample } from '../shell/showcaseIndex'
-import { ChangedExample, type ExampleValues } from './ClientExample.client'
+import { LoadedExample, type ExampleValues } from './ClientExample.client'
 import { ExampleSettings } from './ExampleSettings.client'
 import { Boundary } from './WhenNear.client'
 
@@ -76,7 +76,7 @@ export function LiveExample({ settings, source, problem, children, ...example }:
       >
         <Fragment key={run}>
           <Boundary fallback={problem}>
-            {changed ? <ChangedExample {...example} values={changed} start={children} /> : children}
+            {changed ? <LoadedExample {...example} values={changed} start={children} /> : children}
           </Boundary>
         </Fragment>
       </div>

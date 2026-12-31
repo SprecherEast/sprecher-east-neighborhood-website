@@ -16,7 +16,7 @@ describe('an example on a page', () => {
       const { prelude } = await prerender(<div>{example}</div>)
       const html = await new Response(prelude).text()
       expect(html).toContain(text)
-      // A boundary around it would let the server send a stand-in first, and the example at the end of the page
+      // Nothing in it waits: a stand-in would be sent first, and the example at the end of the page
       expect(html).not.toContain('<!--$')
     },
   )
