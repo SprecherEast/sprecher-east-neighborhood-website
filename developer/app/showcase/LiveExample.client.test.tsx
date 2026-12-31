@@ -8,8 +8,9 @@ import type { ExampleSettings } from '@/platform/ui/example'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { readShowcase } from '../shell/showcaseIndex'
-import { drawn, PROBLEM } from './drawn'
+import { PROBLEM } from './drawn'
 import { LiveExample } from './LiveExample.client'
+import { pageExample } from './pageExample'
 import { found, holdPreviews } from './nearScreen.testkit'
 
 // jsdom lacks the pointer capture and scrolling that a dropdown uses as it opens
@@ -36,7 +37,7 @@ async function show(component: string, name: string) {
   const { file, kind, settings, source } = exampleOf(component, name)
   const view = render(
     <LiveExample {...{ file, name, kind, settings, source }} problem={PROBLEM}>
-      {await drawn({ file, name, kind })}
+      {await pageExample({ file, name, kind })}
     </LiveExample>,
     { wrapper: ({ children }) => <article tabIndex={-1}>{children}</article> },
   )
@@ -126,6 +127,23 @@ describe('an example to try', () => {
     expect(await screen.findByText('This example did not load.')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.getByText('As it starts')).toBeTruthy()
+  })
+
+  it('asks again for code that did not load, once it starts over', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { example } = await show('Badge', 'Default')
+    const label = () => screen.getByRole('textbox', { name: 'label' })
+    vi.doMock('@/platform/ui/Badge.examples', () => {
+      throw new Error('The network is gone')
+    })
+    vi.resetModules()
+    await userEvent.type(label(), '!')
+    expect(await within(example).findByText('This example did not load.')).toBeTruthy()
+
+    vi.doUnmock('@/platform/ui/Badge.examples')
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    await userEvent.type(label(), '?')
+    expect(await within(example).findByText('Parks?')).toBeTruthy()
   })
 
   it('passes an axe check with its settings, after it was used', async () => {

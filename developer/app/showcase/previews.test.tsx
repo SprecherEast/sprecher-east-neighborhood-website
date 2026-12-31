@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // What a preview may do to the page around it (#1533): nothing.
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -86,6 +86,16 @@ describe('a preview', () => {
       expect(await screen.findByText('This example did not load.')).toBeTruthy()
     },
   )
+})
+
+describe('the code of the client examples', () => {
+  // The bundler gives a page that imports `pageExample` all of them, whatever it shows
+  it('is with a component page and not with the landing page', () => {
+    const importers = readdirSync('developer/app', { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+      .filter((file) => readFileSync(`developer/app/${file}`, 'utf8').includes("/pageExample'"))
+    expect(importers).toEqual(['showcase/[slug]/page.tsx'])
+  })
 })
 
 describe('the examples files a preview loads', () => {

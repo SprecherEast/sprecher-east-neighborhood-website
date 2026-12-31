@@ -8,7 +8,8 @@ import { PageHeader } from '@/platform/ui/PageHeader'
 import { readShowcase } from '../../shell/showcaseIndex'
 import { pagesOf } from '../../shell/showcasePages'
 import { ComponentBlock } from '../ComponentBlock'
-import { drawAll, drawn } from '../drawn'
+import { drawAll } from '../drawn'
+import { pageExample } from '../pageExample'
 import { WaitingList } from '../WaitingList'
 
 type PageProps = { params: Promise<{ slug: string }> }
@@ -35,7 +36,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
 export default async function ShowcaseDetailPage(props: PageProps) {
   const { title, own, shown, waiting } = await pageAt(props)
   const examples = shown.flatMap((component) => component.examples)
-  const drawings = await drawAll(examples.map((example) => [example.id, drawn(example)]))
+  const drawings = await drawAll(examples.map((example) => [example.id, pageExample(example)]))
   return (
     <>
       <Link

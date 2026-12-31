@@ -4,7 +4,6 @@ import { Text } from '@/platform/ui/Text'
 import { defaultSettings, type Example } from '@/platform/ui/example'
 
 import type { ExampleSource } from '../shell/showcaseIndex'
-import { ClientExample } from './ClientExample.client'
 import { exampleStem } from './exampleStem'
 
 /** What stands in the place of an example that did not load or threw. */
@@ -17,22 +16,17 @@ export type Drawings = Map<string, React.ReactNode>
 export const drawAll = async (all: [string, Promise<React.ReactNode>][]): Promise<Drawings> =>
   new Map(await Promise.all(all.map(async ([key, node]) => [key, await node] as const)))
 
-/** An example as it starts: a server one is drawn here, a client one by a client component that is handed it. */
-export async function drawn({ file, name, kind }: ExampleSource): Promise<React.ReactNode> {
+/** A server example as it starts. */
+export async function drawn({
+  file,
+  name,
+}: Pick<ExampleSource, 'file' | 'name'>): Promise<React.ReactNode> {
   try {
-    const stem = exampleStem(file)
-    const examples = (await (kind === 'client'
-      ? import(/* @vite-ignore */ `../../../src/platform/${stem}.examples.client.tsx`)
-      : import(/* @vite-ignore */ `../../../src/platform/${stem}.examples.tsx`))) as Record<
-      string,
-      Example
-    >
+    const examples = (await import(
+      /* @vite-ignore */ `../../../src/platform/${exampleStem(file)}.examples.tsx`
+    )) as Record<string, Example>
     const example = examples[name]
-    return kind === 'client' ? (
-      <ClientExample example={example} />
-    ) : (
-      example.render(defaultSettings(example.settings))
-    )
+    return example.render(defaultSettings(example.settings))
   } catch (error) {
     console.error(`The example ${name} of ${file} did not load:`, error)
     return PROBLEM
