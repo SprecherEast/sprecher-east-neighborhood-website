@@ -5,6 +5,8 @@ description: >-
   value `ready` is false and nothing is set up, so a missing known-hosts line can never fall back to trusting
   the first host key seen (which `vps-ssh` does when it is given none). The caller passes the environment's
   secrets as inputs (a composite action can't read them) and runs its later steps only when `ready` is true.
+  The three Tailscale inputs go to `vps-ssh` unchanged (#2242): only the nightly sweep passes them; without them
+  `ssh vps` takes the public address, as before.
 
 inputs:
   host:
@@ -18,6 +20,18 @@ inputs:
     required: true
   known-hosts:
     required: true
+  tailnet-host:
+    description: The server's tailnet name (vps-ssh). Empty, the default, keeps the public path.
+    required: false
+    default: ''
+  tailscale-client-id:
+    description: Client ID of the federated identity for this environment (vps-ssh; not secret).
+    required: false
+    default: ''
+  tailscale-audience:
+    description: Audience of that federated identity (vps-ssh; not secret).
+    required: false
+    default: ''
 
 outputs:
   ready:
@@ -50,3 +64,6 @@ runs:
         port: ${{ inputs.port }}
         key: ${{ inputs.key }}
         known-hosts: ${{ inputs.known-hosts }}
+        tailnet-host: ${{ inputs.tailnet-host }}
+        tailscale-client-id: ${{ inputs.tailscale-client-id }}
+        tailscale-audience: ${{ inputs.tailscale-audience }}

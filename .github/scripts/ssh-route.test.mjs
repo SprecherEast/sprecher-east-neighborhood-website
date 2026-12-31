@@ -52,6 +52,14 @@ describe('plan: whether the runner joins the tailnet', () => {
     expect(log).toMatch(/::warning title=Tailscale::.*public address/)
   })
 
+  it("warns without naming one job's variables, since the deploy and the preview sweep read different ones (#2242)", () => {
+    // the sweep once the server's tailnet name is set, before its own identity is
+    const { outputs, log } = run('plan', { TAILNET_HOST: ALL.TAILNET_HOST })
+    expect(outputs.join).toBe('false')
+    expect(log).toMatch(/::warning title=Tailscale::.*public address/)
+    expect(log).not.toMatch(/TS_OAUTH_CLIENT_ID|TS_AUDIENCE|TS_PREVIEW_/)
+  })
+
   it('joins when every value is set', () => {
     const { status, outputs } = run('plan', ALL)
     expect(status).toBe(0)

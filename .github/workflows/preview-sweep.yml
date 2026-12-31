@@ -14,6 +14,11 @@ name: Pull request preview sweep
 # rest is skipped when no preview pull request closed since the last successful sweep and none open is old enough
 # to be idle (by hand, once a week and after a failed night it always looks). When it connects, the first read of the
 # server's list is tried three times, and a last failure names the runner's public address.
+#
+# It reaches the server over the private Tailscale network (#2242), as the deploys do (#2121, ops/README.md "Deploys
+# over Tailscale"), once the tailnet name and the preview environment's own federated identity are set as repository
+# variables; until then the public address, as before. That identity trusts the `preview` environment only, never
+# `production`, which is why this job alone among the preview workflows may ask GitHub for an OIDC token.
 
 on:
   schedule:
@@ -37,6 +42,7 @@ jobs:
       contents: read
       pull-requests: read # the list of open pull requests, and nothing else
       actions: read # when this workflow last succeeded (the plan step), and nothing else
+      id-token: write # the preview environment's Tailscale federated identity (#2242), and nothing else
     steps:
       # the default branch's scripts, never another branch's (this job holds the key)
       - uses: actions/checkout@v7
@@ -61,6 +67,11 @@ jobs:
           port: ${{ secrets.PREVIEW_SSH_PORT || '22' }}
           key: ${{ secrets.PREVIEW_SSH_KEY }}
           known-hosts: ${{ secrets.PREVIEW_SSH_KNOWN_HOSTS }}
+          # Over the tailnet once these are set (#2242); unset, the public path. The server's tailnet name is the
+          # deploy's; the client ID and audience are the preview identity's, never the production one's.
+          tailnet-host: ${{ vars.VPS_TAILNET_HOST }}
+          tailscale-client-id: ${{ vars.TS_PREVIEW_OAUTH_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TS_PREVIEW_AUDIENCE }}
 
       - name: Remove what should not be there, through the wrapper
         if: steps.ssh.outputs.ready == 'true'

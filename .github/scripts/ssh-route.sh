@@ -4,8 +4,10 @@
 # tailnet does not depend on the runner's address.
 #
 #   plan  writes join=true when the runner should join the tailnet: only when the tailnet host, the federated
-#         identity's client ID and its audience are all set. None set (pull request previews, and production before
-#         the Tailscale setup) is today's path, without a word; some set is a warning, and the public path.
+#         identity's client ID and its audience are all set. None set (pull request previews, and production or the
+#         preview sweep before the Tailscale setup) is today's path, without a word; some set is a warning, and the
+#         public path. Which variables hold them depends on the job (deploy.yml, preview-sweep.yml), so the warning
+#         names none.
 #   pick  writes route=tailnet when the plan joined, the join step succeeded and the server answers on its SSH port
 #         over the tailnet, otherwise route=public. The join's own check is a Tailscale ping, which proves the path to
 #         the server but not that the access rules let SSH through or that sshd answers there, hence the port probe.
@@ -38,7 +40,7 @@ case "$mode" in
     if ((set == 0)); then
       echo "Tailscale is not set up for this job: SSH uses the public address."
     elif ((set < 3)); then
-      echo "::warning title=Tailscale::only some of the Tailscale values (TS_OAUTH_CLIENT_ID, TS_AUDIENCE, VPS_TAILNET_HOST) are set, so SSH uses the public address"
+      echo "::warning title=Tailscale::only some of the Tailscale values this job reads (the tailnet host and its federated identity's client ID and audience) are set, so SSH uses the public address"
     elif ! host_name_ok "$TAILNET_HOST"; then
       echo "::warning title=Tailscale::VPS_TAILNET_HOST is not a host name or address, so SSH uses the public address"
     else
