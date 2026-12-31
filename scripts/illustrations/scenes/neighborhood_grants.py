@@ -59,7 +59,7 @@ def welcome_board(cx, ground, w, ppm):
     g += f'<rect x="{x + 12:g}" y="{top + 106:g}" width="{w - 24:g}" height="104" fill="#efe3c8" {O}/>'
     for u, v, a, z, c in ((16, 11, 52, 42, YEL), (82, 11, 52, 42, "#8fc0e0"), (148, 11, 52, 42, "#fff")):
         g += f'<rect x="{x + 12 + u:g}" y="{top + 108 + v:g}" width="{a}" height="{z}" rx="3" fill="{c}" stroke="{NAVY}" stroke-width="2.5"/>'
-    g += f'<rect x="{x - 4:g}" y="{top + 42:g}" width="{w + 8:g}" height="66" rx="4" fill="{BOARD}" {O}/>' + text_in("Welcome", (x, top + 42, x + w, top + 108), 43, fill="#fff", role="lettering")
+    g += f'<rect x="{x - 4:g}" y="{top + 42:g}" width="{w + 8:g}" height="66" rx="4" fill="{BOARD}" {O}/>' + text_in("Welcome", (x, top + 42, x + w, top + 108), 45, fill="#fff", role="lettering")
     g += f'<path d="M{x - 24:g},{top + 42:g} L{x + 22:g},{top - 14:g} H{x + w - 22:g} L{x + w + 24:g},{top + 42:g} Z" fill="#56636f" {O}/><path d="M{x + 6:g},{top + 14:g} H{x + w - 6:g}" stroke="{NAVY}" stroke-width="2.5"/>'
     place("notice board", x - 24, top - 14, x + w + 24, ground)
     return g
