@@ -1,20 +1,19 @@
-"""The City of Madison and Dane County's MLK Day observance in the Overture Center's Capitol Theater
-(mlkingcoalition.org/calendar): the community choir sings on its risers, its director in front, a lectern ready
-for the keynote.
+"""The City of Madison and Dane County's MLK Day observance in the Overture Center's Capitol Theater (the facts are on
+mlkingcoalition.org and its /calendar): the community choir sings on its risers, its director in front, a lectern
+ready for the keynote.
 
-Drawn from Madison365's photographs of the choir at earlier observances (four or five rows on risers with a rail
-at the end, greens on one side, black in the middle, reds on the other, a dark stage behind; a pale wood lectern
-with a thin microphone) and Cinema Treasures' of the theater's inside (cinematreasures.org/theaters/9932/photos,
-numbers 159837, 159836 and 76885: the thick cream and gold arch that steps in at its shoulder, crimson swags
-edged in cream, slate blue walls, red seats). Everyone is invented: no
-real singer, director or speaker is drawn, Dr. King included. We look at the right side of the stage, so the
-dark stage at the top left stays clear for the date badge.
+Drawn from Madison365's photographs of the choir at earlier observances (four or five rows on risers, greens on one
+side, black in the middle, reds on the other, a dark stage behind; a pale wood lectern with a thin microphone) and
+Cinema Treasures' of the theater's inside (cinematreasures.org/theaters/9932/photos, numbers 159837, 159836 and
+76885: the thick cream and gold arch that steps in at its shoulder, crimson swags edged in cream, slate blue walls,
+red seats). Everyone is invented: no real singer, director or speaker is drawn, Dr. King included. We look at the
+right side of the stage, so the dark stage at the top left stays clear for the date badge.
 """
 from ..parts import *
 from ..props import s_person
 from ..table import arm, long_hair, spectator
 
-PANEL = (["MLK Day", "observance", "at Overture"], ["Mon., Jan. 18", "5:15 to 7:30 p.m.", "Speech, award, choir", "Capitol Theater", "Across town"])
+PANEL = (["MLK Day", "observance", "at Overture"], ["Mon., Jan. 18", "5:15 to 7:30 p.m.", "Free: keynote, choir", "Capitol Theater", "Across town"])
 STAGE_DARK, STAGE_GLOW, BOARDS, BOARDS2 = "#171c30", "#2b3352", "#5b4a4d", "#74605f"
 ARCH, ARCH_LIGHT, ARCH_SHADE = "#e3cf9f", "#f6e9c8", "#b99a5b"
 VELVET, VELVET_DARK, FRINGE = "#a8283a", "#7c1a2b", "#f0e2c4"
@@ -84,7 +83,7 @@ def choir(x0, x1):
     for row in (3, 2, 1, 0):
         y = FLOOR - row * STEP
         if row:   # the riser this row stands on
-            g += f'<rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 117:.0f}" height="{STEP + 4}" fill="{RISER}" {O}/><rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 117:.0f}" height="9" fill="{SILVER}" {O}/>'
+            g += f'<rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 82:.0f}" height="{STEP + 4}" fill="{RISER}" {O}/><rect x="{x0 - 38:.0f}" y="{y - 4}" width="{x1 - x0 + 82:.0f}" height="9" fill="{SILVER}" {O}/>'
         for k in range(n):
             x = round(x0 + gap * (k + (.5 if row % 2 else 0)), 1)
             i = k * 3 + row * 5
@@ -93,14 +92,8 @@ def choir(x0, x1):
             skin = skins[(k + row) % 4]
             hair = hairs[skin][(k // 2 + row) % len(hairs[skin])]
             g += singer(x, y, round(s * (1 + .03 * ((i * 7) % 5 - 2) / 2), 3), worn[(k + 2 * row) % len(worn)], skin, hair, (k * 2 + row) % 3 == 0, near.get((row, k), "clap" if row and poses[i % 5] == "rest" else poses[i % 5]))
-        if row == 3: g += end_rail(x1 + 49, y + 2)   # behind the nearer rows
-    place("choir on risers", x0 - 38, FLOOR - 3 * STEP - 206, x1 + 79, FLOOR + 6)
+    place("choir on risers", x0 - 38, FLOOR - 3 * STEP - 206, x1 + 44, FLOOR + 6)
     return g
-
-
-def end_rail(x, y, w=18, h=118):
-    """The safety rail at the end of the top riser: a closed loop on two posts, with a bar across the middle."""
-    return outlined(f"M{x},{y} V{y - h + w / 2:g} q0,-{w / 2:g} {w / 2:g},-{w / 2:g} q{w / 2:g},0 {w / 2:g},{w / 2:g} V{y} M{x},{y - h * .5:.0f} H{x + w}", SILVER, 5, 2.5)
 
 
 def director(x, y):
@@ -150,12 +143,12 @@ def seats():
     g = f'<rect x="-10" y="{LIP}" width="{W + 20}" height="{H - LIP + 10}" fill="{WALL_DARK}" {O}/><path d="M-10,{LIP + 7} H{W}" stroke="{ARCH_SHADE}" stroke-width="5"/>'
     s = s_person(166, 1.7)
     for k, (low, *look) in enumerate(HOUSE):
-        g += neighbor(86 + 108 * k, 824 + low, s, *look)
-    return g + "".join(f'<path d="M{x - 48},{H + 10} V896 Q{x - 48},882 {x - 34},882 H{x + 34} Q{x + 48},882 {x + 48},896 V{H + 10} Z" fill="{SEAT}" {O}/><path d="M{x - 34},{H} V896 H{x + 34} V{H}" fill="none" stroke="{SEAT_DARK}" stroke-width="4"/>' for x in range(-22, W, 108))
+        g += neighbor(98 + 108 * k, 824 + low, s, *look)
+    return g + "".join(f'<path d="M{x - 48},{H + 10} V896 Q{x - 48},882 {x - 34},882 H{x + 34} Q{x + 48},882 {x + 48},896 V{H + 10} Z" fill="{SEAT}" {O}/><path d="M{x - 34},{H} V896 H{x + 34} V{H}" fill="none" stroke="{SEAT_DARK}" stroke-width="4"/>' for x in range(-10, W + 48, 108))
 
 
 def scene_mlk_observance():
-    x0, x1 = 88, 648
+    x0, x1 = 98, 668
     c = choir(x0, x1)
     c += director(round(x0 + (x1 - x0) / 7.5 * 3.5), 848) + lectern(762, 834)
     c = focal_group(c, "the community choir on its risers", 35)
