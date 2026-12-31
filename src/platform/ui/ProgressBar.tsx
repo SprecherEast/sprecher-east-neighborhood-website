@@ -25,6 +25,7 @@ export type ProgressBarProps = {
   max: number
   /** What it measures, for screen readers: "Launch: 3 of 8 done" */
   label: string
+  /** How thick the bar is */
   size?: 'sm' | 'md'
   className?: string
 }

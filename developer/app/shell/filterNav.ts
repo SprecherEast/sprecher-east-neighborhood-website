@@ -1,10 +1,16 @@
 import { exampleTitle } from '../../../scripts/reference/exampleNames.mjs'
 
-/** One place the side navigation leads to: a component, or one of its configurations. */
-type NavTarget = { id: string }
+/** One place the side navigation leads to: a component, or one of its configurations. `id` is its place on its page. */
+export type NavTarget = { id: string; href: string }
 export type NavConfiguration = NavTarget & { title: string }
 export type NavComponent = NavTarget & { name: string; configurations: NavConfiguration[] }
-export type NavGroup = { slug: string; title: string; components: NavComponent[] }
+export type NavGroup = {
+  slug: string
+  title: string
+  /** The page its smaller components share */
+  href: string
+  components: NavComponent[]
+}
 
 const wordsOf = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
 
@@ -34,17 +40,23 @@ export function filterNav(groups: NavGroup[], query: string): NavGroup[] {
   })
 }
 
+type Candidate = { target: NavTarget; label: string; text: string }
+
 /** Where Enter leads: the exact name, else a name that starts with the search, else the first match. */
-export function bestMatch(groups: NavGroup[], query: string): string | null {
+export function bestMatch(groups: NavGroup[], query: string): NavTarget | null {
   const words = wordsOf(query)
   if (words.length === 0) return null
   const phrase = words.join(' ')
   const found = groups
     .flatMap((group) => group.components)
-    .flatMap((component) => [
-      { id: component.id, label: component.name.toLowerCase(), text: nameText(component.name) },
+    .flatMap((component): Candidate[] => [
+      {
+        target: component,
+        label: component.name.toLowerCase(),
+        text: nameText(component.name),
+      },
       ...component.configurations.map((configuration) => ({
-        id: configuration.id,
+        target: configuration,
         label: configuration.title.toLowerCase(),
         text: configurationText(component, configuration),
       })),
@@ -54,5 +66,5 @@ export function bestMatch(groups: NavGroup[], query: string): string | null {
     found.find(({ label }) => label === phrase) ??
     found.find(({ label }) => label.startsWith(phrase)) ??
     found[0]
-  return best?.id ?? null
+  return best?.target ?? null
 }

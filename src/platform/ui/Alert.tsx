@@ -33,6 +33,7 @@ export const ALERT_ICONS: Record<AlertTone, LucideIcon> = {
 }
 
 export interface AlertProps {
+  /** What kind of message it is, which sets its colors and its icon */
   tone: AlertTone
   /** A short heading above the message */
   title?: React.ReactNode

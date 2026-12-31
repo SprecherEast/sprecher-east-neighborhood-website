@@ -44,10 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Button href={`#${MAIN_ID}`} size="sm" className={SKIP_LINK}>
             Skip to content
           </Button>
-          <DeveloperHeader
-            groups={navOf(readShowcase(process.cwd()))}
-            basePath={process.env.DEVELOPER_BASE_PATH ?? ''}
-          />
+          <DeveloperHeader groups={navOf(readShowcase(process.cwd()))} />
           <main id={MAIN_ID}>{children}</main>
           <NavigationProgress target={MAIN_ID} />
         </Providers>

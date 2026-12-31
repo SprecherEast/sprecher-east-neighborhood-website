@@ -8,7 +8,7 @@ relationships: []
 
 # Badges
 
-The small labels of the kit. Props, variants and where each is used: [badges](../../../../docs/reference/components/badges.md). Build the reference with `npm run docs:generate`.
+The small labels of the kit. Props, variants and where each is used: [badges](../../../../docs/reference/components/badges.md). Build the reference with `npm run docs:generate`. In the showcase, the first `Badge` example sets every variant and size (`Badge.examples.tsx`).
 
 ## How the pieces link
 

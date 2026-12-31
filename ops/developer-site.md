@@ -3,8 +3,8 @@
 Back to the [server scripts](README.md).
 
 `https://dev.sprechereast.com` serves the developer pages, for the people building the site: the developer home
-page at `/`, the component showcase at `/showcase/` (every shared component in a
-panel, #1533) and the system map at `/map/` (#1463), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
+page at `/`, the component showcase at `/showcase/` (every shared component by
+group, #1533, on a page where each configuration can be tried, #1534) and the system map at `/map/` (#1463), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
 served by the same Caddy as the live site: no second app, no host check in the app, no sign-in (the repository is
 public, so a page shows nothing that is not), and kept out of search engines. The owner decided this on 2026-11-24
 (recorded on #1424, #1446 and #1459); the findings and the options weighed are on #1459, and #1530 chose how the

@@ -40,3 +40,9 @@ export const changeSize = () => resized.forEach((changed) => changed())
 
 /** Scrolls every preview near the screen, so each one is drawn. */
 export const comeNear = () => act(async () => waiting.forEach((see) => see()))
+
+/** The thing a test looks for, or a failure where there is none. */
+export function found<T>(thing: T | null | undefined): T {
+  if (thing === null || thing === undefined) throw new Error('Not found')
+  return thing
+}

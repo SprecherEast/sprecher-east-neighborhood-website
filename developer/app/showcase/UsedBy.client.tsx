@@ -12,12 +12,12 @@ import { githubUrl } from '../map/links'
 
 /**
  * Where a component is used: how many files, and a press lists them over the page, so no panel changes its height.
- * Each file is a link to its code. In a phone's compact row the count stands alone.
+ * Each file is a link to its code.
  */
 export function UsedBy({ name, files }: { name: string; files: string[] }) {
   if (files.length === 0) {
     return (
-      <Text variant="small" as="span" className="in-data-waiting:@max-lg:pr-2">
+      <Text variant="small" as="span">
         Not used directly
       </Text>
     )
@@ -34,8 +34,7 @@ export function UsedBy({ name, files }: { name: string; files: string[] }) {
           iconEnd={<ChevronDown aria-hidden="true" />}
         >
           <span>
-            <span className="in-data-waiting:@max-lg:sr-only">Used in</span> {files.length} file
-            {files.length === 1 ? '' : 's'}
+            Used in {files.length} file{files.length === 1 ? '' : 's'}
           </span>
         </Button>
       }

@@ -25,13 +25,16 @@ defineExample({ purpose, render, settings?, of? })` with `defineExample` from `.
   `description`. `of` names the components it shows, when not just the one named like the file.
 - **The first example** (the server file's before the client file's) is the small preview on the
   showcase's landing page (#1533), so it shows the component at its most typical and starts closed: a
-  dialog shows its button, not its panel. A test fails when a preview opens over the page, moves the
+  dialog shows its button, not its panel. A component with at least three examples and something to
+  set gets a page of its own; the rest share their group's (#1534). A test fails when a preview opens over the page, moves the
   focus or repeats an id.
 - **Source to copy:** the source shown for an example is its `render` function, preceded by the
   helpers it uses from the same file (the constants, functions and types it names, and what those
   name), so what is shown runs once the imports are added. A helper is not exported.
 - **One definition:** a list of a component's variants is not written again in an example. The
-  showcase's interactive panel takes the variants from the index; an example that shows them all
+  showcase lists the variants from the index. A `choice` setting named after a variant writes its
+  options out, since the reader takes literals only; a test compares them with the index: `Default`
+  offers every option, another example may offer the ones it is about. An example that shows them all
   keys a `Record` by the prop's type, so a new variant fails the type-check until it is listed. A
   shared constant (`EXAMPLE_ROW`) lives in `example.ts`.
 - **What the reader guarantees** (the generator fails the file otherwise; a static export draws every
@@ -95,7 +98,7 @@ defineExample({ purpose, render, settings?, of? })` with `defineExample` from `.
 - **The import map** (`developer/app/showcase/showcaseRegistry.ts`, beside the showcase that loads it, built by the same run and not committed, like the index) has a lazy `import()` for every component (`COMPONENT_LOADERS`, by
   name) and every examples file (`EXAMPLES_LOADERS`, by the `file` of an example), so a page loads
   them by name without a list kept by hand. A page can't import the map itself: it also holds every
-  component, and the bundler would send all of them to the browser. The landing page loads an examples
+  component, and the bundler would send all of them to the browser. The showcase loads an examples
   file by its path (`exampleStem.ts`), and a test checks the paths against the map.
 - **Tests:** `examples.test.tsx` renders every examples file (server and client) as it starts and
   with each setting changed, with axe, and checks it exports what the index reads;

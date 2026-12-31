@@ -15,11 +15,13 @@ import { PAGE_MIN_HEIGHT } from './layoutSizes'
  */
 const sectionVariants = cva('', {
   variants: {
+    /** The background: the page's own, a set-apart surface, or the brand's green */
     tone: {
       plain: '',
       surface: 'bg-surface',
       brand: 'bg-gradient-to-br from-primary-fill to-primary-fill-hover text-primary-foreground',
     },
+    /** The space above and below; center puts a short page in the middle of the screen */
     spacing: {
       none: '',
       sm: 'py-8 md:py-10',
@@ -46,6 +48,7 @@ export type SectionPlacement = 'section' | 'inline'
 
 export type SectionProps = VariantProps<typeof sectionVariants> & {
   placement?: SectionPlacement
+  /** How wide the content runs: the page, a comfortable reading line, or one form */
   width?: keyof typeof widthClass
   /** `div` where it only sets the width and spacing, not a part of the page with a heading */
   as?: 'section' | 'div'

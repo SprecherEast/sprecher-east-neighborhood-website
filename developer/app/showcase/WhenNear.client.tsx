@@ -8,7 +8,7 @@ const AHEAD = '400px'
 type BoundaryProps = { fallback: React.ReactNode; children: React.ReactNode }
 
 /** Shows `fallback` in place of children that throw, so the rest of the page goes on. */
-class Boundary extends React.Component<BoundaryProps, { failed: boolean }> {
+export class Boundary extends React.Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {

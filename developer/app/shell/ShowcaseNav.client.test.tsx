@@ -8,25 +8,40 @@ import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 import type { NavGroup } from './filterNav'
 import { ShowcaseNav } from './ShowcaseNav.client'
 
+let scrolled: (string | null)[] = []
+const open = vi.hoisted(() => ({ path: '/showcase/' }))
+vi.mock('next/navigation', () => ({ usePathname: () => open.path }))
+vi.mock(
+  'next/link',
+  async () => (await import('@/platform/ui/testing/nextLinkDouble')).nextLinkDouble,
+)
+
+// The places of a page the test stays on; `Button` has a page of its own
 const GROUPS: NavGroup[] = [
   {
     slug: 'actions',
     title: 'Actions',
-    components: [{ name: 'Button', id: 'button', configurations: [] }],
+    href: '/showcase/actions/',
+    components: [
+      { name: 'Button', id: 'button', href: '/showcase/button/', configurations: [] },
+      { name: 'ButtonRow', id: 'button-row', href: '#button-row', configurations: [] },
+    ],
   },
   {
     slug: 'badges',
     title: 'Badges',
+    href: '/showcase/badges/',
     components: [
       {
         name: 'Badge',
         id: 'badge',
+        href: '#badge',
         configurations: [
-          { title: 'Sizes', id: 'badge--sizes' },
-          { title: 'With icon', id: 'badge--with-icon' },
+          { title: 'Sizes', id: 'badge--sizes', href: '#badge--sizes' },
+          { title: 'With icon', id: 'badge--with-icon', href: '#badge--with-icon' },
         ],
       },
-      { name: 'DateBadge', id: 'date-badge', configurations: [] },
+      { name: 'DateBadge', id: 'date-badge', href: '#date-badge', configurations: [] },
     ],
   },
 ]
@@ -35,11 +50,17 @@ const linkNames = () => screen.queryAllByRole('link').map((link) => link.textCon
 
 beforeEach(() => {
   window.location.hash = ''
+  open.path = '/showcase/'
+  scrolled = []
+  // jsdom has no layout, so it has no such method
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled.push(this.textContent)
+  }
 })
 afterEach(cleanup)
 
 describe('ShowcaseNav', () => {
-  it('lists every group, component and configuration, each group closed until it is opened', () => {
+  it('lists every group and component, each group closed until it is opened, and no configuration', () => {
     const { container } = render(<ShowcaseNav groups={GROUPS} />)
     const nav = screen.getByRole('navigation', { name: 'Components' })
     const groups = [...container.querySelectorAll('details')]
@@ -50,10 +71,9 @@ describe('ShowcaseNav', () => {
       'Badges',
     ])
     expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '#button',
+      '/showcase/button/',
+      '#button-row',
       '#badge',
-      '#badge--sizes',
-      '#badge--with-icon',
       '#date-badge',
     ])
   })
@@ -114,9 +134,29 @@ describe('ShowcaseNav', () => {
     expect(window.location.hash).toBe('#badge--sizes')
   })
 
-  it('leads to the showcase from another page', () => {
-    const { container } = render(<ShowcaseNav groups={GROUPS} page="/preview/showcase/" />)
-    expect(container.querySelector('a')?.getAttribute('href')).toBe('/preview/showcase/#button')
+  it.each(['/showcase/button/', '/showcase/button'])(
+    'opens the group of the page at %s and marks its component',
+    (path) => {
+      open.path = path
+      const { container } = render(<ShowcaseNav groups={GROUPS} />)
+      const groups = [...container.querySelectorAll('details')]
+      expect(groups.map((group) => group.open)).toEqual([true, false])
+      const marked = container.querySelectorAll('[aria-current]')
+      expect([...marked].map((link) => link.textContent)).toEqual(['Button'])
+    },
+  )
+
+  it("brings the open page's component into view in the list, which scrolls by itself", () => {
+    open.path = '/showcase/button/'
+    render(<ShowcaseNav groups={GROUPS} />)
+    expect(scrolled).toEqual(['Button'])
+  })
+
+  it('opens the group whose smaller components the page shows', () => {
+    open.path = '/showcase/badges/'
+    const { container } = render(<ShowcaseNav groups={GROUPS} />)
+    const groups = [...container.querySelectorAll('details')]
+    expect(groups.map((group) => group.open)).toEqual([false, true])
   })
 
   it('passes an axe check, whole and filtered', async () => {

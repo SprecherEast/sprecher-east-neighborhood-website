@@ -10,6 +10,7 @@ export function ButtonRow({
   align = 'start',
   children,
 }: {
+  /** Which side the buttons stand on */
   align?: 'start' | 'end'
   children: ReactNode
 }) {

@@ -27,9 +27,43 @@ export const Default = defineExample({
   purpose: 'The main action on a page: one primary button for each view',
   settings: {
     label: { kind: 'text', default: 'Join the neighborhood list' },
+    variant: {
+      kind: 'choice',
+      options: [
+        'primary',
+        'secondary',
+        'accent',
+        'accent-outline',
+        'action',
+        'ghost',
+        'inverse',
+        'inverse-outline',
+      ],
+      default: 'primary',
+    },
+    size: { kind: 'choice', options: ['sm', 'md', 'lg', 'icon', 'icon-sm'], default: 'md' },
     disabled: { kind: 'boolean', default: false, description: 'Not available right now' },
   },
-  render: ({ label, disabled }) => <Button disabled={disabled}>{label}</Button>,
+  render: ({ label, variant, size, disabled }) => {
+    const icon = size.startsWith('icon')
+    const button = (
+      <Button
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        aria-label={icon ? label : undefined}
+      >
+        {icon ? <Plus aria-hidden="true" /> : label}
+      </Button>
+    )
+    return variant.startsWith('inverse') ? (
+      <Section tone="brand" spacing="sm" as="div" className="rounded-2xl">
+        {button}
+      </Section>
+    ) : (
+      button
+    )
+  },
 })
 
 export const Looks = defineExample({

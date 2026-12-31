@@ -12,7 +12,7 @@ import { SMALL_TEXT } from './Text'
  */
 const captionVariants = cva('', {
   variants: {
-    // `md` is a caption on its own line; `sm` is a credit line that sits under or beside an image
+    /** `md` is a caption on its own line; `sm` is a credit line that sits under or beside an image */
     size: { md: SMALL_TEXT, sm: 'text-xs text-muted-foreground' },
   },
   defaultVariants: { size: 'md' },

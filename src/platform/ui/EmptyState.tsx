@@ -12,6 +12,7 @@ import { PAGE_MIN_HEIGHT } from './layoutSizes'
  */
 const emptyStateVariants = cva('flex flex-col items-center text-center', {
   variants: {
+    /** In place of a list, under a search, or a page of its own */
     variant: {
       boxed: 'rounded-2xl border border-border bg-surface p-8 md:p-12',
       plain: 'py-12',

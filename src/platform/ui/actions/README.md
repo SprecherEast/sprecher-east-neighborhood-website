@@ -8,7 +8,7 @@ relationships: []
 
 # Buttons and links
 
-How the kit draws every button and text link, and the small controls built from `Button`. Props, variants and where each is used: [actions](../../../../docs/reference/components/actions.md). The kit as a whole: [UI kit](../README.md). Build the reference with `npm run docs:generate`.
+How the kit draws every button and text link, and the small controls built from `Button`. Props, variants and where each is used: [actions](../../../../docs/reference/components/actions.md). The kit as a whole: [UI kit](../README.md). Build the reference with `npm run docs:generate`. In the showcase, the first `Button` example sets every variant and size (`Button.examples.tsx`).
 
 ## How the pieces link
 

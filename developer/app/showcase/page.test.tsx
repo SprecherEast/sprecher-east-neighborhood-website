@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { readShowcase } from '../shell/showcaseIndex'
+import { pagesOf } from '../shell/showcasePages'
 import Layout from './layout'
-import { comeNear, holdPreviews } from './nearScreen.testkit'
+import { comeNear, found, holdPreviews } from './nearScreen.testkit'
 import Page from './page'
+import { wordsOf } from './PagePanel'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/showcase/' }))
+vi.mock(
+  'next/link',
+  async () => (await import('@/platform/ui/testing/nextLinkDouble')).nextLinkDouble,
+)
 
 beforeEach(holdPreviews)
 afterEach(() => {
@@ -17,100 +24,70 @@ afterEach(() => {
 })
 const groups = readShowcase(process.cwd())
 const components = groups.flatMap((group) => group.components)
-const showcase = async () => <Layout>{await Page()}</Layout>
-const panel = (name: string) => within(screen.getByRole('article', { name }))
+const waiting = components.filter(({ examples }) => examples.length === 0)
+const shownPages = groups.map((group) => ({
+  title: group.title,
+  pages: pagesOf(group).filter(({ shown }) => shown.length > 0),
+}))
 
-describe('the showcase page', () => {
-  it('has one h1 and a heading for each group of the index', async () => {
+describe('the landing page of the showcase', () => {
+  it('has one h1, and a heading for each group with something to show', async () => {
     render(await Page())
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
-      groups.map((group) => group.title),
+      shownPages.filter(({ pages }) => pages.length > 0).map(({ title }) => title),
     )
   })
 
-  it('has a panel for every component of the index, in its group', async () => {
+  it('has one panel for each page, under its group, that leads to it and draws a preview', async () => {
     const { container } = render(await Page())
-    for (const group of groups) {
-      const section = document.getElementById(group.id)?.closest('section')
-      const names = [...(section?.querySelectorAll('article h3') ?? [])].map((h) => h.textContent)
-      expect(names.sort(), group.title).toEqual(group.components.map((c) => c.name).sort())
-    }
-    expect(container.querySelectorAll('article')).toHaveLength(components.length)
-  })
-
-  it('gives each panel its description, its use count, and a link to its code', async () => {
-    const { container } = render(await Page())
-    for (const { id, name, description, file, usedBy } of components) {
-      const article = container.querySelector(`[id="${id}"]`)
-      expect(article?.textContent, name).toContain(description)
-      expect(article?.textContent, name).toContain(
-        usedBy.length === 0 ? 'Not used directly' : `Used in ${usedBy.length} file`,
-      )
-      expect(article?.querySelector('a')?.getAttribute('href')?.endsWith(`/${file}`)).toBe(true)
-    }
-  })
-
-  it('draws a preview for the components with examples, and says which groups wait for theirs', async () => {
-    const { container } = render(await Page())
-    const drawn = [...container.querySelectorAll('article:has([data-preview])')].map((a) => a.id)
-    expect(drawn).toEqual(components.filter((c) => c.preview).map((c) => c.id))
-    expect(
-      screen.queryAllByText(/not in the showcase yet$/).map((line) => line.textContent),
-    ).toEqual(
-      groups
-        .map((group) => group.components.filter((c) => !c.preview).length)
-        .filter((count) => count > 0)
-        .map((count) => `${count} not in the showcase yet`),
+    const panels = [...container.querySelectorAll('article')]
+    expect(panels.map((panel) => panel.querySelector('a')?.getAttribute('href'))).toEqual(
+      shownPages.flatMap(({ pages }) => pages.map(({ href }) => href)),
     )
+    for (const panel of panels) {
+      expect(panel.querySelectorAll('[data-preview]')).toHaveLength(1)
+      expect(panel.querySelector('[data-preview]')?.parentElement?.className).toContain('min-w-0')
+    }
   })
 
-  it('lists the files over the page from the use count, so no panel grows, and Escape closes them', async () => {
+  it('says how much each page shows, and names the smaller components that share one', async () => {
     render(await Page())
-    const usedBy = components.find((c) => c.name === 'Button')?.usedBy ?? []
-    const trigger = panel('Button').getByRole('button', { name: `Used in ${usedBy.length} files` })
-    await userEvent.click(trigger)
+    const button = screen.getByRole('link', { name: 'Button' }).closest('article')
+    const { examples, description } = found(components.find(({ name }) => name === 'Button'))
+    expect(button?.textContent).toContain(`${description}${examples.length} examples`)
 
-    const list = screen.getByRole('dialog', { name: 'Files that use Button' })
-    expect(document.getElementById('button')?.contains(list)).toBe(false)
-    const links = within(list).getAllByRole('link')
-    expect(
-      links.map((link) => decodeURIComponent(link.getAttribute('href') ?? '').split('/main/')[1]),
-    ).toEqual(usedBy)
-
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(trigger)
+    const [own, small] = [components[0], { ...components[1], examples: [examples[0]] }]
+    const page = { slug: 'x', href: '/x/', title: 'X', own: null, waiting: [] }
+    expect(wordsOf({ ...page, shown: [small, small] }, false)).toEqual({
+      title: '2 smaller components',
+      line: `${small.name}, ${small.name}`,
+      foot: '2 examples',
+    })
+    expect(wordsOf({ ...page, shown: [small, small] }, true).title).toBe('2 components')
+    expect(wordsOf({ ...page, shown: [small] }, true)).toMatchObject({
+      title: small.name,
+      foot: '1 example',
+    })
+    expect(wordsOf({ ...page, own, shown: [own] }, false).title).toBe(own.name)
   })
 
-  it('lets no preview make its panel wider', async () => {
+  it('names the components without an example once, in a closed list, each leading to its place', async () => {
     const { container } = render(await Page())
-    for (const preview of container.querySelectorAll('[data-preview]')) {
-      expect(preview.parentElement?.className).toContain('min-w-0')
-    }
-  })
-
-  it('names the link to the code, for a screen reader and on hover', async () => {
-    render(await Page())
-    const link = panel('Alert').getByRole('link', { name: /^Code of Alert on GitHub/ })
-    expect(link.title).toBe('See the code of Alert on GitHub')
-  })
-
-  it('gives every link of the side navigation the place it names, which can take focus', async () => {
-    const { container } = render(await showcase())
-    const links = [...container.querySelectorAll('nav a')]
-    expect(links.length).toBeGreaterThan(100)
-
-    for (const link of links) {
-      const place = document.getElementById(link.getAttribute('href')?.slice(1) ?? '')
-      const name = place?.querySelector('h3') ?? place
-      expect(name?.textContent, link.getAttribute('href') ?? '').toBe(link.textContent)
-      expect(place?.tabIndex).toBe(-1)
-    }
+    const list = screen.getByText(`${waiting.length} components have no example yet`)
+    const box = found(list.closest('details'))
+    expect(box.open).toBe(false)
+    const links = within(box).getAllByRole('link', { hidden: true })
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual(
+      waiting.map(({ name, href }) => [name, href]),
+    )
+    expect(container.querySelectorAll('article a')).toHaveLength(
+      container.querySelectorAll('article').length,
+    )
   })
 
   it('passes an axe check, with its previews drawn', async () => {
-    const { container } = render(await showcase())
+    const { container } = render(<Layout>{await Page()}</Layout>)
     await comeNear()
     await expectAccessible(container)
   }, 60_000)

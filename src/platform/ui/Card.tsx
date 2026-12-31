@@ -15,6 +15,7 @@ import { AppLink } from './AppLink'
  */
 export const cardVariants = cva('relative min-w-0 rounded-2xl', {
   variants: {
+    /** The look: a content card, a form box, a quiet panel, or a box in a tone */
     variant: {
       elevated: 'border border-border bg-card shadow-sm',
       outline: 'border border-border bg-background',
@@ -28,6 +29,7 @@ export const cardVariants = cva('relative min-w-0 rounded-2xl', {
       // The site's orange, for a box that is a tool to use rather than something to read (#1022)
       accent: 'border border-accent bg-accent/10',
     },
+    /** The space inside; none for a card with a picture on top */
     padding: {
       // Media cards stack an image and a `CardBody` that grows to the card's height; the corners
       // clip the image. Other cards don't clip, so focus outlines inside them show in full
@@ -38,6 +40,7 @@ export const cardVariants = cva('relative min-w-0 rounded-2xl', {
       md: 'p-6',
       lg: 'p-6 md:p-8',
     },
+    /** Lifts on hover, for a card whose title is a link */
     interactive: {
       // The ring goes round the whole card when its stretched title link has keyboard focus, in
       // place of the link's own outline

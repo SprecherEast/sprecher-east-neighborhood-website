@@ -10,6 +10,7 @@ import { cn } from '@/platform/ui/cn'
  */
 const cardGridVariants = cva('grid grid-cols-1', {
   variants: {
+    /** How many cards a row holds on a wide screen; none when the page sets it */
     columns: {
       2: 'sm:grid-cols-2',
       3: 'sm:grid-cols-2 lg:grid-cols-3',
@@ -17,6 +18,7 @@ const cardGridVariants = cva('grid grid-cols-1', {
       // No screen-width rule: the caller sets the columns, for example by container query (#678)
       none: '',
     },
+    /** The space between the cards */
     gap: {
       sm: 'gap-4',
       md: 'gap-6 lg:gap-8',

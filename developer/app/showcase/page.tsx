@@ -1,68 +1,84 @@
 import type { Metadata } from 'next'
-import type React from 'react'
 
-import { cn } from '@/platform/ui/cn'
-import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
+import { Link } from '@/platform/ui'
+import { Disclosure } from '@/platform/ui/Disclosure'
 import { PageHeader } from '@/platform/ui/PageHeader'
+import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
 import { Text } from '@/platform/ui/Text'
+import { cn } from '@/platform/ui/cn'
 
 import { readShowcase, type ShowcaseGroup } from '../shell/showcaseIndex'
-import { ComponentPanel, PanelGrid, WaitingPanel } from './ComponentPanel'
+import { pagesOf } from '../shell/showcasePages'
+import { drawAll, type Drawings } from './drawn'
+import { PagePanel, PanelGrid } from './PagePanel'
 import { previewOf } from './Preview'
-
-/** The drawn preview of each component that has one, by the component's id. */
-type Previews = ReadonlyMap<string, React.ReactNode>
 
 export const metadata: Metadata = { title: 'Component showcase' }
 
-/** A group's panels: the components with a preview first, then the ones that wait for theirs, which is said once. */
-function Group({ group, previews }: { group: ShowcaseGroup; previews: Previews }) {
-  const { id, title, components } = group
-  const shown = components.filter((component) => previews.has(component.id))
-  const waiting = components.filter((component) => !previews.has(component.id))
+/** A group's pages that have something to show. */
+const shownPages = (group: ShowcaseGroup) => pagesOf(group).filter(({ shown }) => shown.length > 0)
+
+/** Those pages, each as a panel; nothing while there are none. */
+function Group({ group, previews }: { group: ShowcaseGroup; previews: Drawings }) {
+  const pages = shownPages(group)
+  if (pages.length === 0) return null
   return (
-    <section aria-labelledby={id}>
-      <Text variant="section" id={id} className={cn('mb-4', HEADER_SCROLL_MARGIN)}>
-        {title}
+    <section aria-labelledby={group.id}>
+      <Text variant="section" id={group.id} className={cn('mb-4', HEADER_SCROLL_MARGIN)}>
+        {group.title}
       </Text>
-      {shown.length > 0 && (
-        <PanelGrid>
-          {shown.map((component) => (
-            <ComponentPanel
-              key={component.id}
-              component={component}
-              preview={previews.get(component.id)}
-            />
-          ))}
-        </PanelGrid>
-      )}
-      {waiting.length > 0 && (
-        <>
-          <Text variant="small" className={cn('mb-3', shown.length > 0 && 'mt-6')}>
-            {waiting.length} not in the showcase yet
-          </Text>
-          <PanelGrid rowsOnPhone>
-            {waiting.map((component) => (
-              <WaitingPanel key={component.id} component={component} />
-            ))}
-          </PanelGrid>
-        </>
-      )}
+      <PanelGrid>
+        {pages.map((page) => (
+          <PagePanel
+            key={page.slug}
+            page={page}
+            preview={previews.get(page.slug)}
+            alone={pages.length === 1}
+          />
+        ))}
+      </PanelGrid>
     </section>
   )
 }
 
+/** The components that have no example yet, said once and kept closed: their names, by group. */
+function Waiting({ groups }: { groups: ShowcaseGroup[] }) {
+  const waiting = groups.flatMap(({ slug, title, components }) => {
+    const without = components.filter(({ examples }) => examples.length === 0)
+    return without.length > 0 ? [{ slug, title, components: without }] : []
+  })
+  const total = waiting.reduce((sum, { components }) => sum + components.length, 0)
+  if (total === 0) return null
+  return (
+    <Disclosure variant="card" summary={`${total} components have no example yet`}>
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {waiting.map(({ slug, title, components }) => (
+          <div key={slug}>
+            <dt className="font-semibold text-foreground">{title}</dt>
+            {components.map(({ id, name, href }) => (
+              <dd key={id}>
+                <Link href={href} variant="muted">
+                  {name}
+                </Link>
+              </dd>
+            ))}
+          </div>
+        ))}
+      </dl>
+    </Disclosure>
+  )
+}
+
 /**
- * The component showcase (#1533): every shared component of the generated index, by group, each in a panel of its own.
- * A component's page, with every configuration drawn, comes with #1534.
+ * The component showcase (#1533, #1534): a panel for each of its pages, by group. A component with a lot to show has a
+ * page of its own; the smaller ones of a group share one.
  */
 export default async function ShowcasePage() {
   const groups = readShowcase(process.cwd())
-  const components = groups.flatMap((group) => group.components)
-  const drawn = components.flatMap(({ id, preview }) =>
-    preview ? [previewOf(preview).then((node) => [id, node] as const)] : [],
+  const previews = await drawAll(
+    // Its first component's first example, the most typical one
+    groups.flatMap(shownPages).map(({ slug, shown }) => [slug, previewOf(shown[0].examples[0])]),
   )
-  const previews: Previews = new Map(await Promise.all(drawn))
   return (
     <>
       <PageHeader
@@ -70,12 +86,13 @@ export default async function ShowcasePage() {
         // The title is 36 px tall and the search box beside it 44: this puts them on one line
         className="lg:pt-1"
         title="Component showcase"
-        description={`Every shared piece of the site, by group. ${previews.size} of ${components.length} have a live preview so far.`}
+        description="Every shared piece of the site. Open one to see all it can do, and try it."
       />
       <div className="space-y-12">
         {groups.map((group) => (
           <Group key={group.id} group={group} previews={previews} />
         ))}
+        <Waiting groups={groups} />
       </div>
     </>
   )

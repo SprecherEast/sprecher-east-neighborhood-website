@@ -15,6 +15,7 @@ export const SMALL_TEXT = 'text-sm leading-relaxed text-muted-foreground'
  */
 const textVariants = cva('', {
   variants: {
+    /** Which text style: a heading, a label, lead text, a big number or small print */
     variant: {
       section: 'text-2xl font-bold text-balance text-foreground',
       subsection: 'text-lg font-semibold text-balance text-foreground',
@@ -24,6 +25,7 @@ const textVariants = cva('', {
       figure: 'text-4xl leading-none font-bold text-foreground tabular-nums',
       small: SMALL_TEXT,
     },
+    /** The most lines it shows before it is cut */
     clamp: { 1: 'line-clamp-1', 2: 'line-clamp-2', 3: 'line-clamp-3' },
   },
 })

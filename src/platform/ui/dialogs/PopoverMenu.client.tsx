@@ -43,7 +43,9 @@ export type PopoverMenuProps = {
   label: string
   /** Its rows: one `PopoverMenuItem` each */
   children: React.ReactNode
+  /** The panel: a menu, a list that scrolls when it is long, or the glass of a floating tool */
   surface?: 'menu' | 'list' | 'glass'
+  /** Which edge of the trigger the panel lines up with */
   align?: 'start' | 'center' | 'end'
   /**
    * Renders the panel where it is placed rather than at the end of the page, so it takes the surface tokens of the

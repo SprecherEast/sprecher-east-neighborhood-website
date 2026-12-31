@@ -5,19 +5,23 @@ import { bestMatch, filterNav, type NavGroup } from './filterNav'
 const component = (name: string, configurations: string[] = []) => ({
   name,
   id: name.toLowerCase(),
+  href: `/${name.toLowerCase()}/`,
   configurations: configurations.map((title) => ({
     title,
     id: `${name}-${title}`.toLowerCase().replaceAll(' ', '-'),
+    href: '',
   })),
 })
+const group = (slug: string, title: string, components: NavGroup['components']) => ({
+  slug,
+  title,
+  href: `/${slug}/`,
+  components,
+})
 const GROUPS: NavGroup[] = [
-  { slug: 'form', title: 'Form fields', components: [component('FieldTextArea')] },
-  {
-    slug: 'badges',
-    title: 'Badges',
-    components: [component('Badge', ['Default', 'With icon']), component('DateBadge')],
-  },
-  { slug: 'display', title: 'Display', components: [component('Text'), component('KeyFacts')] },
+  group('form', 'Form fields', [component('FieldTextArea')]),
+  group('badges', 'Badges', [component('Badge', ['Default', 'With icon']), component('DateBadge')]),
+  group('display', 'Display', [component('Text'), component('KeyFacts')]),
 ]
 const names = (query: string) =>
   filterNav(GROUPS, query).flatMap((group) => group.components.map((c) => c.name))
@@ -55,13 +59,13 @@ describe('filterNav', () => {
 
 describe('bestMatch', () => {
   it('prefers the exact name, then a name that starts with the search, then the first match', () => {
-    expect(bestMatch(GROUPS, 'text')).toBe('text')
-    expect(bestMatch(GROUPS, 'date')).toBe('datebadge')
-    expect(bestMatch(GROUPS, 'area')).toBe('fieldtextarea')
+    expect(bestMatch(GROUPS, 'text')?.id).toBe('text')
+    expect(bestMatch(GROUPS, 'date')?.id).toBe('datebadge')
+    expect(bestMatch(GROUPS, 'area')?.id).toBe('fieldtextarea')
   })
 
   it('leads to the configuration when only it matches', () => {
-    expect(bestMatch(GROUPS, 'with icon')).toBe('badge-with-icon')
+    expect(bestMatch(GROUPS, 'with icon')?.id).toBe('badge-with-icon')
   })
 
   it('has no answer for an empty search or one with no match', () => {

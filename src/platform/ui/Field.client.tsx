@@ -31,8 +31,10 @@ export const fieldVariants = cva('flex min-w-0', {
       // A container, so a row of box and aside can stack below a width (`@[16rem]`) before it wraps
       bar: '@container flex-col gap-2',
     },
-    // `half` shares a row in a `Form` from 640 px; below that, and outside a Form, every field
-    // is full width (the Form's grid makes each cell full width unless told otherwise)
+    /**
+     * `half` shares a row in a `Form` from 640 px; below that, and outside a Form, every field
+     * is full width (the Form's grid makes each cell full width unless told otherwise)
+     */
     width: {
       full: '',
       half: 'sm:col-span-1',

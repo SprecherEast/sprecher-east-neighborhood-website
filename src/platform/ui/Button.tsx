@@ -15,6 +15,7 @@ export const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 rounded-lg text-center font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-60 aria-busy:cursor-progress [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
+      /** The look, from the one that stands out most to the quietest; the inverse two go on a brand band */
       variant: {
         primary:
           'bg-primary-fill text-primary-foreground hover:bg-primary-fill-hover focus-visible:outline-ring',
@@ -37,6 +38,7 @@ export const buttonVariants = cva(
           'border-2 border-primary-foreground text-primary-foreground hover:bg-primary-foreground/5 focus-visible:outline-primary-foreground',
       },
       // Every size is at least 44 px tall on phones (WCAG 2.5.8); `sm` shrinks from lg up
+      /** How tall it is; the icon sizes are square, for an icon alone */
       size: {
         sm: `${TOUCH_MIN_HEIGHT} px-4 text-sm lg:px-3`,
         md: 'min-h-11 px-5 text-base',

@@ -29,6 +29,7 @@ const badgeVariants = cva(
   'inline-flex max-w-full items-center gap-1 rounded-full px-3 py-1 font-medium [overflow-wrap:anywhere] [&_svg]:shrink-0',
   {
     variants: {
+      /** The kind of label, each with its own colors */
       variant: {
         category: 'bg-primary/10 text-primary-strong',
         status:
@@ -41,6 +42,7 @@ const badgeVariants = cva(
         done: 'border border-done/40 bg-done/10 font-semibold text-done-strong',
         outline: 'border border-border font-normal text-muted-foreground',
       },
+      /** How large it is; extra small shares a row with a label */
       size: {
         // Tighter still, for a badge that shares a row with a label on a phone (#1118)
         xs: 'gap-1 px-2 py-0.5 text-xs [&_svg]:size-3',

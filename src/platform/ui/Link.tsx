@@ -15,6 +15,7 @@ export const linkVariants = cva(
   'rounded-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
+      /** The look, by where the link sits: running text, a menu, a footer, a credit, a trail, or alone */
       variant: {
         // In running text
         // primary-strong: plain primary is 4.33:1 when the text sits on a surface panel
@@ -45,7 +46,7 @@ export const linkVariants = cva(
           'flex items-center rounded-md border-l-2 border-transparent px-3 py-2 text-sm leading-snug text-muted-foreground hover:bg-secondary hover:text-primary-strong aria-[current=location]:border-primary-strong aria-[current=location]:font-semibold aria-[current=location]:text-primary-strong',
         ),
       },
-      // For `nav`: `sm` sits in the desktop bar, `md` is a full-width row in the mobile menu
+      /** For `nav`: `sm` sits in the desktop bar, `md` is a full-width row in the mobile menu */
       size: {
         sm: '',
         md: '',
@@ -76,6 +77,7 @@ export type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href' | 'classNam
      */
     current?: boolean | 'location'
     icon?: ReactNode
+    /** Which side of the words the icon is on */
     iconPosition?: 'start' | 'end'
     /** Shows only the icon; the text stays for screen readers */
     iconOnly?: boolean

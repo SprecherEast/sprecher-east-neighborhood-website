@@ -22,8 +22,30 @@ const SIZES: Record<Size, string> = { xs: 'Extra small', sm: 'Small', md: 'Mediu
 
 export const Default = defineExample({
   purpose: 'A short label, such as the category of a post or an event',
-  settings: { label: { kind: 'text', default: 'Parks' } },
-  render: ({ label }) => <Badge>{label}</Badge>,
+  settings: {
+    label: { kind: 'text', default: 'Parks' },
+    variant: {
+      kind: 'choice',
+      options: [
+        'category',
+        'status',
+        'official',
+        'current',
+        'caution',
+        'neutral',
+        'open',
+        'done',
+        'outline',
+      ],
+      default: 'category',
+    },
+    size: { kind: 'choice', options: ['xs', 'sm', 'md'], default: 'sm' },
+  },
+  render: ({ label, variant, size }) => (
+    <Badge variant={variant} size={size}>
+      {label}
+    </Badge>
+  ),
 })
 
 export const Variants = defineExample({

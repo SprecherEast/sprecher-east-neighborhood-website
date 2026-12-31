@@ -17,7 +17,6 @@ import { DEVELOPER_PAGES } from './pages'
 import { ShowcaseNav } from './ShowcaseNav.client'
 import { ThemeToggle } from './ThemeToggle.client'
 
-const SHOWCASE = 'showcase'
 const LINKS = [{ href: '/', segment: null, title: 'Home' }, ...DEVELOPER_PAGES]
 
 /** The links to the developer pages: a row in the bar, a list in the menu. */
@@ -53,8 +52,6 @@ function PageLinks({
 export type DeveloperHeaderProps = {
   /** The showcase's side navigation, for the menu */
   groups: NavGroup[]
-  /** The folder the pages are served from, empty on the published site (`next.config.mjs`) */
-  basePath: string
 }
 
 /**
@@ -62,7 +59,7 @@ export type DeveloperHeaderProps = {
  * right end. Below `lg` a menu button at the left end opens a slide-out menu with the same links and the showcase's
  * side navigation.
  */
-export function DeveloperHeader({ groups, basePath }: DeveloperHeaderProps) {
+export function DeveloperHeader({ groups }: DeveloperHeaderProps) {
   const [open, setOpen] = useState(false)
   const segment = useSelectedLayoutSegment()
   const wide = useMediaQuery(WIDE_QUERY)
@@ -105,7 +102,6 @@ export function DeveloperHeader({ groups, basePath }: DeveloperHeaderProps) {
             </Text>
             <ShowcaseNav
               groups={groups}
-              page={segment === SHOWCASE ? '' : `${basePath}/${SHOWCASE}/`}
               onNavigate={(id) => {
                 jumpedTo.current = id
                 close()

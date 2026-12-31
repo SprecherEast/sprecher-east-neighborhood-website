@@ -85,6 +85,7 @@ const bodyVariants = cva('', {
 })
 
 export type DisclosureProps = {
+  /** The look: a card, a row of a card or a list, a full-width bar, a bare link, or a menu row */
   variant: 'card' | 'row' | 'listRow' | 'bar' | 'link' | 'nav'
   /** The row that stays visible; clicking it opens and closes the box */
   summary: React.ReactNode

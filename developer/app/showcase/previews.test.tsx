@@ -6,6 +6,7 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readShowcase } from '../shell/showcaseIndex'
+import { pagesOf } from '../shell/showcasePages'
 import { exampleStem } from './exampleStem'
 import { comeNear, holdPreviews } from './nearScreen.testkit'
 import Page from './page'
@@ -58,13 +59,13 @@ describe('a preview', () => {
     render(
       <>
         <p>The rest of the page</p>
-        <WhenNear fallback="This preview did not load.">
+        <WhenNear fallback="This example did not load.">
           <Throws />
         </WhenNear>
       </>,
     )
     await comeNear()
-    expect(screen.getByText('This preview did not load.')).toBeTruthy()
+    expect(screen.getByText('This example did not load.')).toBeTruthy()
     expect(screen.getByText('The rest of the page')).toBeTruthy()
   })
 
@@ -72,7 +73,7 @@ describe('a preview', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     render(await previewOf({ file: `${BADGES}.client.tsx`, name: 'Missing', kind: 'client' }))
     await comeNear()
-    expect(await screen.findByText('This preview did not load.')).toBeTruthy()
+    expect(await screen.findByText('This example did not load.')).toBeTruthy()
   })
 
   it.each(['server', 'client'] as const)(
@@ -82,7 +83,7 @@ describe('a preview', () => {
       const end = kind === 'client' ? '.client.tsx' : '.tsx'
       render(await previewOf({ file: `src/platform/ui/Nothing.examples${end}`, name: 'X', kind }))
       await comeNear()
-      expect(await screen.findByText('This preview did not load.')).toBeTruthy()
+      expect(await screen.findByText('This example did not load.')).toBeTruthy()
     },
   )
 })
@@ -107,11 +108,11 @@ describe('all the previews together', () => {
     })
 
     const drawn = container.querySelectorAll('[data-preview]')
-    const expected = readShowcase(process.cwd()).flatMap((g) =>
-      g.components.filter((c) => c.preview),
-    )
+    const expected = readShowcase(process.cwd())
+      .flatMap(pagesOf)
+      .filter(({ shown }) => shown.length > 0)
     expect(drawn).toHaveLength(expected.length)
-    expect(container.textContent).not.toContain('This preview did not load.')
+    expect(container.textContent).not.toContain('This example did not load.')
     // An overlay that starts open is drawn at the end of the body and locks the page behind it
     expect([...document.body.children]).toEqual([container])
     expect(document.body.style.overflow).toBe('')

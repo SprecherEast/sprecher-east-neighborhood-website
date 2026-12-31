@@ -1,19 +1,18 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import React, { useMemo, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Field, Link } from '@/platform/ui'
 import { cn } from '@/platform/ui/cn'
 import { Disclosure } from '@/platform/ui/Disclosure'
 
-import { bestMatch, filterNav, type NavGroup } from './filterNav'
+import { bestMatch, filterNav, type NavGroup, type NavTarget } from './filterNav'
 
 export type ShowcaseNavProps = {
   groups: NavGroup[]
-  /** The showcase's address, when the navigation is shown on another page; its links are plain `#id` jumps without it */
-  page?: string
-  /** Called with the place a followed link leads to, for example to close the menu around it */
+  /** Called with the id of the place a followed link leads to, for example to close the menu around it */
   onNavigate?: (id: string) => void
 }
 
@@ -24,25 +23,36 @@ const resultText = (groups: NavGroup[]) => {
     : `${found} component${found === 1 ? '' : 's'} found`
 }
 
+const withSlash = (path: string) => (path.endsWith('/') ? path : `${path}/`)
+
 /**
- * The showcase's side navigation: its groups, their components and each one's configurations, with a search box that
- * filters them as the reader types. Enter jumps to the best match. It stands in the rail beside the showcase on a wide
- * screen and in the header's menu on a small one.
+ * The showcase's side navigation: its groups and their components, the open page's group open and its component marked.
+ * A search box filters them as the reader types and shows the configurations it finds too; Enter goes to the best
+ * match. It stands in the rail beside the showcase on a wide screen and in the header's menu on a small one.
  */
-export function ShowcaseNav({ groups, page = '', onNavigate }: ShowcaseNavProps) {
+export function ShowcaseNav({ groups, onNavigate }: ShowcaseNavProps) {
+  const page = withSlash(usePathname())
   const [query, setQuery] = useState('')
   const nav = useRef<HTMLElement>(null)
   const shown = useMemo(() => filterNav(groups, query), [groups, query])
   const searching = query.trim() !== ''
 
-  const target = (id: string) => ({
-    href: `${page}#${id}`,
+  // The list scrolls by itself, so the open page's component may start below its edge
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }, [page])
+
+  const target = ({ id, href }: NavTarget) => ({
+    href,
     onClick: () => onNavigate?.(id),
   })
   const followBest = () => {
-    const id = bestMatch(shown, query)
-    if (id) nav.current?.querySelector<HTMLAnchorElement>(`a[href$="#${id}"]`)?.click()
+    const best = bestMatch(shown, query)
+    // By its end: the page may be served from a folder, which the drawn address starts with
+    if (best) nav.current?.querySelector<HTMLAnchorElement>(`a[href$="${best.href}"]`)?.click()
   }
+  const holdsPage = (group: NavGroup) =>
+    group.href === page || group.components.some(({ href }) => href === page)
 
   return (
     <nav ref={nav} aria-label="Components">
@@ -70,33 +80,40 @@ export function ShowcaseNav({ groups, page = '', onNavigate }: ShowcaseNavProps)
         </p>
       </div>
       <ul className="space-y-1">
-        {shown.map((group) => (
-          // A new key opens every group a search leaves, and closes them again when it is cleared
-          <li key={`${group.slug}|${searching}`}>
-            <Disclosure variant="nav" summary={group.title} defaultOpen={searching}>
-              <ul>
-                {group.components.map((component) => (
-                  <li key={component.id}>
-                    <Link variant="section" {...target(component.id)}>
-                      {component.name}
-                    </Link>
-                    {component.configurations.length > 0 && (
-                      <ul>
-                        {component.configurations.map((configuration) => (
-                          <li key={configuration.id}>
-                            <Link variant="section" className="pl-6" {...target(configuration.id)}>
-                              {configuration.title}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Disclosure>
-          </li>
-        ))}
+        {shown.map((group) => {
+          const open = searching || holdsPage(group)
+          return (
+            // A new key opens every group a search leaves and the open page's, and closes them again after
+            <li key={`${group.slug}|${open}`}>
+              <Disclosure variant="nav" summary={group.title} defaultOpen={open}>
+                <ul>
+                  {group.components.map((component) => (
+                    <li key={component.id}>
+                      <Link
+                        variant="section"
+                        current={component.href === page && 'location'}
+                        {...target(component)}
+                      >
+                        {component.name}
+                      </Link>
+                      {searching && component.configurations.length > 0 && (
+                        <ul>
+                          {component.configurations.map((configuration) => (
+                            <li key={configuration.id}>
+                              <Link variant="section" className="pl-6" {...target(configuration)}>
+                                {configuration.title}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Disclosure>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

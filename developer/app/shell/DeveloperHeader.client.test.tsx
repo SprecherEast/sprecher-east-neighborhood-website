@@ -19,15 +19,23 @@ const GROUPS = [
   {
     slug: 'actions',
     title: 'Actions',
-    components: [{ name: 'Button', id: 'button', configurations: [] }],
+    href: '/showcase/actions/',
+    components: [
+      {
+        name: 'ButtonRow',
+        id: 'button-row',
+        href: '#button-row',
+        configurations: [],
+      },
+    ],
   },
 ]
 let widen: () => void
-const page = (basePath = '') => (
+const page = () => (
   <ThemeProvider>
-    <DeveloperHeader groups={GROUPS} basePath={basePath} />
-    <h3 id="button" tabIndex={-1}>
-      Button
+    <DeveloperHeader groups={GROUPS} />
+    <h3 id="button-row" tabIndex={-1}>
+      ButtonRow
     </h3>
   </ThemeProvider>
 )
@@ -96,24 +104,13 @@ describe('DeveloperHeader', () => {
   })
 
   it('jumps from the menu to a component, closes, and moves focus there', async () => {
-    open.segment = 'showcase'
     render(page())
     const menu = await openMenu()
-    await userEvent.type(menu.getByRole('searchbox'), 'button{Enter}')
+    await userEvent.type(menu.getByRole('searchbox'), 'row{Enter}')
 
-    expect(window.location.hash).toBe('#button')
+    expect(window.location.hash).toBe('#button-row')
     expect(screen.queryByRole('dialog')).toBeNull()
-    await waitFor(() => expect(document.activeElement?.id).toBe('button'))
-  })
-
-  it('leads to the showcase from another page, under the folder the pages are served from', async () => {
-    open.segment = 'map'
-    render(page('/developer-preview'))
-    const menu = await openMenu()
-    await userEvent.click(menu.getByText('Actions'))
-    expect(menu.getByRole('link', { name: 'Button' }).getAttribute('href')).toBe(
-      '/developer-preview/showcase/#button',
-    )
+    await waitFor(() => expect(document.activeElement?.id).toBe('button-row'))
   })
 
   it('closes the menu when the screen grows to the width that has the side navigation', async () => {
