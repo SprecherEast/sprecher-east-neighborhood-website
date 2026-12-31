@@ -183,9 +183,10 @@ repository variables `TS_PREVIEW_OAUTH_CLIENT_ID` and `TS_PREVIEW_AUDIENCE`. Bef
 keeps the public address without a word; once step 5 has set `VPS_TAILNET_HOST` and until this step is done, each
 run warns that the identity's client ID and audience are missing and keeps the public address. Any job that runs in
 `preview` could ask for this identity (a run by hand on another branch's copy of a workflow, or a same-repository
-pull request that changed `preview.yml`). The preview gate fixes the node's tag to `tag:ci-preview`, and the access
-rules give that tag the server's SSH port and nothing else, which the public address already gives; the preview key
-still runs only the wrapper's actions. Revoking it touches no deploy. The pull request preview jobs and preview sign-in pass no Tailscale values and stay on the public address,
+pull request that changed `preview.yml`), and such a job's own workflow can ask for any tag. So the limit is
+Tailscale's, not the gate's: the identity may give only `tag:ci-preview`, and the access rules give that tag the
+server's SSH port and nothing else, which the public address already gives; the preview key still runs only the
+wrapper's actions. The preview gate passes `tag:ci-preview` so the sweep asks for the one tag its identity allows. Revoking it touches no deploy. The pull request preview jobs and preview sign-in pass no Tailscale values and stay on the public address,
 so they need a route before public SSH closes (#2124).
 
 **If Tailscale is down** (or the identity, the rules or the server's node break): the join fails, or the probe of the

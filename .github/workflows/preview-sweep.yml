@@ -18,7 +18,8 @@ name: Pull request preview sweep
 # It reaches the server over the private Tailscale network (#2242), as the deploys do (#2121, ops/README.md "Deploys
 # over Tailscale"), once the tailnet name and the preview environment's own federated identity are set as repository
 # variables; until then the public address, as before. That identity trusts the `preview` environment only, never
-# `production`, which is why this job alone among the preview workflows may ask GitHub for an OIDC token.
+# `production`, and Tailscale lets it give its node only `tag:ci-preview`. No other preview workflow asks GitHub for
+# an OIDC token.
 
 on:
   schedule:

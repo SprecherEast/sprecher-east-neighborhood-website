@@ -6,8 +6,9 @@ description: >-
   the first host key seen (which `vps-ssh` does when it is given none). The caller passes the environment's
   secrets as inputs (a composite action can't read them) and runs its later steps only when `ready` is true.
   The three Tailscale inputs go to `vps-ssh` unchanged (#2242): only the nightly sweep passes them; without them
-  `ssh vps` takes the public address, as before. A runner that joins does so as `tag:ci-preview`, never the deploy's
-  `tag:ci`, so the access rules keep what a preview job reaches apart from what a deploy reaches.
+  `ssh vps` takes the public address, as before. A runner that joins asks for `tag:ci-preview`, the one tag the preview
+  identity may give (never the deploy's `tag:ci`), so the access rules keep what a preview job reaches apart from
+  what a deploy reaches.
 
 inputs:
   host:

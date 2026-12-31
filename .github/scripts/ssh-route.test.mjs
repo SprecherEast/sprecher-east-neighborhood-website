@@ -60,7 +60,7 @@ describe('plan: whether the runner joins the tailnet', () => {
     expect(log).not.toMatch(/TS_OAUTH_CLIENT_ID|TS_AUDIENCE|TS_PREVIEW_/)
     // but says what is missing, so a half-done setup is found from the log
     expect(log).toContain(
-      "missing the federated identity's client ID, the federated identity's audience",
+      "missing the federated identity's client ID and the federated identity's audience",
     )
     expect(log).not.toContain('missing the tailnet host')
   })

@@ -260,10 +260,16 @@ describe('the nightly sweep', () => {
   })
 
   it('is the only preview workflow that may ask for an OIDC token or pass Tailscale values', () => {
+    // every workflow with a job in the preview environment, whatever its file is called
+    const inPreview = (name) =>
+      Object.values(yaml.load(read(name)).jobs ?? {}).some(
+        (j) => (j.environment?.name ?? j.environment) === ENVIRONMENT,
+      )
     const others = fs
       .readdirSync(WORKFLOWS)
-      .filter((name) => /^preview.*\.ya?ml$/.test(name) && name !== 'preview-sweep.yml')
+      .filter((name) => /\.ya?ml$/.test(name) && name !== 'preview-sweep.yml' && inPreview(name))
     expect(others).toContain('preview.yml')
+    expect(others).toContain('preview-sign-in.yml')
     for (const name of others) {
       expect(codeOf(name), name).not.toMatch(/id-token|tailnet-host|tailscale-|TS_PREVIEW_/)
     }

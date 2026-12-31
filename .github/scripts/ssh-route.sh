@@ -43,8 +43,8 @@ case "$mode" in
     if ((${#missing[@]} == 3)); then
       echo "Tailscale is not set up for this job: SSH uses the public address."
     elif ((${#missing[@]} > 0)); then
-      list=$(printf '%s, ' "${missing[@]}")
-      echo "::warning title=Tailscale::this job's Tailscale setup is missing ${list%, }, so SSH uses the public address"
+      if ((${#missing[@]} == 2)); then list="${missing[0]} and ${missing[1]}"; else list="${missing[0]}"; fi
+      echo "::warning title=Tailscale::this job's Tailscale setup is missing $list, so SSH uses the public address"
     elif ! host_name_ok "$TAILNET_HOST"; then
       echo "::warning title=Tailscale::VPS_TAILNET_HOST is not a host name or address, so SSH uses the public address"
     else
