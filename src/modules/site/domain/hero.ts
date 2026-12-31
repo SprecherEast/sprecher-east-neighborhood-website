@@ -22,3 +22,11 @@ export type PageHeroProps =
       links: ResolvedLink[]
     }
   | { variant: 'low'; body: RichTextValue }
+
+/**
+ * Whether the hero draws a photo of its own (a high or medium hero with an image). That photo is
+ * then the page's first picture, loaded early, and the page's backdrop waits (#2036).
+ */
+export function heroHasPhoto(hero: PageHeroProps | null): boolean {
+  return hero !== null && hero.variant !== 'low' && Boolean(hero.image)
+}

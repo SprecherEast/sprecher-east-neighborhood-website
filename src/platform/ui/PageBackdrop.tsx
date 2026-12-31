@@ -14,16 +14,19 @@ import { Media } from './Media'
  * muted gray becomes a mix of the main text colour and the background, and primary-coloured text (links, eyebrows) takes
  * `primary-strong`, the shade made for panels; both only inside this component, but for all of the
  * page's content, below the photo too, so the page's accents stay one set. The photo is at the top
- * of the page and is likely its largest picture, so it loads at once (`priority`), never lazily. It is a decoration:
- * hidden from assistive tech, with an empty alt, never between a title and its content. Without a
- * photo it draws only its children.
+ * of the page, so it is the first screen's picture and loads at once at high priority, unless the
+ * page passes `firstScreen={false}` because its hero draws a photo of its own: then it loads lazily,
+ * so the page has one early picture (#2036). It is a decoration: hidden from assistive tech, with
+ * an empty alt, never between a title and its content. Without a photo it draws only its children.
  */
 export type PageBackdropProps = {
   image?: ImageRef | null
+  /** The page's first picture (the default); false when another picture, the hero's, is (#2036) */
+  firstScreen?: boolean
   children: React.ReactNode
 }
 
-export function PageBackdrop({ image, children }: PageBackdropProps) {
+export function PageBackdrop({ image, firstScreen = true, children }: PageBackdropProps) {
   if (!image) return <>{children}</>
 
   return (
@@ -37,7 +40,7 @@ export function PageBackdrop({ image, children }: PageBackdropProps) {
           resource={{ ...image, alt: '' }}
           fill
           quality={IMAGE_QUALITIES.backdrop}
-          priority
+          firstScreen={firstScreen}
           size="100vw"
           htmlElement={null}
           imgClassName="object-cover object-[center_45%] opacity-35 grayscale dark:opacity-45"

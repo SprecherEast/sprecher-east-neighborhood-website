@@ -86,6 +86,19 @@ for (const [name, path, textFirst] of [
       })
     }
 
+    // The first screen's largest picture (#2036): asked for at once at high fetch priority, as
+    // Next.js 16's image docs advise over `preload`, and the only picture on the page that is
+    test('is asked for at once, at high priority, and is the only such picture (#2036)', async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const img = page.locator('article figure img').first()
+
+      await expect(img).toHaveAttribute('fetchpriority', 'high')
+      await expect(img).toHaveAttribute('loading', 'eager')
+      await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(1)
+    })
+
     test('has no Enlarge button, and a click on it opens nothing (#1055)', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.goto(path)
