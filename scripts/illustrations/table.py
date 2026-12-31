@@ -1,9 +1,14 @@
-"""Parts for people sharing a meal: someone behind a table or on our side of it, an arm that reaches, dining
-chairs, and what is served."""
+"""People seated or sharing a meal: someone behind a table or on our side of it, a spectator in the
+seats, an arm that reaches, dining chairs, and what is served."""
 from .parts import *
 from .props import s_person
 
 WOOD, WOOD2 = "#a8713f", "#8a5a30"     # the dining chairs: frame and slats
+
+
+def long_hair(hair, o):
+    """Hair to the shoulders of someone facing us, in person() units, drawn before the shirt and the head."""
+    return f'<path d="M-17,-194 Q0,-214 17,-194 L20,-160 Q0,-150 -20,-160 Z" fill="{hair}" {o}/>'
 
 
 def at_table(x, edge, s, shirt, skin, hair, hidden=122, hr=13, bun=False, long=False, kind="person"):
@@ -12,7 +17,7 @@ def at_table(x, edge, s, shirt, skin, hair, hidden=122, hr=13, bun=False, long=F
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
     y = edge + hidden * s
     g = f'<g transform="translate({x},{y:.1f}) scale({s:.3f})">'
-    if long: g += f'<path d="M-17,-194 Q0,-214 17,-194 L20,-160 Q0,-150 -20,-160 Z" fill="{hair}" {o}/>'
+    if long: g += long_hair(hair, o)
     if bun: g += f'<circle cx="0" cy="-209" r="8" fill="{hair}" {o}/>'
     g += person_torso(shirt, o, hem=-hidden + 24) + person_head(skin, hair, hr, o) + '</g>'
     place(kind, x - 26 * s, y - 208 * s, x + 26 * s, edge, size=(193 + hr) * s)
@@ -22,6 +27,16 @@ def at_table(x, edge, s, shirt, skin, hair, hidden=122, hr=13, bun=False, long=F
 def arm(points, shirt, skin, s):
     """A sleeve through `points`, shoulder first, with a hand at the last one."""
     return limb("M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in points), shirt, (*points[-1], round(6.4 * s, 1), skin), s=.86 * s, fmt=".1f", join=True)
+
+
+def spectator(x, crown, s, shirt, skin, hair, long=False, hand=None, kind="person", hr=13):
+    """Someone in the seats, seen from behind, the top of the head at `crown`; `hand` is a point one arm is raised to."""
+    o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
+    y = crown + 205 * s
+    g = f'<g transform="translate({x},{y:.1f}) scale({s:.3f})">' + person_back(shirt, skin, hair, o, hem=-60, long=long) + '</g>'
+    if hand: g += arm(((x + 19 * s, y - 158 * s), ((x + 19 * s + hand[0]) / 2 + 16, (y - 158 * s + hand[1]) / 2 + 10), hand), shirt, skin, s)
+    place(kind, x - 26 * s, crown, x + 26 * s, H, size=208 * s)
+    return g
 
 
 def chair_back(x, y, w=104, h=120, frame=WOOD, slats=WOOD2):
