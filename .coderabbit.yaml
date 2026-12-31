@@ -1,7 +1,8 @@
 language: en-US
 reviews:
   profile: chill
-  request_changes_workflow: false
+  auto_approvals:
+    enabled: false
   high_level_summary: true
   poem: false
   review_status: true
@@ -9,7 +10,7 @@ reviews:
     - '!src/migrations/**'
     - '!src/payload-types.ts'
     - '!src/app/(payload)/admin/importMap.js'
-  # Only what needs a reviewer's judgment. The linked page is the rule: change it there, not here.
+  # Only what needs a reviewer's judgment. A page a note names is the rule: change it there, not here.
   path_instructions:
     - path: 'src/**'
       instructions: |
@@ -23,26 +24,27 @@ reviews:
     - path: 'src/modules/**'
       instructions: |
         One folder per business area, layered inside. Business rules belong in `domain/` and
-        `application/`, not in a screen, a query, a hook or an entry file. Use cases return the
-        area's own types, never a raw Payload document, apart from the read-only lists
-        docs/architecture/README.md allows.
+        `application/`, not in a screen, a hook or an entry file. Use cases return the area's own
+        types, never a raw Payload document. docs/architecture/README.md holds the exceptions, such
+        as read-only lists and a rule only ever applied as a query filter: don't flag those.
     - path: 'src/platform/**'
       instructions: |
         Shared by every business area, so it stays general: flag anything that only makes sense for
         one area, and any change that alters what existing callers get.
     - path: 'src/app/**'
       instructions: |
-        Routes and composition only. Flag business logic, data shaping or a query written in a route
-        that belongs in a business area.
+        Routes and composition only. Flag business logic or data shaping that belongs in a business
+        area.
     - path: 'src/**/*.tsx'
       instructions: |
         Check accessibility, the phone layout and reuse of the UI kit in src/platform/ui/ against
         docs/guidelines/components-and-content.md and docs/guidelines/ui-ux-design.md.
-    - path: '{.github,ops}/**'
+    - path: '{.github,ops,scripts}/**'
       instructions: |
-        CI, deploy and server scripts. Review for security: token permissions, untrusted input in
-        scripts, secrets in logs, and any check that can pass without having run
-        (docs/guidelines/security.md).
+        CI, deploy, server and repository scripts. Flag a workflow token with more permission than
+        its job needs, and a check that can pass without having run. Secrets and untrusted input
+        follow docs/guidelines/security.md, the server docs/guidelines/security-server.md, and
+        pull request previews docs/guidelines/security-previews.md.
 knowledge_base:
   code_guidelines:
     # Added to the files CodeRabbit finds by itself, such as AGENTS.md and the Agent Skills
@@ -51,5 +53,7 @@ knowledge_base:
         applyTo: 'src/**'
       - files: 'docs/guidelines/guard-rails.md, docs/guidelines/security.md'
         applyTo: 'src/**, scripts/**, ops/**, .github/**'
+      - files: 'docs/guidelines/security-server.md, docs/guidelines/security-previews.md'
+        applyTo: 'ops/**, .github/**'
 chat:
   auto_reply: true
