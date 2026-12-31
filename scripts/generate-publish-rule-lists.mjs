@@ -1,11 +1,11 @@
 // Builds `src/modules/agents/domain/publishRule.generated.ts` (#1502) from the intelligence files
 // that define what it holds: `intelligence/safety.yaml` (what a safety item means, what is
 // routine, #1658, and the sources always held for a person), `intelligence/sources.yaml` (which
-// sources are official, and where each one's items are) and `intelligence/pipeline.yaml` (the
-// fewest days of notice an event needs, which the site's publisher checks too, #1976). `src/` may
-// not import from `intelligence/` (module boundaries), so the server reads this generated copy,
-// and `generate-publish-rule-lists.test.mjs` fails when it differs from what this script makes
-// from the YAML: the YAML files stay the one definition.
+// sources are official, which wait for the owner, #2232, and where each one's items are) and
+// `intelligence/pipeline.yaml` (the fewest days of notice an event needs, which the site's
+// publisher checks too, #1976). `src/` may not import from `intelligence/` (module boundaries), so
+// the server reads this generated copy, and `generate-publish-rule-lists.test.mjs` fails when it
+// differs from what this script makes from the YAML: the YAML files stay the one definition.
 //
 // Run: npm run generate:publish-rule
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -64,15 +64,33 @@ export function routineOf(safety) {
 }
 
 /**
+ * The ids of the registry's sources whose entry says every item waits for the owner (#2232). Only
+ * `true` says so; any other value stops the build, so a mistyped entry is never left trusted.
+ */
+export function ownersSourcesOf(registry) {
+  const sources = registry?.sources ?? []
+  return sources
+    .filter((source) => {
+      if (!Object.hasOwn(source, 'waitsForOwner')) return false
+      if (source.waitsForOwner === true) return true
+      throw new Error(`The source ${source.id} has a waitsForOwner that is not true.`)
+    })
+    .map((source) => source.id)
+}
+
+/**
  * What the publish rule reads, from the parsed YAML: the safety definition's version, meaning,
- * routine and always-held sources with their locations, and each official source with its
- * locations. An always-held source the registry cannot locate, or a definition with no routine,
- * stops the build: its links could not be held, or the copy would lack the definition.
+ * routine and safety sources; the always-held sources with their locations, which are the safety
+ * sources and the registry's sources that wait for the owner; and each official source that is not
+ * always held, with its locations. An always-held source the registry cannot locate, or a
+ * definition with no routine, stops the build: its links could not be held, or the copy would lack
+ * the definition.
  */
 export function publishRuleLists(safety, registry) {
   const routine = routineOf(safety)
   const sources = registry?.sources ?? []
-  const held = [...safety.sources].sort().map((id) => {
+  const heldIds = new Set([...safety.sources, ...ownersSourcesOf(registry)])
+  const held = [...heldIds].sort().map((id) => {
     const source = sources.find((entry) => entry.id === id)
     const locations = source ? locationsOf(source) : []
     if (locations.length === 0) {
@@ -82,8 +100,9 @@ export function publishRuleLists(safety, registry) {
     }
     return { id, locations }
   })
+  // A held source is never trusted: the rule holds it first, and the list stays what it means
   const trusted = sources
-    .filter((source) => source.reliability === 'official')
+    .filter((source) => source.reliability === 'official' && !heldIds.has(source.id))
     .map((source) => ({ id: source.id, locations: locationsOf(source) }))
     .sort(byId)
   return {
@@ -91,7 +110,7 @@ export function publishRuleLists(safety, registry) {
       version: safety.version,
       meaning: safety.meaning,
       routine,
-      sources: held.map(({ id }) => id),
+      sources: [...safety.sources].sort(),
     },
     held,
     trusted,
@@ -124,10 +143,16 @@ export const SAFETY_DEFINITION = ${JSON.stringify(safety, null, 2)} as const
 /** Where a source's items are: a host, and the first part of the path (\`/\` for the whole site). */
 export type SourceLocation = { host: string; path: string }
 
-/** The always-held sources' locations: a link there is held, whatever source the item names. */
+/**
+ * The always-held sources' locations: \`safety.yaml\`'s sources and those whose registry entry says
+ * \`waitsForOwner\`. A link there is held, whatever source the item names.
+ */
 export const ALWAYS_HELD_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] = ${JSON.stringify(held)}
 
-/** The official sources of \`intelligence/sources.yaml\`, each with the locations its links may be on. */
+/**
+ * The official sources of \`intelligence/sources.yaml\` that are not always held, each with the
+ * locations its links may be on.
+ */
 export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] = ${JSON.stringify(trusted)}
 
 /** \`intelligence/pipeline.yaml\`'s \`minLeadDays\`: the fewest days of notice a new event needs. */

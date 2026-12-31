@@ -73,3 +73,22 @@ describe('source locations', () => {
     }
   })
 })
+
+describe('a source that waits for the owner', () => {
+  const GRANTS = 'https://www.cityofmadison.com/dpced/planning/neighborhoods/grants'
+
+  it('holds the City’s neighborhood grants, under its own name or another source’s', () => {
+    for (const externalId of ['city-neighborhood-grants:1', 'city-news:1']) {
+      expect(decide({ externalId, sourceUrl: GRANTS })).toEqual({
+        publish: false,
+        reasons: [HOLD.alwaysHeld],
+      })
+    }
+  })
+
+  it('is on the always-held list and never on the trusted list', () => {
+    const held = ALWAYS_HELD_SOURCES.map(({ id }) => id)
+    expect(held).toContain('city-neighborhood-grants')
+    expect(TRUSTED_SOURCES.filter(({ id }) => held.includes(id))).toEqual([])
+  })
+})

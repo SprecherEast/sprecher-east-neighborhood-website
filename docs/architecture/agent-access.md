@@ -469,7 +469,8 @@ client holding `runs`, is "not found" either way.
   page stays checkable even when scout doesn't read it. Registering an official source therefore
   widens where a routine item may be published from, to that source's own locations only (a link
   elsewhere on its host is held), so a review of a registry change reads each new official
-  source's locations.
+  source's locations. An entry that says `waitsForOwner` (#2232) is on the always-held list
+  instead and never on the trusted one, so every link at its locations is held.
 - **Keys as principals**: Payload also lets a key authenticate a REST request as the key document
   itself. Role checks (`platform/payload/roles.ts`) and the site's session lookup trust only
   `users`, so such a request counts as signed out.

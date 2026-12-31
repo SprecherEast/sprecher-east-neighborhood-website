@@ -18,10 +18,14 @@ export const SAFETY_DEFINITION = {
 /** Where a source's items are: a host, and the first part of the path (`/` for the whole site). */
 export type SourceLocation = { host: string; path: string }
 
-/** The always-held sources' locations: a link there is held, whatever source the item names. */
+/**
+ * The always-held sources' locations: `safety.yaml`'s sources and those whose registry entry says
+ * `waitsForOwner`. A link there is held, whatever source the item names.
+ */
 export const ALWAYS_HELD_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] =
   [
     { id: 'channel3000', locations: [{ host: 'channel3000.com', path: '/rss' }] },
+    { id: 'city-neighborhood-grants', locations: [{ host: 'cityofmadison.com', path: '/dpced' }] },
     {
       id: 'madison-police-incident-reports',
       locations: [
@@ -39,14 +43,16 @@ export const ALWAYS_HELD_SOURCES: readonly { id: string; locations: readonly Sou
     },
   ]
 
-/** The official sources of `intelligence/sources.yaml`, each with the locations its links may be on. */
+/**
+ * The official sources of `intelligence/sources.yaml` that are not always held, each with the
+ * locations its links may be on.
+ */
 export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] = [
   { id: 'alder-weekly-roundups', locations: [{ host: 'cityofmadison.com', path: '/council' }] },
   {
     id: 'alliant-energy-center-events',
     locations: [{ host: 'alliantenergycenter.com', path: '/upcoming-events' }],
   },
-  { id: 'city-neighborhood-grants', locations: [{ host: 'cityofmadison.com', path: '/dpced' }] },
   { id: 'city-news', locations: [{ host: 'cityofmadison.com', path: '/news' }] },
   { id: 'city-public-info-meetings', locations: [{ host: 'cityofmadison.com', path: '/events' }] },
   {
@@ -104,13 +110,6 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   },
   { id: 'madison-parks-events', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
   {
-    id: 'madison-police-incident-reports',
-    locations: [
-      { host: 'cityofmadison.com', path: '/feed' },
-      { host: 'cityofmadison.com', path: '/police' },
-    ],
-  },
-  {
     id: 'madison-road-closures-layer',
     locations: [{ host: 'maps.cityofmadison.com', path: '/arcgis' }],
   },
@@ -130,7 +129,6 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
     id: 'mscr-program-guide',
     locations: [{ host: 'mscr.org', path: '/registration-information' }],
   },
-  { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
   { id: 'overture-center', locations: [{ host: 'overture.org', path: '/events' }] },
   {
     id: 'sun-prairie-community-events',

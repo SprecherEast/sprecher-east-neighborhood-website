@@ -188,7 +188,8 @@ what an item means, in any language and wording. The gate itself is three rules 
 of any item:
 
 1. An item from an always-held source (the `sources` list in `safety.yaml`) is held, whatever it
-   says. The source facts must be present and match the candidate's source, and a listed
+   says. A registry entry's `waitsForOwner` is not read here: the site holds those sources
+   ([sources](sources.md#trust-reach-is-not-trust)). The source facts must be present and match the candidate's source, and a listed
    `alsoReportedBy` holds it too. The registry's own wording (owner, scope) is never read.
 2. An item is held when verify or curate answered `safety` with anything but a plain `false`:
    `true`, a word or a number, no answer, or an error. Within a run, once a stage has said safety, a
@@ -246,6 +247,10 @@ fixed checks, publishes, and checks the live page itself (decisions
 [0030](../docs/architecture/decisions/0030-publisher-after-separate-review.md) and
 [0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md)). The chain moves to it
 once that connection exists.
+
+Before either path is switched on, the City's neighborhood grants source is narrowed: its entry says
+`waitsForOwner` (#2232), so the site's publish rule holds every item at its locations and never
+trusts it, and a grant always waits for the owner whatever the reviewer judges.
 
 What counts as routine is defined once, in [`safety.yaml`](safety.yaml)'s `routine` (the owner's
 definition, 2026-12-13, #1658); everything else waits for the owner.

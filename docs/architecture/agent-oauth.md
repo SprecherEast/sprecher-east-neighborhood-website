@@ -216,6 +216,10 @@ After the deploy the owner, for each of the two:
 3. Presses **Connect**, logs in as an admin if asked, checks the agent account and scopes on the
    approval page, and presses **Allow this connection**.
 
+Before either connection is used, the City's neighborhood grants source is narrowed: its registry
+entry says `waitsForOwner` (#2232), so the publisher holds every item at its locations and never
+trusts it, whatever the reviewer records.
+
 Check first that Claude keeps two connectors at the same MCP address apart. If it refuses the
 second, the fallback is a second MCP address for the reviewer with its own protected-resource
 document, so each connector has an address of its own; it is not built.

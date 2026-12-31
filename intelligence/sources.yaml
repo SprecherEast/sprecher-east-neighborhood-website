@@ -1,6 +1,8 @@
 # Source registry for the intelligence agents (#271, #352). Summary: sources.md. Only `valid` is
 # read: the daily runner polls those with a `pilotRank` (each needs a parser), and the scheduled
 # scout reads every `valid` source whose `cadence` is due; `fetchStrategy` is `direct` unless stated.
+# `waitsForOwner: true` means every item from the source waits for the owner: the site's publish rule
+# holds it and never trusts the source (#2232, sources.md "Trust").
 version: 1
 checkedOn: '2026-12-29'
 sources:
@@ -1246,6 +1248,7 @@ sources:
     treatment: >-
       Public money: never routine (safety.yaml), so every item waits for the owner. One item a year
       when applications open, its deadline taken from the guidelines the page links, never guessed.
+    waitsForOwner: true
     example: null
     notes: 'Hand check 2026-12-29: 200 text/html, the 2027 program with its guidelines and application. The deadline is in the guidelines, not on the page.'
   - id: wonders-of-physics
