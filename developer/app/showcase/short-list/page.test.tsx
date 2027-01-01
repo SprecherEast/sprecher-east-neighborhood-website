@@ -26,8 +26,11 @@ describe('the short list page', () => {
   it('ends with what is not on the list, and says nothing has changed yet', () => {
     render(<ShortListPage />)
     const last = screen.getAllByRole('region').at(-1) as HTMLElement
-    for (const { title } of NOT_LISTED) {
+    for (const { title, changes } of NOT_LISTED) {
       expect(within(last).getByRole('heading', { level: 3, name: title })).toBeTruthy()
+      for (const { pieces } of changes) {
+        expect(within(last).getByText(pieces.join(', '))).toBeTruthy()
+      }
     }
     expect(screen.getByText(/nothing has changed yet/i)).toBeTruthy()
   })

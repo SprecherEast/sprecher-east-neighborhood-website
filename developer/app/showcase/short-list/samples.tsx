@@ -101,7 +101,9 @@ export const SAMPLES: Record<MainName, ReactNode> = {
   ),
   Section: (
     <Section tone="brand" spacing="sm" className="w-full">
-      <p className="text-center font-semibold">Join a neighbor</p>
+      <Text variant="subsection" as="p" className="text-center text-inherit">
+        Join a neighbor
+      </Text>
     </Section>
   ),
   'Two columns': smaller(
@@ -159,15 +161,19 @@ export const SAMPLES: Record<MainName, ReactNode> = {
     </Alert>
   ),
   Toast: <ToastSample />,
-  // The real one covers the whole screen, so its panel is drawn with a `Card`
+  // The real one opens over the whole screen and holds the page still, so its panel is drawn here
   Dialog: (
     <div className="flex h-full w-full items-center bg-scrim/60 p-4">
-      <Card padding="sm" className="w-full">
-        <div className="flex items-center justify-between gap-4">
-          <Text variant="label">House rules</Text>
+      <Card padding="none" className="w-full rounded-2xl shadow-lg">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-2">
+          <Text variant="subsection" as="p">
+            House rules
+          </Text>
           <X aria-hidden="true" className="size-4" />
         </div>
-        <Text variant="small">Be kind and keep it local.</Text>
+        <Text variant="small" className="px-4 py-2">
+          Be kind and keep it local.
+        </Text>
       </Card>
     </div>
   ),

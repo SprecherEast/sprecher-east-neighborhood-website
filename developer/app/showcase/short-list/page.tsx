@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 
-import { Badge } from '@/platform/ui/Badge'
 import { Card, CardBody, CardTitle } from '@/platform/ui/Card'
 import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import { Disclosure } from '@/platform/ui/Disclosure'
@@ -24,7 +23,17 @@ const MAINS: readonly MainComponent[] = MAIN_GROUPS.flatMap(({ components }) => 
 const INSIDE = countPieces(MAINS)
 const OTHERS = countPieces(NOT_LISTED.flatMap(({ changes }) => [...changes]))
 
-const plural = (count: number) => `${count} ${count === 1 ? 'piece' : 'pieces'}`
+/** How many pieces an entry holds, opening to their names */
+function Pieces({ pieces }: { pieces: readonly string[] }) {
+  return (
+    <Disclosure
+      variant="link"
+      summary={`${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`}
+    >
+      <Text variant="small">{pieces.join(', ')}</Text>
+    </Disclosure>
+  )
+}
 
 function MainCard({ name, purpose, pieces }: MainComponent) {
   return (
@@ -40,9 +49,7 @@ function MainCard({ name, purpose, pieces }: MainComponent) {
       <CardBody>
         <CardTitle as="h3">{name}</CardTitle>
         <Text variant="small">{purpose}</Text>
-        <Disclosure variant="link" summary={plural(pieces.length)}>
-          <Text variant="small">{pieces.join(', ')}</Text>
-        </Disclosure>
+        <Pieces pieces={pieces} />
       </CardBody>
     </Card>
   )
@@ -54,16 +61,12 @@ function ChangeCard({ title, changes }: ChangeGroup) {
       <CardTitle as="h3">{title}</CardTitle>
       <ul role="list" className="mt-4 divide-y divide-border">
         {changes.map(({ what, where, pieces }) => (
-          <li key={what} className="flex items-center justify-between gap-4 py-3">
-            <div>
-              <Text variant="label" as="p">
-                {what}
-              </Text>
-              <Text variant="small">{where}</Text>
-            </div>
-            <Badge variant="neutral" className="shrink-0">
-              {plural(pieces.length)}
-            </Badge>
+          <li key={what} className="py-3">
+            <Text variant="label" as="p">
+              {what}
+            </Text>
+            <Text variant="small">{where}</Text>
+            <Pieces pieces={pieces} />
           </li>
         ))}
       </ul>
