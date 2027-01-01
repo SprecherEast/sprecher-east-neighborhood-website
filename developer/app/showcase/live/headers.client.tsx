@@ -9,6 +9,7 @@ import { cn } from '@/platform/ui/cn'
 import { Media } from '@/platform/ui/Media'
 import { PageBackdrop } from '@/platform/ui/PageBackdrop'
 import { PageHeader } from '@/platform/ui/PageHeader'
+import { Text } from '@/platform/ui/Text'
 
 import neighborhood from '../pictures/neighborhood.jpg'
 import prairiePath from '../pictures/prairie-path.jpg'
@@ -38,10 +39,11 @@ const PHOTO_CHOICE = {
 const photoOf = (choice: keyof typeof PHOTO_CHOICE.options) =>
   choice === 'none' ? null : PHOTOS[choice]
 
-/** The title over a whole photo that fades into the page, as Home's own header is put together */
+/** A title over a whole photo that fades into the page: the page header, the glass panel and two buttons */
 export function PhotoHeader() {
   return (
     <Playground
+      name="Photo that fades"
       still
       flush
       settings={{
@@ -58,35 +60,38 @@ export function PhotoHeader() {
         <div className="relative isolate w-full">
           <div className="absolute inset-0 -z-10">
             <Media resource={PHOTOS[picture]} fill htmlElement={null} imgClassName="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-scrim/60 via-scrim/30 to-transparent" />
+            <div className="absolute inset-0 bg-scrim/40" />
             {fade && (
               <div className={cn('absolute inset-x-0 bottom-0 hero-fade', HERO_FADE_LENGTH)} />
             )}
           </div>
-          <div
-            data-theme="dark"
-            className="container flex min-h-96 flex-col justify-end gap-6 py-8"
-          >
-            <h1 className="max-w-2xl text-3xl leading-tight font-bold tracking-tight text-balance text-on-image text-shadow-photo sm:text-4xl lg:text-5xl">
-              Your Sprecher East neighborhood guide
-            </h1>
-            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-              {panel && (
-                <GlassPanel className="max-w-2xl">
-                  <p className="text-base leading-relaxed text-on-image/90 md:text-lg">
-                    An unofficial neighborhood guide made by neighbors for neighbors.
-                  </p>
-                </GlassPanel>
-              )}
-              {buttons && (
-                <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:ml-auto md:w-60 md:flex-col">
-                  <Button size="lg">Upcoming Events</Button>
-                  <Button size="lg" variant="accent">
-                    Get Involved
-                  </Button>
+          <div data-theme="dark" className="flex min-h-80 items-end py-6">
+            <PageHeader
+              title={
+                <span className="text-on-image text-shadow-photo">
+                  Your Sprecher East neighborhood guide
+                </span>
+              }
+              className="mb-0 md:mb-0"
+            >
+              {(panel || buttons) && (
+                <div className="flex flex-col items-start gap-4">
+                  {panel && (
+                    <GlassPanel>
+                      <Text variant="small" className="text-on-image">
+                        An unofficial neighborhood guide made by neighbors for neighbors.
+                      </Text>
+                    </GlassPanel>
+                  )}
+                  {buttons && (
+                    <div className="flex flex-wrap gap-3">
+                      <Button>Upcoming Events</Button>
+                      <Button variant="accent">Get Involved</Button>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </PageHeader>
           </div>
         </div>
       )}
@@ -98,6 +103,7 @@ export function PhotoHeader() {
 export function BackdropHeader() {
   return (
     <Playground
+      name="Faded backdrop"
       still
       flush
       settings={{
@@ -128,13 +134,14 @@ export function BackdropHeader() {
 
 const TITLES = {
   short: 'Groove & Glide at Door Creek Park, Jan 22',
-  long: 'Data center rules: how to weigh in before the Common Council votes in January',
+  long: 'Free Wonders of Physics shows at UW-Madison in February',
 }
 
 /** The title band of a post or an event, plain or over a photo */
 export function BandHeader() {
   return (
     <Playground
+      name="Title band"
       still
       flush
       settings={{

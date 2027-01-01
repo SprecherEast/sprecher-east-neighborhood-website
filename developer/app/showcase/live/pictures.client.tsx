@@ -25,6 +25,7 @@ const PICTURES = {
 export function LiveImage() {
   return (
     <Playground
+      name="Image"
       settings={{
         picture: {
           kind: 'choice',
@@ -67,6 +68,7 @@ const BUDGET = [
 export function LiveChart() {
   return (
     <Playground
+      name="Chart"
       settings={{
         palette: {
           kind: 'choice',

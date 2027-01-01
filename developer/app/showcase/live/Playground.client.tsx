@@ -8,10 +8,14 @@ import { cn } from '@/platform/ui/cn'
 import { NumberBox } from './NumberBox.client'
 
 /** One thing a reader can change: a list of looks, a number, or something on or off */
-export type Control =
+export type Control = {
+  /** Shown only while another setting has one of these values: elsewhere it would change nothing */
+  when?: Readonly<Record<string, readonly unknown[]>>
+} & (
   | { kind: 'choice'; label: string; options: Readonly<Record<string, string>>; start: string }
   | { kind: 'number'; label: string; min: number; max: number; start: number }
   | { kind: 'switch'; label: string; start: boolean }
+)
 
 type Settings = Readonly<Record<string, Control>>
 
@@ -65,11 +69,14 @@ function ControlField({
  * the component itself. The controls are the site's own form fields, and the theme colors both.
  */
 export function Playground<const S extends Settings>({
+  name,
   settings,
   still = false,
   flush = false,
   children,
 }: {
+  /** The component's name, which says whose settings these are */
+  name: string
   settings: S
   /** Out of the tab and reading order: for a header, whose `h1` would be the page's second */
   still?: boolean
@@ -84,6 +91,9 @@ export function Playground<const S extends Settings>({
       ) as Values<S>,
   )
 
+  const applies = ({ when = {} }: Control) =>
+    Object.entries(when).every(([key, wanted]) => wanted.includes(values[key as keyof S]))
+
   return (
     <div className="flex grow flex-col">
       <div
@@ -96,15 +106,21 @@ export function Playground<const S extends Settings>({
       >
         {children(values)}
       </div>
-      <div className="grid grid-cols-2 items-end gap-3 border-b border-border p-3 @lg:grid-cols-4">
-        {Object.entries(settings).map(([key, control]) => (
-          <ControlField
-            key={key}
-            control={control}
-            value={values[key as keyof S]}
-            onChange={(value) => setValues((now) => ({ ...now, [key]: value }))}
-          />
-        ))}
+      <div
+        role="group"
+        aria-label={`${name} settings`}
+        className="grid grid-cols-2 items-end gap-3 border-b border-border p-3 @lg:grid-cols-4"
+      >
+        {Object.entries(settings)
+          .filter(([, control]) => applies(control))
+          .map(([key, control]) => (
+            <ControlField
+              key={key}
+              control={control}
+              value={values[key as keyof S]}
+              onChange={(value) => setValues((now) => ({ ...now, [key]: value }))}
+            />
+          ))}
       </div>
     </div>
   )

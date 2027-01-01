@@ -42,25 +42,21 @@ describe('the site does not hold the developer pages', () => {
   })
 })
 
-/** The folder a file's `@/…` or relative import lands in; a package name lands in neither project. */
-function target(file: string, specifier: string): string | null {
-  if (specifier.startsWith('@/')) return path.join(ROOT, 'src', specifier.slice(2))
-  if (specifier.startsWith('.')) return path.resolve(path.dirname(file), specifier)
-  return specifier.startsWith('developer') ? path.join(ROOT, specifier) : null
-}
-
-/** Every address a file names: `import`, `export … from`, `import()`, `require()`, CSS `@import` and `@source` */
-const SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire(?:\.resolve)?\s*\(\s*|@(?:import|source)\s+(?:url\(\s*)?)(['"`])([^'"`\n]+)\1/g
+/**
+ * Every path a file writes down that goes through a `developer` folder: one from the file itself
+ * (`../`), from the site's `@/` shortcut, or quoted from the repository's root. It reads paths and
+ * not kinds of import, so a new way to load a file is covered too. Prose about a page isn't a path.
+ */
+const PATH = /(?:\.{1,2}|@)\/[\w@./-]*developer\b[\w./-]*|(?<=['"`(]\s*)developer\/[\w./-]+/g
 
 function reachesDeveloper(file: string, text: string): string[] {
   const developer = path.join(ROOT, 'developer')
-  return [...text.matchAll(SPECIFIER)]
-    .map(([, , specifier = '']) => specifier)
-    .filter((specifier) => {
-      const landing = target(file, specifier)
-      return landing === developer || landing?.startsWith(developer + path.sep)
-    })
+  return (text.match(PATH) ?? []).filter((found) => {
+    const landing = found.startsWith('@/')
+      ? path.join(ROOT, 'src', found.slice(2))
+      : path.resolve(found.startsWith('.') ? path.dirname(file) : ROOT, found)
+    return landing === developer || landing.startsWith(developer + path.sep)
+  })
 }
 
 describe('the site never loads a developer page’s script', () => {
@@ -72,19 +68,28 @@ describe('the site never loads a developer page’s script', () => {
     "const a = dynamic(() => import('../../developer/app/showcase/page'))",
     "const a = require('@/../developer/app/showcase/page')",
     "@source '../../developer/app';",
+    "const a = import(/* webpackChunkName: 'a' */ '../../developer/app/showcase/page')",
+    "const a = new URL('../../developer/app/showcase/worker.ts', import.meta.url)",
+    "const a = import.meta.glob('../../developer/app/**/*.tsx')",
+    "import { A } from 'developer/app/showcase/shortList'",
+    '@import url(../../developer/app/globals.css);',
+    "@reference '../../developer/app/globals.css';",
+    'a { background: url( ../../developer/app/showcase/pictures/prairie-path.jpg ); }',
   ])('sees %s', (line) => {
     expect(reachesDeveloper(sample, line)).toHaveLength(1)
   })
 
   it('leaves the site’s own imports alone', () => {
     expect(reachesDeveloper(sample, "import { Button } from '@/platform/ui/Button'")).toEqual([])
+    expect(reachesDeveloper(sample, "import { A } from './developer/A'")).toEqual([])
   })
 
   it('finds no file of the site that loads one', () => {
     const src = path.join(ROOT, 'src')
     const files = fs
       .readdirSync(src, { recursive: true, encoding: 'utf8' })
-      .filter((file) => /\.(?:[cm]?[jt]sx?|css|mdx)$/.test(file))
+      // A test may read a developer page's file, and never ships
+      .filter((file) => /(?<!\.test)\.(?:[cm]?[jt]sx?|css|mdx)$/.test(file))
       .map((file) => path.join(src, file))
     expect(files.length).toBeGreaterThan(500)
     const found = files.flatMap((file) =>

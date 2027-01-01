@@ -13,6 +13,7 @@ import { Playground } from './Playground.client'
 export function LiveButton() {
   return (
     <Playground
+      name="Button"
       settings={{
         look: {
           kind: 'choice',
@@ -57,6 +58,7 @@ export function LiveButton() {
 export function LiveLink() {
   return (
     <Playground
+      name="Link"
       settings={{
         look: {
           kind: 'choice',
@@ -91,6 +93,7 @@ export function LiveLink() {
 export function LiveText() {
   return (
     <Playground
+      name="Text"
       settings={{
         look: {
           kind: 'choice',
@@ -133,6 +136,7 @@ const BADGE_WORDS = {
 export function LiveBadge() {
   return (
     <Playground
+      name="Badge"
       settings={{
         look: {
           kind: 'choice',

@@ -22,9 +22,12 @@ const TONES = {
 
 export function LiveAlert() {
   return (
-    <Playground settings={{ tone: TONES, title: { kind: 'switch', label: 'Title', start: true } }}>
+    <Playground
+      name="Alert"
+      settings={{ tone: TONES, title: { kind: 'switch', label: 'Title', start: true } }}
+    >
       {({ tone, title }) => (
-        <Alert tone={tone} live={false} className="w-full" title={title && 'Groove & Glide'}>
+        <Alert tone={tone} live={false} className="w-full" title={title && 'Nutcracker storytime'}>
           This event has passed.
         </Alert>
       )}
@@ -56,6 +59,7 @@ function SampleToast(look: Pick<ToastProps, 'tone' | 'title' | 'ending'>) {
 export function LiveToast() {
   return (
     <Playground
+      name="Toast"
       settings={{
         tone: { ...TONES, start: 'warning' },
         ending: {
@@ -104,6 +108,7 @@ function SampleDialog({
 export function LiveDialog() {
   return (
     <Playground
+      name="Dialog"
       settings={{
         placement: {
           kind: 'choice',
@@ -122,12 +127,13 @@ export function LiveDialog() {
 export function LiveEmptyState() {
   return (
     <Playground
+      name="Empty state"
       settings={{
         look: {
           kind: 'choice',
           label: 'Look',
-          start: 'boxed',
-          options: { boxed: 'In a box', plain: 'Plain' },
+          start: 'plain',
+          options: { plain: 'Plain', boxed: 'In a box' },
         },
         hint: { kind: 'switch', label: 'Hint', start: true },
         button: { kind: 'switch', label: 'Button', start: false },

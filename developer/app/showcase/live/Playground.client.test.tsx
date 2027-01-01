@@ -29,6 +29,7 @@ afterEach(cleanup)
 
 const sample = (
   <Playground
+    name="Sample"
     settings={{
       look: {
         kind: 'choice',
@@ -38,6 +39,7 @@ const sample = (
       },
       count: { kind: 'number', label: 'Links', min: 1, max: 3, start: 2 },
       on: { kind: 'switch', label: 'Icon', start: false },
+      size: { kind: 'switch', label: 'Big icon', start: false, when: { on: [true] } },
     }}
   >
     {(values) => <output>{JSON.stringify(values)}</output>}
@@ -51,7 +53,7 @@ const fewer = () => screen.getByRole('button', { name: 'Fewer: Links' }) as HTML
 describe('Playground', () => {
   it('starts from each start value', () => {
     render(sample)
-    expect(values()).toEqual({ look: 'a', count: 2, on: false })
+    expect(values()).toEqual({ look: 'a', count: 2, on: false, size: false })
   })
 
   it('changes the component with the list and the switch', async () => {
@@ -59,34 +61,62 @@ describe('Playground', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Look' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Second' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Icon' }))
-    expect(values()).toEqual({ look: 'b', count: 2, on: true })
+    expect(values()).toEqual({ look: 'b', count: 2, on: true, size: false })
   })
 
   it('counts up and down, and stops at each end', async () => {
     render(sample)
     await userEvent.click(more())
     expect(values().count).toBe(3)
-    expect(more().disabled).toBe(true)
+    expect(more().getAttribute('aria-disabled')).toBe('true')
     await userEvent.click(fewer())
     await userEvent.click(fewer())
     expect(values().count).toBe(1)
-    expect(fewer().disabled).toBe(true)
+    expect(fewer().getAttribute('aria-disabled')).toBe('true')
   })
 
   it.each([
     ['3', 3],
     ['99', 3],
     ['-4', 1],
-    ['', 1],
+    ['', 2],
   ])('keeps a typed "%s" inside the limits', (typed, kept) => {
     render(sample)
     fireEvent.change(box(), { target: { value: typed } })
+    fireEvent.blur(box())
     expect(values().count).toBe(kept)
+  })
+
+  it('lets a number be cleared and typed again', async () => {
+    render(sample)
+    await userEvent.clear(box())
+    await userEvent.type(box(), '3')
+    expect(values().count).toBe(3)
+  })
+
+  it('keeps the keyboard where it is when a press reaches a limit', async () => {
+    render(sample)
+    more().focus()
+    await userEvent.keyboard('{Enter}{Enter}')
+    expect(values().count).toBe(3)
+    expect(document.activeElement).toBe(more())
+  })
+
+  it('says whose settings they are, and hides one that would change nothing', async () => {
+    render(sample)
+    expect(screen.getByRole('group', { name: 'Sample settings' })).toBeTruthy()
+    expect(screen.queryByRole('switch', { name: 'Big icon' })).toBeNull()
+    await userEvent.click(screen.getByRole('switch', { name: 'Icon' }))
+    expect(screen.getByRole('switch', { name: 'Big icon' })).toBeTruthy()
   })
 
   it('takes a still sample out of the tab order, and leaves its controls in it', () => {
     render(
-      <Playground still settings={{ on: { kind: 'switch', label: 'Icon', start: true } }}>
+      <Playground
+        name="Sample"
+        still
+        settings={{ on: { kind: 'switch', label: 'Icon', start: true } }}
+      >
         {() => <button type="button">Sample</button>}
       </Playground>,
     )

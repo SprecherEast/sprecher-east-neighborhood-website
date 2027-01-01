@@ -22,6 +22,7 @@ const HERE = `#${groupId('Page layout')}`
 export function LiveCard() {
   return (
     <Playground
+      name="Card"
       settings={{
         look: {
           kind: 'choice',
@@ -40,6 +41,7 @@ export function LiveCard() {
           label: 'Date size',
           start: 'lg',
           options: { sm: 'Small', lg: 'Large' },
+          when: { picture: [true] },
         },
         picture: { kind: 'switch', label: 'Picture', start: true },
         details: { kind: 'switch', label: 'Details', start: true },
@@ -81,6 +83,7 @@ export function LiveCard() {
 export function LivePageHeader() {
   return (
     <Playground
+      name="Page header"
       still
       settings={{
         look: {
@@ -89,16 +92,16 @@ export function LivePageHeader() {
           start: 'list',
           options: { list: 'List page', compact: 'Form page' },
         },
-        eyebrow: { kind: 'switch', label: 'Line above', start: true },
+        // The form page's header has no line above it and no way back
+        eyebrow: { kind: 'switch', label: 'Line above', start: true, when: { look: ['list'] } },
         description: { kind: 'switch', label: 'Description', start: true },
-        back: { kind: 'switch', label: 'Way back', start: false },
+        back: { kind: 'switch', label: 'Way back', start: false, when: { look: ['list'] } },
       }}
     >
       {({ look, eyebrow, description, back }) => {
         const text =
           description &&
           'Join your neighbors at upcoming events in and around the Sprecher East neighborhood.'
-        // The form page's header has no line above it and no way back, so those two do nothing there
         return look === 'compact' ? (
           <PageHeader
             variant="compact"
@@ -123,6 +126,7 @@ export function LivePageHeader() {
 export function LiveSection() {
   return (
     <Playground
+      name="Section"
       flush
       settings={{
         tone: {
@@ -155,13 +159,34 @@ export function LiveSection() {
   )
 }
 
-const EVENTS = ['Atmosphere at the Sylvee', 'Free MLK community dinner', 'Garver turns 120']
+const EVENTS = [
+  {
+    href: 'https://sprechereast.com/events/atmosphere-at-the-sylvee-jan-15-79815cdc',
+    label: 'Atmosphere at the Sylvee, Jan. 15',
+  },
+  {
+    href: 'https://sprechereast.com/events/free-mlk-community-dinner-on-campus-jan-15-f1917217',
+    label: 'Free MLK community dinner on campus, Jan. 15',
+  },
+  {
+    href: 'https://sprechereast.com/events/garver-turns-120-a-very-sasy-winterfest-jan-16-e6404991',
+    label: 'Garver turns 120: A Very SASY WinterFest, Jan. 16',
+  },
+]
 
 export function LiveColumns() {
   return (
     <Playground
+      name="Two columns"
       settings={{
-        links: { kind: 'number', label: 'Side links', min: 1, max: 3, start: 2 },
+        links: {
+          kind: 'number',
+          label: 'Side links',
+          min: 1,
+          max: 3,
+          start: 2,
+          when: { side: [true] },
+        },
         side: { kind: 'switch', label: 'Side', start: true },
       }}
     >
@@ -173,15 +198,10 @@ export function LiveColumns() {
         )
         if (!side) return text
         return (
-          // The page's own columns need a wide screen, so the sample sets narrower ones
+          // The page's own columns need a wide screen; the card's go side by side once it has room
           <DetailLayout
-            className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 px-0 max-lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-4 [&_a]:whitespace-normal [&_aside]:mt-0 [&_aside]:min-w-0 max-lg:[&_aside]:order-1"
-            aside={
-              <RelatedLinks
-                title="More events"
-                items={EVENTS.slice(0, links).map((label) => ({ href: HERE, label }))}
-              />
-            }
+            className="grid w-full gap-4 px-0 max-lg:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-4 [&_a]:whitespace-normal [&_aside]:mt-0 [&_aside]:min-w-0 sm:max-lg:[&_aside]:order-1"
+            aside={<RelatedLinks title="More events" items={EVENTS.slice(0, links)} />}
           >
             {text}
           </DetailLayout>
@@ -194,6 +214,7 @@ export function LiveColumns() {
 export function LiveAccordion() {
   return (
     <Playground
+      name="Accordion"
       settings={{
         look: {
           kind: 'choice',

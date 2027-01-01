@@ -16,6 +16,7 @@ const HERE = `#${groupId('Navigation')}`
 export function LiveMenu() {
   return (
     <Playground
+      name="Menu"
       settings={{
         screen: {
           kind: 'choice',
@@ -49,6 +50,7 @@ const BUDGET_TABS = [
 export function LiveTabs() {
   return (
     <Playground
+      name="Tabs"
       settings={{
         tabs: { kind: 'number', label: 'Tabs', min: 2, max: 3, start: 3 },
         badge: { kind: 'switch', label: 'Badge', start: true },
@@ -84,6 +86,7 @@ export function LiveTabs() {
 export function LiveContents() {
   return (
     <Playground
+      name="Table of contents"
       settings={{
         // Fewer than three headings need no table of contents, so the component draws none
         links: { kind: 'number', label: 'Links', min: 3, max: MAIN_GROUPS.length, start: 4 },
@@ -109,6 +112,7 @@ const still = () => undefined
 export function LiveLoadMore() {
   return (
     <Playground
+      name="Load more"
       settings={{
         shown: { kind: 'number', label: 'Shown', min: 1, max: 17, start: 12 },
         total: { kind: 'number', label: 'In all', min: 1, max: 99, start: 17 },

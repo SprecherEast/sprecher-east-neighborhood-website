@@ -17,6 +17,12 @@ const { LiveDialog, LiveToast } = Messages
 const { LiveMenu, LiveTabs } = Navigation
 
 // The test runner gives a picture's address; the build gives its size too
+vi.mock('../pictures/neighborhood.jpg', () => ({
+  default: { src: '/neighborhood.jpg', width: 1600, height: 900 },
+}))
+vi.mock('../pictures/prairie-path.jpg', () => ({
+  default: { src: '/prairie-path.jpg', width: 1600, height: 900 },
+}))
 vi.mock('../pictures/sprecher-east-map.jpg', () => ({
   default: { src: '/map.jpg', width: 1200, height: 900 },
 }))
@@ -55,26 +61,52 @@ const lives = [Actions, Forms, Headers, Layout, Messages, Navigation, Pictures].
   Object.entries(file).map(([name, Live]) => ({ name, Live })),
 )
 
+/** Settings that show only once the sample is opened, or after a while: tested one by one below */
+const LATER: Record<string, readonly string[]> = {
+  LiveDialog: ['Size', 'Title'],
+  LiveMenu: ['Links'],
+  LiveToast: ['By itself'],
+}
+
 describe('every live sample', () => {
-  it.each(lives)('$name takes every setting it offers', async ({ Live }) => {
+  it.each(lives)('$name changes with every setting it offers', async ({ name: file, Live }) => {
     const { container } = render(<Live />)
-    const controls = within(container.querySelector('[data-sample] + div') as HTMLElement)
-    const sample = () => container.querySelector('[data-sample]')?.childElementCount
-    for (const name of controls.queryAllByRole('combobox').map(nameOf)) {
-      await userEvent.click(controls.getByRole('combobox', { name }))
-      const options = (await screen.findAllByRole('option')).map(({ textContent }) => textContent)
-      await userEvent.keyboard('{Escape}')
-      for (const option of options) {
-        await pick(name, option as string)
-        expect(sample(), `${name}: ${option}`).toBeGreaterThan(0)
+    const controls = within(screen.getByRole('group', { name: / settings$/ }))
+    // The ids change whenever a sample starts over, which is no change a reader sees
+    const sample = () =>
+      container
+        .querySelector('[data-sample]')
+        ?.innerHTML.replace(/="[^"]*(?:_r_|radix-)[^"]*"/g, '')
+    const expectChange = async (what: string, change: () => Promise<unknown>) => {
+      const before = sample()
+      await change()
+      if (LATER[file]?.some((part) => what.includes(part))) return
+      expect(sample(), what).not.toBe(before)
+    }
+    const flipAll = async (state: string) => {
+      for (const name of controls.queryAllByRole('switch').map(nameOf)) {
+        // Twice, so the next one starts from the same look
+        await expectChange(`${state}: ${name}`, () => flip(name))
+        await expectChange(`${state}: ${name} back`, () => flip(name))
       }
     }
-    for (const change of [
-      ...controls.queryAllByRole('switch'),
-      ...controls.queryAllByRole('button', { name: /^(Fewer|More)/ }),
-    ]) {
-      await userEvent.click(change)
-      expect(sample()).toBeGreaterThan(0)
+    await flipAll('start')
+    for (const name of controls.queryAllByRole('combobox').map(nameOf)) {
+      const list = () => controls.getByRole('combobox', { name })
+      await userEvent.click(list())
+      const options = (await screen.findAllByRole('option')).map(({ textContent }) => textContent)
+      await userEvent.keyboard('{Escape}')
+      for (const option of options.filter((option) => option !== list().textContent)) {
+        await expectChange(`${name}: ${option}`, () => pick(name, option as string))
+        await flipAll(option as string)
+      }
+    }
+    for (const name of controls.queryAllByRole('spinbutton').map(nameOf)) {
+      const steps = ['Fewer', 'More'].map((way) =>
+        controls.getByRole('button', { name: `${way}: ${name}` }),
+      )
+      const open = steps.find((step) => !step.getAttribute('aria-disabled')) as HTMLElement
+      await expectChange(name, () => userEvent.click(open))
     }
   })
 })
@@ -116,6 +148,30 @@ describe('the live samples', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open the map' }))
     expect(await screen.findByRole('dialog', { name: 'Where we are' })).toBeTruthy()
   })
+
+  it('opens the dialog in the size and with the title that are set', async () => {
+    const opened = async (change: () => Promise<unknown>) => {
+      render(<LiveDialog />)
+      await change()
+      await userEvent.click(screen.getByRole('button', { name: 'Open the map' }))
+      const { className } = await screen.findByRole('dialog')
+      const title = screen.getByText('Where we are').outerHTML.replace(/id="[^"]*"/, '')
+      cleanup()
+      return { className, title }
+    }
+    const usual = await opened(async () => {})
+    expect((await opened(() => pick('Size', 'Full screen'))).className).not.toBe(usual.className)
+    expect((await opened(() => flip('Title'))).title).not.toBe(usual.title)
+  })
+
+  it('lets a toast go away by itself, and a button bring it back', async () => {
+    render(<LiveToast />)
+    await pick('Goes away', 'By itself')
+    expect(screen.getByText(/2027 rates/)).toBeTruthy()
+    expect(
+      await screen.findByRole('button', { name: 'Show it again' }, { timeout: 12_000 }),
+    ).toBeTruthy()
+  }, 15_000)
 
   it('draws as many links and tabs as the number says', async () => {
     render(<LiveMenu />)

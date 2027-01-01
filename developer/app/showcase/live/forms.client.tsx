@@ -49,6 +49,7 @@ function MessageForm({ status }: { status: FormStatus }) {
 export function LiveForm() {
   return (
     <Playground
+      name="Form"
       settings={{
         status: {
           kind: 'choice',
@@ -116,6 +117,7 @@ function SampleField({
 export function LiveField() {
   return (
     <Playground
+      name="Form field"
       settings={{
         kind: {
           kind: 'choice',

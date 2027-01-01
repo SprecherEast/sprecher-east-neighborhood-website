@@ -41,7 +41,10 @@ function Still({ children }: { children: ReactNode }) {
   )
 }
 
-/** Each main component as a page of the site uses it, with that page's own words (`USED_ON`) */
+/**
+ * Each main component as the site uses it. The words are the site's own where a page has them; a few,
+ * such as a hint or a badge, are made up to show a look no page has yet.
+ */
 export const SAMPLES: Record<MainName, ReactNode> = {
   Button: <LiveButton />,
   Link: <LiveLink />,

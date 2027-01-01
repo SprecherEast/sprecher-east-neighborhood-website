@@ -7,7 +7,7 @@ const BUDGET_POST = '/posts/the-council-votes-on-the-2027-city-budget-nov-10'
 
 const on = (label: string, path: string) => ({ label, href: `${SITE}${path}` })
 
-/** The page each sample is copied from, so anyone can open it and see the component at work */
+/** A page that uses each component, so anyone can open it and see the component at work */
 export const USED_ON: Record<MainName | HeaderName, { label: string; href?: string }> = {
   Button: on('Home', '/'),
   Link: on('Event', EVENT),
@@ -22,12 +22,13 @@ export const USED_ON: Record<MainName | HeaderName, { label: string; href?: stri
   Accordion: on('FAQ', '/faq'),
   Menu: on('Top of every page', '/'),
   Tabs: on('Budget', BUDGET_POST),
-  'Table of contents': { label: 'long posts' },
+  'Table of contents': { label: 'posts with three or more headings' },
   'Load more': on('News', '/posts'),
   Alert: on('Past event', '/events/nutcracker-storytime-at-pinney-library-dec-16-2cb44cd9'),
   Toast: on('Budget', BUDGET_POST),
   Dialog: on('About', '/about'),
-  'Empty state': on('Search', '/search'),
+  // A search for something the site doesn't have, as the page has posts to show without one
+  'Empty state': on('A search that finds nothing', '/search?q=zzzz'),
   Image: on('News', '/posts'),
   Map: on('About', '/about'),
   Chart: on('Budget', BUDGET_POST),
