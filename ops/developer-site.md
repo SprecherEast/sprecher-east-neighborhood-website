@@ -103,6 +103,11 @@ snippet, so there is one copy: `X-Robots-Tag: noindex, nofollow` on every answer
 bind this name, and a test fails if that changes ([`previews.md`](previews.md)). The 404 page is a `rewrite * /404.html`
 inside `handle_errors`, which every Caddy version reads the same (a single argument needs 2.8 or later).
 
+**Browser copies.** Every page and file says `Cache-Control: no-cache`: a browser keeps its copy but asks whether it
+is still the newest. Between deploys Caddy answers 304 with no body; a deploy copies every file again, so each is sent
+once more after it. With no such header a browser guesses, and can show an old page after a deploy. The 404 page says
+`no-store`, because Caddy answers a recheck of a saved 404 page with an empty body, which shows as a blank page.
+
 **The site's CSS.** The built pages and showcase sit in the release (`developer-site/`, or `public/showcase/` in a
 preview), and Tailwind scans every file under the project that git does not ignore: those folders and `developer/out/`
 are ignored by git, so built files never reach the site's CSS (a test scans a tree with the repository's `.gitignore`
