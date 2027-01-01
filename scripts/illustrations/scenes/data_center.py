@@ -1,13 +1,15 @@
 """Madison's proposed data center rules: what a neighbor would see where a data center meets homes. The
 long, low, windowless building with rows of cooling units on its roof and generators the size of trailers
-in a fenced yard beside it is drawn from photographs of data centers near homes; no real building in
+in a yard beside it is drawn from photographs of data centers near homes; no real building in
 Madison is shown. The rules ask for a distance from homes (500 feet for the largest); the belt of trees
-stands for it, as in the aerial photograph.
+stands for it, as in the aerial photograph. The rules also ask for solid walls around the generators, so the
+yard has a block wall and not the open fence of the photographs.
 Photographs: NPR, "Data centers are eyesores", Dec. 12, 2026 (wwno.org): a hall in Sterling, Virginia, and
-an aerial view of one beside a trail. Rules and dates: the City of Madison's data center page.
+an aerial view of one beside a trail. Rules and dates: the City of Madison's data center page, its news
+release of Nov. 20, 2026 and the proposal's legislative file.
 """
 from ..parts import *
-from ..places import conifer
+from ..places import brick_lines, conifer
 from ..props import *
 
 PANEL = (["Data center", "rules"], ["A buffer from homes", "Planning vote: Jan. 11", "Public hearing: Jan. 12", "Draft may still change"])
@@ -15,7 +17,7 @@ PANEL = (["Data center", "rules"], ["A buffer from homes", "Planning vote: Jan. 
 RIB, RIB_LINE = "#e6ebef", "#b3bec8"                      # ribbed metal wall and its seams
 BAND, BAND2 = "#3f7fae", "#356c95"                        # the blue band of cladding along the top
 UNIT, UNIT2 = "#77818f", "#5b6472"                        # rooftop cooling units
-YARD = "#3b4350"                                          # the yard's dark fence
+BLOCK, JOINT = "#cdbfa9", "#a8987f"                       # the yard's concrete block wall and its joints
 
 
 def cooling_unit(x, y, w, h):
@@ -33,14 +35,15 @@ def generator(x, y, w, h):
     return g + f'<rect x="{x + w * .56:g}" y="{y - h * .78:g}" width="{w * .22:g}" height="{h * .78:g}" fill="#dfe5ea" {O}/>'
 
 
-def pickets(x0, x1, y, h, step=26):
-    """A dark metal picket fence h pixels tall, its foot at y: the yard behind it stays in view."""
-    n = round((x1 - x0) / step)
-    at = [x0 + (x1 - x0) * k / n for k in range(n + 1)]
-    g = "".join(f'<path d="M{x:.1f},{y} V{y - h:g}" stroke="{YARD}" stroke-width="4"/>' for x in at)
-    for t in (.16, .86):
-        g += f'<path d="M{x0},{y - h * t:g} H{x1}" stroke="{YARD}" stroke-width="5"/>'
-    return g + "".join(f'<rect x="{x - 5:.1f}" y="{y - h - 7:g}" width="10" height="{h + 7:g}" fill="{YARD}"/>' for x in (*at[::6], at[-1]))
+def yard_wall(x0, x1, y, h, bay=164):
+    """A solid concrete block wall h pixels tall, its foot at y, with a pier at every bay back from its right
+    end and snow on its cap: what stands behind it shows only above it."""
+    g = f'<rect x="{x0}" y="{y - h}" width="{x1 - x0}" height="{h}" fill="{BLOCK}"/>'
+    g += brick_lines(x0, y - h + 8, x1 - x0, h - 8, JOINT, step=24, off=48)
+    g += f'<rect x="{x0}" y="{y - h}" width="{x1 - x0}" height="{h}" fill="none" {O}/>'
+    for x in range(x1, x0, -bay):
+        g += f'<rect x="{x - 22}" y="{y - h}" width="22" height="{h}" fill="{BLOCK}" {O}/>'
+    return g + f'<rect x="{x0}" y="{y - h - 12}" width="{x1 - x0 + 5}" height="14" rx="4" fill="#fff" {O}/>'
 
 
 def hall(x0, x1, top, base, units, unit):
@@ -58,12 +61,13 @@ def hall(x0, x1, top, base, units, unit):
 
 def two_storey(x, y, w, wall, roof):
     """The gable end of a two-storey house, its bottom left corner at (x, y): scenery beside the buffer."""
-    h, r = w * .92, w * .46
+    h, r, eave = w * .92, w * .46, 20
+    place("building", x - w * .1 - eave * .65, y - h - r - eave, x + w * 1.1 + eave * .65, y, size=h + r, label="house")
     g = f'<rect x="{x}" y="{y - h:g}" width="{w}" height="{h:g}" fill="{wall}" {O}/>'
     g += f'<path d="M{x},{y - h:g} L{x + w / 2:g},{y - h - r:g} L{x + w},{y - h:g} Z" fill="{wall}" {O}/>'
     g += "".join(f'<path d="M{x + 3},{v:g} h{w - 6}" stroke="{NAVY}" stroke-width="1.5" opacity=".16"/>' for v in range(int(y - h) + 14, int(y) - 4, 14))
     ridge = f'M{x - w * .1:g},{y - h + w * .06:g} L{x + w / 2:g},{y - h - r:g} L{x + w * 1.1:g},{y - h + w * .06:g}'
-    g += outlined(ridge, roof, 20, 3, ' fill="none" stroke-linejoin="miter"')
+    g += outlined(ridge, roof, eave, 3, ' fill="none" stroke-linejoin="miter"')
     g += f'<path d="M{x - w * .1:g},{y - h + w * .06 - 13:g} L{x + w / 2:g},{y - h - r - 13:g} L{x + w * 1.1:g},{y - h + w * .06 - 13:g} L{x + w * 1.06:g},{y - h + w * .06 + 1:g} L{x + w / 2:g},{y - h - r + 3:g} L{x - w * .06:g},{y - h + w * .06 + 1:g} Z" fill="#fff" {O}/>'
     k = w / 10
     for a, b in ((1.5, 8.2), (6.1, 8.2), (6.1, 3.9)):
@@ -72,12 +76,8 @@ def two_storey(x, y, w, wall, roof):
 
 
 def grove(trees):
-    """Evergreens, back row first, as (x, foot, height)."""
-    g = ""
-    for x, y, h in trees:
-        place("tree", x - .21 * h, y - 1.12 * h, x + .21 * h, y + 6, size=1.12 * h)
-        g += conifer(x, y, h, snow=True)
-    return g
+    """Evergreens, back row first, as (x, foot, size)."""
+    return "".join(conifer(x, y, h, snow=True, measured=True) for x, y, h in trees)
 
 
 def sidewalk(y0, y1, gate):
@@ -94,10 +94,9 @@ def scene_data_center():
     place("building", -10, 198, 492, ground + 44, size=ground - 198, bleed="sides", label="data center")
     b += focal(hall(-10, 484, 256, ground, (-40, 49, 138, 227, 316, 405), (66, 46)), "data center")
     b += f'<rect x="-10" y="{ground - 6}" width="{W + 20}" height="{H - ground + 20}" fill="{SNOW}" {O}/>'
-    b += "".join(generator(x, ground + 28, 138, 100) for x in (18, 172, 326)) + pickets(-10, 484, ground + 44, 72, 27.4)
-    b += two_storey(738, ground, 152, "#d8c29a", "#6e5546")
-    place("building", 722, ground - 222, 905, ground, size=222, label="house")
-    b += grove(((560, 692, 222), (670, 692, 214), (615, 748, 240)))
-    b += f'<path d="M763,{ground} H797 L812,792 H749 Z" fill="{SNOW3}" {O}/>'      # the cleared walk to the front door
-    b += sidewalk(792, 850, (749, 812))
+    b += "".join(generator(x, ground + 28, 138, 100) for x in (18, 172, 326)) + yard_wall(-10, 484, ground + 44, 104)
+    b += two_storey(724, ground, 152, "#d8c29a", "#6e5546")
+    b += grove(((552, 692, 222), (660, 692, 214), (606, 748, 240)))
+    b += f'<path d="M749,{ground} H783 L798,792 H735 Z" fill="{SNOW3}" {O}/>'      # the cleared walk to the front door
+    b += sidewalk(792, 850, (735, 798))
     return b + panel(*PANEL)
