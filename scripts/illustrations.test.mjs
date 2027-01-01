@@ -581,6 +581,25 @@ print(json.dumps([[p['kind'], p['bleed']] for p in parts.PLACED]))`,
   })
   // Text inside a part (the calendar page, a sign board) is centred in the area meant for it and
   // clear of its edges and header (checks.check_text), judged from the ink the font really draws.
+  describe('a flat thing on a table top', () => {
+    it('puts its far corners inset and its near corners at the table edge, and closes its path', () => {
+      const r = run(`
+import json
+from scripts.illustrations.table import on_table, table_path
+at = on_table(100, 300, 50, 150, 20)
+print(json.dumps([at(0, 0), at(1, 0), at(0, 1), at(1, 1), at(.5, .5), table_path(at, ((0, 0), (1, 0), (1, 1), (0, 1)))]))`)
+      expect(r.stderr).toBe('')
+      expect(JSON.parse(r.stdout)).toEqual([
+        [120, 50],
+        [280, 50],
+        [100, 150],
+        [300, 150],
+        [200, 100],
+        'M120.0,50.0 L280.0,50.0 L300.0,150.0 L100.0,150.0 Z',
+      ])
+    })
+  })
+
   describe('text inside parts', () => {
     const CHECK = `
 import json

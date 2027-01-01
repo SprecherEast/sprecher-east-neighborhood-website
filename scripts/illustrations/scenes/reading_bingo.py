@@ -9,7 +9,7 @@ copied. The room is no named branch, since every Madison Public Library location
 """
 from ..parts import *
 from ..props import BOOKS, book, library_books, s_person
-from ..table import arm, at_table, table_top
+from ..table import arm, at_table, on_table, table_path, table_top
 
 PANEL = (["Adult winter", "reading bingo"], ["Jan. 4 to March 31", "Ages 18 and up", "Cards at city libraries", "Prizes for 5 in a row"])
 PPM = 300
@@ -59,8 +59,8 @@ def open_book(x, y, w=196, h=124):
 def bingo_card(x0, x1, far, near, inset=34):
     """The bingo card lying on the table: a blue sheet, its word on a snowy header, five rows of five pale squares,
     the middle one yellow, some ticked off."""
-    at = lambda u, v: (x0 + inset * (1 - v) + (x1 - x0 - 2 * inset * (1 - v)) * u, far + (near - far) * v)
-    quad = lambda u0, v0, u1, v1: "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in (at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1))) + " Z"
+    at = on_table(x0, x1, far, near, inset)
+    quad = lambda u0, v0, u1, v1: table_path(at, ((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
     g = f'<path d="{quad(0, 0, 1, 1)}" fill="{CARD}" {O}/>'
     hx0, hy0 = at(0, .02); hx1, hy1 = at(1, .3)
     g += "".join(flake(*map(round, at(u, v)), 4, edge=None) for u, v in ((.06, .1), (.14, .22), (.22, .08), (.8, .09), (.88, .22), (.95, .1)))

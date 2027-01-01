@@ -86,5 +86,17 @@ def table_top(x0, x1, far, near, skew, fill):
     return f'<path d="M{x0},{far} H{x1} L{x1 + skew},{near} H{x0 - skew} Z" fill="{fill}" {O}/>'
 
 
+def on_table(x0, x1, far, near, inset):
+    """Where a flat thing lying on a table top seen a little from above puts its point (u, v), u across from 0
+    to 1 and v from its far edge to its near one: its far edge runs x0 + inset to x1 - inset at `far`, its near
+    edge x0 to x1 at `near`."""
+    return lambda u, v: (x0 + inset * (1 - v) + (x1 - x0 - 2 * inset * (1 - v)) * u, far + (near - far) * v)
+
+
+def table_path(at, pts):
+    """The path through the points (u, v) of a flat thing that `on_table` placed, closed."""
+    return "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in (at(u, v) for u, v in pts)) + " Z"
+
+
 def plate(x, y, w=92):
     return f'<ellipse cx="{x}" cy="{y}" rx="{w / 2}" ry="{w * .15:g}" fill="#fff" {O}/><ellipse cx="{x}" cy="{y}" rx="{w * .32:g}" ry="{w * .085:g}" fill="none" stroke="#c9b38c" stroke-width="2.5"/>'

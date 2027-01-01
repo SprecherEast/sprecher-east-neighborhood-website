@@ -11,13 +11,14 @@ picture is one of our own. No real person is drawn. The top left stays clear for
 """
 from ..parts import *
 from ..props import s_person
-from ..table import arm, at_table, table_top
+from ..table import arm, at_table, on_table, table_path, table_top
 
 PANEL = (["Puzzlepalooza", "speed puzzling"], ["Sat., Jan. 16", "10 a.m. to 1 p.m.", "Central Library", "Teams of 3 to 5", "Sign up from Jan. 2"])
 NEAR, BACK = 310, 200        # pixels per metre at our table and at the back wall
 WALL, CEILING, CARPET, CARPET2 = "#f1f0ec", "#fbfbf9", "#5d6470", "#545b66"
 SKY, TOWER1, TOWER2, TOWER3 = "#cfe0ee", "#b9c2cc", "#d6cbb8", "#a7b3bf"
 MAT, TABLE, TABLE2, TABLE3 = "#2f4f45", "#e3e4e2", "#c9cbc8", "#aeb1ad"
+STEEL = "#8d9099"                                                     # the frames of the tables and the screen
 # the puzzle's picture: a sky, hot-air balloons, green hills and a lake
 P_SKY, P_SKY2, P_HILL, P_HILL2, P_LAKE = "#8cc4e8", "#b8dcf2", "#6fae6c", "#4f8e56", "#4f8fc0"
 BOX_COLOURS = ("#d9532f", "#4f8fc0", "#f2b632", "#3f7f6b", "#8a3f6e", "#e8772e", "#5b8f8a")
@@ -49,7 +50,7 @@ def room(floor):
         b = x + (vx - x) * k
         g += f'<path d="M{x - 14},-10 L{b - 6:.0f},140 H{b + 6:.0f} L{x + 14},-10 Z" fill="#ffffff" stroke="{NAVY}" stroke-width="2"/>'
     # the projection screen on the back wall, with the clock
-    g += f'<rect x="478" y="172" width="412" height="228" fill="#ffffff" stroke="{NAVY}" stroke-width="6"/><rect x="472" y="160" width="424" height="16" fill="#8d9099" {O}/>'
+    g += f'<rect x="478" y="172" width="412" height="228" fill="#ffffff" stroke="{NAVY}" stroke-width="6"/><rect x="472" y="160" width="424" height="16" fill="{STEEL}" {O}/>'
     g += text_in("42:17", (486, 188, 858, 384), 124, fill=NAVY, role="lettering")
     # the carpet
     g += f'<path d="M{bx},{floor} H{W + 10} V{H + 10} H-10 V780 Z" fill="{CARPET}" {O}/>'
@@ -78,7 +79,7 @@ def boxed_puzzle(x, y, w, h, c, k):
 def swap_table(x0, x1, floor, ppm):
     """The puzzle swap against the back wall: a long white table with a row of boxed puzzles on it."""
     top = floor - .74 * ppm
-    g = "".join(f'<rect x="{x}" y="{top}" width="9" height="{floor - top + 6:.0f}" fill="#8d9099" {O}/>' for x in (x0 + 14, x1 - 23))
+    g = "".join(f'<rect x="{x}" y="{top}" width="9" height="{floor - top + 6:.0f}" fill="{STEEL}" {O}/>' for x in (x0 + 14, x1 - 23))
     g += f'<rect x="{x0}" y="{top - 14:.0f}" width="{x1 - x0}" height="16" fill="{LINEN}" {O}/><rect x="{x0 + 6}" y="{top + 2:.0f}" width="{x1 - x0 - 12}" height="{.36 * ppm:.0f}" fill="{LINEN}" {O}/>'
     for k, x in enumerate(x for x in range(x0 + 14, x1 - 60, 72) if not 500 < x < 650):   # one row of boxes, the middle left clear
         g += boxed_puzzle(x, top - 14, (58, 62, 60)[k % 3], 28, BOX_COLOURS[k % 7], k)
@@ -86,14 +87,8 @@ def swap_table(x0, x1, floor, ppm):
     return g
 
 
-def surface(x0, x1, far, near, inset):
-    """The point (u, v) of a flat thing lying on the table, u across and v from its far edge to its near one."""
-    return lambda u, v: (x0 + inset * (1 - v) + (x1 - x0 - 2 * inset * (1 - v)) * u, far + (near - far) * v)
-
-
 def poly(at, pts, fill, stroke=True):
-    d = "M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in (at(u, v) for u, v in pts)) + " Z"
-    return f'<path d="{d}" fill="{fill}" ' + (O if stroke else 'stroke="none"') + "/>"
+    return f'<path d="{table_path(at, pts)}" fill="{fill}" ' + (O if stroke else 'stroke="none"') + "/>"
 
 
 def puzzle_picture(at, gap=None, seams=False):
@@ -147,11 +142,11 @@ def scene_puzzlepalooza():
     for x, shirt, skin, hair, long, bun in ((262, BERRY, SKIN_DARKEST, ESPRESSO, True, False), (452, MUSTARD, SKIN_LIGHTEST, SANDY, False, False), (668, DENIM, SKIN_DARK, ESPRESSO, False, True)):
         c += at_table(x, far, sn, shirt, skin, hair, hidden=140, long=long, bun=bun)
     # the table and the puzzle on it
-    c += f'<path d="M104,{near} H806 V{near + 26} H104 Z" fill="{TABLE3}" {O}/>' + "".join(f'<rect x="{x}" y="{near + 26}" width="22" height="{H - near}" fill="#8d9099" {O}/>' for x in (130, 758))
+    c += f'<path d="M104,{near} H806 V{near + 26} H104 Z" fill="{TABLE3}" {O}/>' + "".join(f'<rect x="{x}" y="{near + 26}" width="22" height="{H - near}" fill="{STEEL}" {O}/>' for x in (130, 758))
     c += table_top(158, 752, far, near, 54, TABLE)
     place("table", 104, far, 806, near + 26, size=752 - 158)
-    at = surface(300, 620, 666, 800, 24)
-    c += poly(surface(286, 634, 660, 806, 24), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)
+    at = on_table(300, 620, 666, 800, 24)
+    c += poly(on_table(286, 634, 660, 806, 24), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)
     cols = {3: 12, 4: 11, 5: 10, 6: 10}                           # the first empty column on each row still to do
     gap = [(1, 3 / 7)] + [p for r, c0 in cols.items() for p in ((c0 / 16, r / 7), (c0 / 16, (r + 1) / 7))] + [(1, 1)]
     c += puzzle_picture(at, gap, seams=True)
@@ -159,7 +154,7 @@ def scene_puzzlepalooza():
                        (668, 796, P_HILL2, 1), (700, 790, P_HILL, 0), (736, 798, P_LAKE, 2), (764, 792, P_HILL2, 3),
                        (250, 760, P_SKY, 1), (228, 786, P_SKY2, 0), (270, 790, P_SKY, 3), (210, 740, P_SKY, 2)):
         c += piece(x, y, 9, f, t)
-    c += box_lid(surface(650, 772, 700, 776, 12))
+    c += box_lid(on_table(650, 772, 700, 776, 12))
     place("box lid", 638, 700, 784, 776)
     # hands at the puzzle: fitting pieces, holding one up, pointing at the gap
     top = far - 68 * sn
