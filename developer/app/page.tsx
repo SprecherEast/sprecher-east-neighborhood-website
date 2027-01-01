@@ -22,7 +22,7 @@ export default function DeveloperHomePage() {
             <Card interactive padding="none">
               <CardBody>
                 <CardTitle href="/showcase/">Component showcase</CardTitle>
-                <Text variant="small">Every shared piece of the site, in light and dark.</Text>
+                <Text variant="small">The site’s main components, with settings to try.</Text>
               </CardBody>
             </Card>
           </CardGridItem>
