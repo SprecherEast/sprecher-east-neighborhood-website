@@ -7,7 +7,9 @@ import { Button } from '@/platform/ui/Button'
 import { Field } from '@/platform/ui/Field.client'
 import { cn } from '@/platform/ui/cn'
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+/** The nearest whole number the setting allows: every one counts things or lines */
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.round(value)))
 
 /**
  * A number with a button on each side, inside a `Field`. The box is the browser's own number field, so

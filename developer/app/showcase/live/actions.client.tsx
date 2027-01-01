@@ -33,7 +33,8 @@ export function LiveButton() {
           start: 'md',
           options: { sm: 'Small', md: 'Medium', lg: 'Large' },
         },
-        icon: { kind: 'switch', label: 'Icon', start: true },
+        // The spinner takes the icon's place
+        icon: { kind: 'switch', label: 'Icon', start: true, when: { loading: [false] } },
         loading: { kind: 'switch', label: 'Loading', start: false },
         off: { kind: 'switch', label: 'Turned off', start: false },
         wide: { kind: 'switch', label: 'Full width', start: false },

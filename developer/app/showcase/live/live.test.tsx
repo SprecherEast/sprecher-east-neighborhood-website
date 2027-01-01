@@ -69,46 +69,61 @@ const LATER: Record<string, readonly string[]> = {
 }
 
 describe('every live sample', () => {
-  it.each(lives)('$name changes with every setting it offers', async ({ name: file, Live }) => {
-    const { container } = render(<Live />)
-    const controls = within(screen.getByRole('group', { name: / settings$/ }))
-    // The ids change whenever a sample starts over, which is no change a reader sees
-    const sample = () =>
-      container
-        .querySelector('[data-sample]')
-        ?.innerHTML.replace(/="[^"]*(?:_r_|radix-)[^"]*"/g, '')
-    const expectChange = async (what: string, change: () => Promise<unknown>) => {
-      const before = sample()
-      await change()
-      if (LATER[file]?.some((part) => what.includes(part))) return
-      expect(sample(), what).not.toBe(before)
-    }
-    const flipAll = async (state: string) => {
-      for (const name of controls.queryAllByRole('switch').map(nameOf)) {
-        // Twice, so the next one starts from the same look
-        await expectChange(`${state}: ${name}`, () => flip(name))
-        await expectChange(`${state}: ${name} back`, () => flip(name))
+  it.each(lives)(
+    '$name changes with every setting it offers',
+    async ({ name: file, Live }) => {
+      const { container } = render(<Live />)
+      const controls = within(screen.getByRole('group', { name: / settings$/ }))
+      // The ids change whenever a sample starts over, which is no change a reader sees
+      const sample = () =>
+        container
+          .querySelector('[data-sample]')
+          ?.innerHTML.replace(/="[^"]*(?:_r_|radix-)[^"]*"/g, '')
+      const expectChange = async (what: string, change: () => Promise<unknown>) => {
+        const before = sample()
+        await change()
+        if (LATER[file]?.some((part) => what.includes(part))) return
+        expect(sample(), what).not.toBe(before)
       }
-    }
-    await flipAll('start')
-    for (const name of controls.queryAllByRole('combobox').map(nameOf)) {
-      const list = () => controls.getByRole('combobox', { name })
-      await userEvent.click(list())
-      const options = (await screen.findAllByRole('option')).map(({ textContent }) => textContent)
-      await userEvent.keyboard('{Escape}')
-      for (const option of options.filter((option) => option !== list().textContent)) {
-        await expectChange(`${name}: ${option}`, () => pick(name, option as string))
-        await flipAll(option as string)
+      const stepAll = async (state: string) => {
+        for (const name of controls.queryAllByRole('spinbutton').map(nameOf)) {
+          const steps = ['Fewer', 'More'].map((way) =>
+            controls.getByRole('button', { name: `${way}: ${name}` }),
+          )
+          const open = steps.find((step) => !step.getAttribute('aria-disabled')) as HTMLElement
+          await expectChange(`${state}: ${name}`, () => userEvent.click(open))
+        }
       }
-    }
-    for (const name of controls.queryAllByRole('spinbutton').map(nameOf)) {
-      const steps = ['Fewer', 'More'].map((way) =>
-        controls.getByRole('button', { name: `${way}: ${name}` }),
-      )
-      const open = steps.find((step) => !step.getAttribute('aria-disabled')) as HTMLElement
-      await expectChange(name, () => userEvent.click(open))
-    }
-  })
+      const flipAll = async (state: string, skip?: string) => {
+        for (const name of controls.queryAllByRole('switch').map(nameOf)) {
+          if (name === skip) continue
+          // Twice, so the next one starts from the same look
+          await expectChange(`${state}: ${name}`, () => flip(name))
+          // At the start, every other setting is tried with this one changed too
+          if (state === 'start') {
+            await flipAll(`start, ${name}`, name)
+            await stepAll(`start, ${name}`)
+          }
+          await expectChange(`${state}: ${name} back`, () => flip(name))
+        }
+      }
+      await flipAll('start')
+      for (const name of controls.queryAllByRole('combobox').map(nameOf)) {
+        const list = () => controls.getByRole('combobox', { name })
+        await userEvent.click(list())
+        const options = (await screen.findAllByRole('option')).map(({ textContent }) => textContent)
+        await userEvent.keyboard('{Escape}')
+        for (const option of options.filter((option) => option !== list().textContent)) {
+          await expectChange(`${name}: ${option}`, () => pick(name, option as string))
+          await flipAll(option as string)
+          await stepAll(option as string)
+        }
+      }
+      await stepAll('end')
+      // Every setting is pressed many times over, which takes long on a busy machine
+    },
+    30_000,
+  )
 })
 
 describe('the live samples', () => {

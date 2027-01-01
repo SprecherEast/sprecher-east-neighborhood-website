@@ -114,20 +114,39 @@ export function LiveLoadMore() {
     <Playground
       name="Load more"
       settings={{
-        shown: { kind: 'number', label: 'Shown', min: 1, max: 17, start: 12 },
-        total: { kind: 'number', label: 'In all', min: 1, max: 99, start: 17 },
-        loading: { kind: 'switch', label: 'Loading', start: false },
-        error: { kind: 'switch', label: 'Problem', start: false },
+        state: {
+          kind: 'choice',
+          label: 'State',
+          start: 'idle',
+          options: { idle: 'Ready', loading: 'Loading', error: 'Problem', done: 'All shown' },
+        },
+        // The counts give way to the message while it loads or after a problem
+        shown: {
+          kind: 'number',
+          label: 'Shown',
+          min: 1,
+          max: 17,
+          start: 12,
+          when: { state: ['idle', 'done'] },
+        },
+        left: {
+          kind: 'number',
+          label: 'Left',
+          min: 1,
+          max: 99,
+          start: 5,
+          when: { state: ['idle'] },
+        },
       }}
     >
-      {({ shown, total, loading, error }) => (
+      {({ state, shown, left }) => (
         <LoadMoreFooter
           noun="posts"
-          shownCount={Math.min(shown, total)}
+          shownCount={shown}
           firstItemNumber={1}
-          total={total}
-          hasMore={shown < total}
-          status={loading ? 'loading' : error ? 'error' : 'idle'}
+          total={state === 'done' ? shown : shown + left}
+          hasMore={state !== 'done'}
+          status={state === 'done' ? 'idle' : state}
           autoLoad={false}
           onLoadMore={still}
           fallbackHref={HERE}

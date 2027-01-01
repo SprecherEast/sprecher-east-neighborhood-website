@@ -80,6 +80,8 @@ describe('Playground', () => {
     ['99', 3],
     ['-4', 1],
     ['', 2],
+    ['2.4', 2],
+    ['2.6', 3],
   ])('keeps a typed "%s" inside the limits', (typed, kept) => {
     render(sample)
     fireEvent.change(box(), { target: { value: typed } })

@@ -47,7 +47,7 @@ describe('the site does not hold the developer pages', () => {
  * (`../`), from the site's `@/` shortcut, or quoted from the repository's root. It reads paths and
  * not kinds of import, so a new way to load a file is covered too. Prose about a page isn't a path.
  */
-const PATH = /(?:\.{1,2}|@)\/[\w@./-]*developer\b[\w./-]*|(?<=['"`(]\s*)developer\/[\w./-]+/g
+const PATH = /(?:\.{1,2}|@)\/[\w@.()[\]/-]*developer\b[\w./-]*|(?<=['"`(]\s*)developer\/[\w./-]+/g
 
 function reachesDeveloper(file: string, text: string): string[] {
   const developer = path.join(ROOT, 'developer')
@@ -72,6 +72,8 @@ describe('the site never loads a developer page’s script', () => {
     "const a = new URL('../../developer/app/showcase/worker.ts', import.meta.url)",
     "const a = import.meta.glob('../../developer/app/**/*.tsx')",
     "import { A } from 'developer/app/showcase/shortList'",
+    "import { A } from './(frontend)/../../../developer/app/showcase/shortList'",
+    "import { A } from './[slug]/../../../developer/app/showcase/shortList'",
     '@import url(../../developer/app/globals.css);',
     "@reference '../../developer/app/globals.css';",
     'a { background: url( ../../developer/app/showcase/pictures/prairie-path.jpg ); }',
