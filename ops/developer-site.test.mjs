@@ -1229,6 +1229,14 @@ describe('the developer site’s block template', () => {
     expect(directives).toContain('encode zstd gzip')
   })
 
+  it('asks browsers to check for a newer copy every time, for a page and for an error', () => {
+    const rule = 'header Cache-Control no-cache'
+    expect(directives.filter((l) => /cache-control/i.test(l))).toEqual([rule, rule])
+    // one in the site, before handle_errors, and one inside it: an error starts a fresh route
+    expect(template.indexOf(rule)).toBeLessThan(template.indexOf('handle_errors'))
+    expect(template.lastIndexOf(rule)).toBeGreaterThan(template.indexOf('handle_errors'))
+  })
+
   it('serves one root, the placeholder the script fills with the developer folder', () => {
     expect(directives.filter((l) => l.startsWith('root '))).toEqual(['root * __DEVELOPER_ROOT__'])
   })
