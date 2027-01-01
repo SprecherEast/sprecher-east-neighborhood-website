@@ -1,25 +1,25 @@
-"""The Friends of Pinney Library's annual meeting, Jan. 30, 2027, in the library's Community Rooms: an author shows
-neighbors an early Wisconsin brewery on the screen, the door prizes on a table beside her.
+"""The Friends of Pinney Library's annual meeting, Jan. 30, 2027, in the library's Community Rooms: a beer author talks to
+neighbors beside a screen, the door prizes on a table next to him.
 
 Drawn from OPN Architects' photographs of the branch (opnarchitects.com, its Pinney Library project page): rooms
 walled in glass under a deep red band, a red wall with a white board, white shelves of bright books beyond, grey
-striped carpet. None of them shows the Community Rooms themselves, so the room is made of the branch's own parts. The
-brewery on the screen is no named one: its long stone front and brick tower follow the kind in the National Brewery
-Museum's photograph of Potosi, its barrels the museum's own, and its wagon (tall hat, small front wheels) the Library
-of Congress's of a brewery's delivery wagon. Nobody real is drawn, the author included. A talk, not a tasting: nothing
-is poured. The glass at the top left stays clear for the date badge.
+striped carpet, solid-backed chairs. None of them shows the Community Rooms themselves, so the room is made of
+the branch's own parts. On the screen are hops and malting barley, from UW-Madison Extension's photographs, and a
+barrel like the National Brewery Museum's: they say beer, and promise no topic for the talk. The author is a man (his
+biography at lsc.wisc.edu); the one drawn is invented, and no photograph of him was looked at. A talk, not a tasting:
+nothing is poured. The glass at the top left stays clear for the date badge.
 """
 from ..parts import *
 from ..props import BOOKS, book, s_person
 from ..table import arm, neighbor
 
-PANEL = (["Friends of", "Pinney Library"], ["Annual meeting", "2 to 3:30 p.m.", "Beer history talk", "Door prizes", "Everyone welcome"])
+PANEL = (["Friends of", "Pinney Library"], ["Annual meeting", "2 to 3:30 p.m.", "Talk by a beer author", "Door prizes", "Everyone welcome"])
 PPM = 205                                   # pixels per metre where the speaker stands
 FLOOR = 792
 ROOM_RED, ROOM_RED2 = "#b23a2c", "#8f2c22"  # the branch's red wall and band, and their shade
 CEILING, CARPET, CARPET2 = "#eef0ef", "#7d828c", "#6b707b"
 SEEN = "#dfe9ec"                            # the library seen through the glass
-SEPIA, SEPIA2, SEPIA3, SEPIA_INK = "#f1e3c6", "#d9bf92", "#b58e5c", "#5a4028"
+SLIDE, HOP, HOP2, GRAIN, CHAIR = "#f3ecd9", "#a8cf5a", "#7fb03f", "#e3b04b", "#8c96a8"
 SCREEN = (486, 92, 894, 410)
 
 
@@ -45,6 +45,7 @@ def room():
     g += f'<rect x="-10" y="120" width="440" height="{FLOOR - 120}" fill="{SEEN}" {O}/>' + stacks(-10, 250, 474, FLOOR - 26)
     g += f'<path d="M-10,{FLOOR - 26} H430 V{FLOOR} H-10 Z" fill="{SILVER}" {O}/>'
     g += '<path d="M96,122 H150 L-10,372 V288 Z M176,122 H196 L-10,444 V413 Z M330,122 H384 L268,304 V220 Z" fill="#fff" opacity=".5"/>'    # light on the glass
+    g += f'<path d="M152,474 H204 L14,{FLOOR - 26} H-10 V720 Z" fill="#fff" opacity=".28"/>'    # over the shelves too, which stand beyond it
     g += f'<path d="M252,722 H420 V{FLOOR - 26} H252 Z" fill="#aeb4bc"/><path d="M252,722 H420" stroke="#8c96a8" stroke-width="2"/>'    # the library's carpet
     g += f'<path d="M262,120 V{FLOOR - 26}" stroke="#8c96a8" stroke-width="5"/><rect x="418" y="50" width="24" height="{FLOOR - 50}" fill="{SILVER}" {O}/>'
     g += f'<rect x="-10" y="50" width="440" height="72" fill="{ROOM_RED}" {O}/><path d="M-10,110 H430" stroke="{ROOM_RED2}" stroke-width="6"/>'
@@ -53,70 +54,73 @@ def room():
     return g + "".join(f'<path d="M{x},{y} h{w}" stroke="{CARPET2}" stroke-width="9"/>' for x, y, w in ((30, 816, 150), (240, 838, 220), (520, 812, 180), (760, 840, 160), (1000, 818, 210), (1300, 836, 190)))
 
 
-def barrel(x, y, r):
-    """The round end of a barrel on its side, its middle at (x, y)."""
-    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="{SEPIA3}" stroke="{SEPIA_INK}" stroke-width="3"/><circle cx="{x}" cy="{y}" r="{r * .68:.1f}" fill="{SEPIA2}" stroke="{SEPIA_INK}" stroke-width="2"/>'
-            f'<path d="M{x - r * .22:.1f},{y - r * .62:.1f} V{y + r * .62:.1f} M{x + r * .22:.1f},{y - r * .62:.1f} V{y + r * .62:.1f}" stroke="{SEPIA_INK}" stroke-width="1.6"/>')
+def hop(x, y, h, turn=0):
+    """A hop cone h pixels long hanging from (x, y): rows of pointed, overlapping scales."""
+    g = f'<g transform="translate({x},{y}) rotate({turn}) scale({h / 100:g})"><path d="M0,-26 V4" stroke="{PINE}" stroke-width="7" stroke-linecap="round"/>'
+    for row in range(5, -1, -1):           # the lowest first, each row lying over the one below
+        half, top = (17, 27, 30, 27, 20, 10)[row], row * 15
+        for k in (-1, 1, 0):
+            cx, w = k * half * .62, half * .62 + 3
+            g += f'<path d="M{cx - w:.1f},{top} Q{cx - w:.1f},{top + 17} {cx:.1f},{top + 27} Q{cx + w:.1f},{top + 17} {cx + w:.1f},{top} Q{cx:.1f},{top - 9} {cx - w:.1f},{top} Z" fill="{HOP if k else '#bfe072'}" stroke="{NAVY}" stroke-width="2.6" stroke-linejoin="round"/>'
+    return g + '</g>'
 
 
-def wheel(x, y, r):
-    spokes = "".join(f"M{x},{y} l{r * math.cos(k * math.pi / 4):.1f},{r * math.sin(k * math.pi / 4):.1f} " for k in range(8))
-    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{SEPIA_INK}" stroke-width="5"/><path d="{spokes}" stroke="{SEPIA_INK}" stroke-width="2.5"/><circle cx="{x}" cy="{y}" r="4.5" fill="{SEPIA_INK}"/>'
+def hop_leaf(x, y, k, turn):
+    """A hop leaf, three toothed lobes, its stalk at (x, y)."""
+    return (f'<g transform="translate({x},{y}) rotate({turn}) scale({k})"><path d="M0,0 Q-20,-6 -40,8 L-38,18 L-50,26 L-40,34 L-42,46 Q-26,46 -18,40 L-20,58 L-10,64 L0,84 L10,64 L20,58 L18,40 Q26,46 42,46 L40,34 L50,26 L38,18 L40,8 Q20,-6 0,0 Z" '
+            f'fill="{HOP2}" {O}/><path d="M0,4 V66 M0,14 L-32,28 M0,14 L32,28" fill="none" stroke="{GREEN}" stroke-width="3"/></g>')
 
 
-def horse(x, y, k=1):
-    """A work horse in harness walking left, its hooves at y and the middle of its back at x."""
-    d = ("M46,-84 Q22,-92 -6,-86 Q-22,-88 -32,-102 L-42,-118 L-44,-129 L-51,-119 Q-62,-113 -77,-95 Q-80,-88 -73,-85 L-58,-90 Q-50,-82 -46,-68 "
-         "Q-43,-54 -35,-50 L-39,-26 L-43,0 H-32 L-28,-24 L-21,-48 L-18,-24 L-20,0 H-9 L-8,-24 L-6,-48 Q8,-44 22,-48 L31,-26 L26,0 H37 L43,-24 L40,-46 L49,-26 L50,0 H61 L58,-28 L52,-50 Q60,-70 46,-84 Z")
-    g = f'<g transform="translate({x},{y}) scale({k})"><path d="M50,-78 Q68,-70 62,-36" fill="none" stroke="{SEPIA_INK}" stroke-width="7" stroke-linecap="round"/><path d="{d}" fill="{SEPIA3}" stroke="{SEPIA_INK}" stroke-width="3" stroke-linejoin="round"/>'
-    g += f'<path d="M-42,-119 Q-28,-108 -14,-88" fill="none" stroke="{SEPIA_INK}" stroke-width="7" stroke-linecap="round"/><path d="M-26,-94 Q-40,-74 -32,-52" fill="none" stroke="{SEPIA_INK}" stroke-width="6"/>'
-    return g + f'<path d="M-34,-70 L64,-56 M6,-87 V-47" stroke="{SEPIA_INK}" stroke-width="3"/><circle cx="-59" cy="-104" r="2.6" fill="{SEPIA_INK}"/></g>'
+def barley(x, y, h, turn):
+    """An ear of barley on its stalk, its foot at (x, y), h pixels tall: paired grains and long whiskers."""
+    g = f'<g transform="translate({x},{y}) rotate({turn})"><path d="M0,0 V{-h + 70}" stroke="{HAZEL}" stroke-width="5" stroke-linecap="round"/>'
+    for k in range(6):
+        b = -h + 84 - k * 13
+        g += "".join(f'<path d="M{d * 7},{b - 8} L{d * (22 - k)},{b - 62}" stroke="{HAZEL}" stroke-width="2"/>' for d in (-1, 1))
+    for k in range(6):
+        b = -h + 84 - k * 13
+        g += "".join(f'<ellipse cx="{d * 8}" cy="{b}" rx="6.5" ry="12" transform="rotate({d * 24} {d * 8} {b})" fill="{GRAIN}" stroke="{NAVY}" stroke-width="2.5"/>' for d in (-1, 1))
+    return g + f'<ellipse cx="0" cy="{-h + 4}" rx="6" ry="12" fill="{GRAIN}" stroke="{NAVY}" stroke-width="2.5"/></g>'
 
 
-def old_brewery():
-    """The picture on the screen: an early Wisconsin brewery, its horse and a wagon of barrels in front."""
+def beer_slide():
+    """The picture on the screen: hops, a wooden barrel and barley."""
     x0, y0, x1, y1 = SCREEN
-    ink = f'stroke="{SEPIA_INK}" stroke-width="3" stroke-linejoin="round"'
-    g = f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{SEPIA}"/>'
-    # the chimney, the brick tower and the long stone front
-    g += f'<path d="M842,214 L846,112 H864 L868,214 Z" fill="{SEPIA3}" {ink}/><path d="M846,106 q-4,-10 -16,-7 q-8,-10 -20,-3 q-14,-2 -16,8 q12,8 24,2 q12,8 28,0 Z" fill="{SEPIA2}"/>'
-    g += f'<rect x="610" y="150" width="112" height="180" fill="{SEPIA3}" {ink}/><path d="M600,152 L666,108 L732,152 Z" fill="{SEPIA_INK}"/>'
-    g += f'<rect x="470" y="222" width="410" height="112" fill="{SEPIA2}" {ink}/><path d="M470,224 V196 H610 V224 Z M722,224 V196 H864 L890,224 Z" fill="{SEPIA_INK}"/>'
-    arch = lambda x, y, w, h: f'<path d="M{x},{y + h} V{y + w / 2:g} A{w / 2:g},{w / 2:g} 0 0 1 {x + w},{y + w / 2:g} V{y + h} Z" fill="{SEPIA}" {ink}/>'
-    g += "".join(arch(x, 166, 20, 34) for x in (632, 680)) + "".join(arch(x, 240, 18, 34) for x in (512, 552, 592, 720, 760, 800, 840))
-    g += f'<path d="M{x0},332 H{x1} V{y1} H{x0} Z" fill="{SEPIA2}"/><path d="M{x0},332 H{x1}" stroke="{SEPIA_INK}" stroke-width="2.5"/>'
-    # the wagon: barrels behind low rails, the driver on his seat, the horse in front
-    g += f'<path d="M650,344 L608,342" stroke="{SEPIA_INK}" stroke-width="4"/>'
-    g += "".join(barrel(x, 320, 17) for x in (710, 745, 780, 815)) + "".join(barrel(x, 290, 17) for x in (727, 762, 797))
-    g += f'<rect x="646" y="337" width="196" height="13" fill="{SEPIA_INK}"/><path d="M652,338 V308 M646,308 H680" stroke="{SEPIA_INK}" stroke-width="5"/>'
-    g += f'<path d="M656,306 L660,270 Q669,262 678,270 L682,306 Z" fill="{SEPIA_INK}"/><path d="M660,304 L642,308 L644,336" fill="none" stroke="{SEPIA_INK}" stroke-width="9" stroke-linejoin="round"/><circle cx="669" cy="256" r="9" fill="{SEPIA}" stroke="{SEPIA_INK}" stroke-width="2.5"/><path d="M656,251 H682 M662,250 V242 H676 V250" stroke="{SEPIA_INK}" stroke-width="4" fill="{SEPIA_INK}"/>'
-    g += f'<path d="M636,294 L552,303" fill="none" stroke="{SEPIA_INK}" stroke-width="2.5"/><path d="M667,276 L656,292 L637,292" fill="none" stroke="{SEPIA_INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
-    g += wheel(684, 358, 20) + wheel(806, 362, 24) + horse(568, 386, .9)
-    return g
+    g = f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{SLIDE}"/><path d="M{x0},362 H{x1} V{y1} H{x0} Z" fill="{TAN}"/>'
+    g += "".join(barley(x, 384, h, t) for x, h, t in ((822, 212, -7), (836, 208, 9), (829, 238, 1)))
+    x, t, b = 707, 172, 386                 # the barrel, standing
+    g += f'<path d="M{x - 54},{t} H{x + 54} Q{x + 82},{(t + b) / 2:g} {x + 54},{b} H{x - 54} Q{x - 82},{(t + b) / 2:g} {x - 54},{t} Z" fill="{BROWN}" {O}/>'
+    g += "".join(f'<path d="M{x + k * 17},{t} Q{x + k * 26},{(t + b) / 2:g} {x + k * 17},{b}" fill="none" stroke="{UMBER}" stroke-width="3"/>' for k in (-2, -1, 0, 1, 2))
+    g += "".join(outlined(f"M{x - w},{y} Q{x},{y + 7} {x + w},{y}", "#7c8494", 11, 2.5, ' fill="none"') for y, w in ((t + 20, 58), (t + 66, 65), (b - 66, 65), (b - 20, 58)))
+    g += f'<ellipse cx="{x}" cy="{t}" rx="54" ry="10" fill="{CUT_WOOD}" {O}/>'
+    g += f'<path d="M{x0 - 6},112 Q550,98 640,126" fill="none" stroke="{PINE}" stroke-width="7" stroke-linecap="round"/>'    # the hop vine along the top
+    g += hop_leaf(562, 106, 1.15, 0) + hop_leaf(632, 124, .62, -52) + f'<path d="M594,110 V190" stroke="{PINE}" stroke-width="6"/>'
+    return g + hop(526, 138, 90) + hop(594, 186, 90)
 
 
 def screen():
     x0, y0, x1, y1 = SCREEN
     g = f'<rect x="{x0 - 24}" y="{y0 - 30}" width="{x1 - x0 + 48}" height="18" rx="5" fill="{SILVER}" {O}/><rect x="{x0 - 12}" y="{y0 - 12}" width="{x1 - x0 + 24}" height="{y1 - y0 + 24}" fill="#fff" {O}/>'
-    g += clipped("slide", x0, y0, x1, y1, old_brewery())
+    g += clipped("slide", x0, y0, x1, y1, beer_slide())
     place("screen", x0 - 24, y0 - 30, x1 + 24, y1 + 12)
     return g
 
 
 def speaker(x, y):
-    """The author, a book of hers in one hand, the other showing the picture."""
-    s = s_person(PPM, 1.74)
+    """The author, an invented man in an open-collared shirt: a book in one hand, the other showing the screen."""
+    s = s_person(PPM, 1.78)
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
     at = lambda a, b: (x + a * s, y + b * s)
-    g = f'<g transform="translate({x},{y}) scale({s:.3f})"><circle cx="0" cy="-209" r="8" fill="{ESPRESSO}" {o}/></g>'
-    g += person(x, y, s, shirt=PINE, pants=JEANS, skin=SKIN_DARK, hair=ESPRESSO, arm="none")
-    g += f'<g transform="translate({x},{y}) scale({s:.3f})"><path d="M-9,-169 L0,-150 L9,-169 Z" fill="{LINEN}" {o}/></g>'
+    g = person(x, y, s, shirt=PINE, pants=JEANS, skin=SKIN_DARK, hair=ESPRESSO, arm="none")
+    g += f'<g transform="translate({x},{y}) scale({s:.3f})"><path d="M0,-158 V-95" stroke="{NAVY}" stroke-width="1.8"/><path d="M-5,-174 H5 L6,-170 L0,-160 L-6,-170 Z" fill="{SKIN_DARK}"/>'
+    g += "".join(f'<path d="M{d * 6},-174 L{d * 14},-169 L{d * 8},-157 L0,-160 Z" fill="{PINE}" {o}/>' for d in (-1, 1)) + "".join(f'<circle cx="4" cy="{b}" r="1.7" fill="{LINEN}"/>' for b in (-144, -128, -112)) + '</g>'
     g += arm((at(21, -158), at(45, -136), at(74, -170)), PINE, SKIN_DARK, s)
-    bx, by = at(-62, -171)                  # the book held up, a barrel on its plain cover
-    g += arm((at(-21, -158), at(-44, -136), (bx, by)), PINE, SKIN_DARK, s)
-    g += f'<rect x="{bx - 27:.0f}" y="{by - 78:.0f}" width="54" height="74" rx="3" fill="{YEL}" {O}/><rect x="{bx - 27:.0f}" y="{by - 78:.0f}" width="9" height="74" fill="{CARROT}" {O}/>'
-    g += f'<path d="M{bx - 7:.0f},{by - 58:.0f} H{bx + 15:.0f} Q{bx + 23:.0f},{by - 42:.0f} {bx + 15:.0f},{by - 26:.0f} H{bx - 7:.0f} Q{bx - 15:.0f},{by - 42:.0f} {bx - 7:.0f},{by - 58:.0f} Z" fill="{BROWN}" stroke="{NAVY}" stroke-width="2.5"/><path d="M{bx - 10:.0f},{by - 49:.0f} h28 M{bx - 10:.0f},{by - 35:.0f} h28" stroke="{NAVY}" stroke-width="2.5"/>'
-    return g + f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="{6.4 * s:.1f}" fill="{SKIN_DARK}" {O}/>'
+    bx, by = at(-58, -164)                  # the book stands in his hand: the palm behind it, the thumb over its cover
+    g += arm((at(-21, -158), at(-44, -134), (bx, by)), PINE, SKIN_DARK, s)
+    l, t = bx - 30, by - 76
+    g += f'<rect x="{l:.0f}" y="{t:.0f}" width="54" height="76" rx="3" fill="{YEL}" {O}/><rect x="{l:.0f}" y="{t:.0f}" width="9" height="76" fill="{CARROT}" {O}/>'
+    g += f'<path d="M{l + 20:.0f},{t + 16:.0f} H{l + 42:.0f} Q{l + 50:.0f},{t + 32:.0f} {l + 42:.0f},{t + 48:.0f} H{l + 20:.0f} Q{l + 12:.0f},{t + 32:.0f} {l + 20:.0f},{t + 16:.0f} Z" fill="{BROWN}" stroke="{NAVY}" stroke-width="2.5"/><path d="M{l + 17:.0f},{t + 25:.0f} h28 M{l + 17:.0f},{t + 39:.0f} h28" stroke="{NAVY}" stroke-width="2.5"/>'
+    return g + outlined(f"M{bx + 5:.1f},{by + 2:.1f} L{bx - 1:.1f},{by - 15:.1f}", SKIN_DARK, 8, 2.5)
 
 
 def bow(x, y, c, k=1):
@@ -128,8 +132,8 @@ def prizes(x0, x1, top):
     """The door prizes on their table: a gift basket, a plant, gift boxes tied with a ribbon, and the bowl of tickets."""
     g = f'<path d="M{x0 + 12},{top + 12} V{FLOOR + 6} M{x1 - 12},{top + 12} V{FLOOR + 6}" stroke="{NAVY}" stroke-width="12"/><path d="M{x0},{top} H{x1} V{top + 92} H{x0} Z" fill="{DENIM}" {O}/>' + text_in("PINNEY LIBRARY", (x0 + 6, top + 4, x1 - 6, top + 88), 46, fill="#fff", role="lettering")
     a = x0 + 70                             # the basket, a jar and a tin in tissue
-    g += outlined(f"M{a - 42},{top - 42} Q{a},{top - 166} {a + 42},{top - 42}", HANDLE, 8)
-    g += f'<rect x="{a - 19}" y="{top - 84}" width="20" height="44" rx="4" fill="{BERRY}" {O}/><rect x="{a - 21}" y="{top - 92}" width="24" height="11" rx="3" fill="{YEL}" {O}/><rect x="{a + 5}" y="{top - 76}" width="17" height="38" fill="{FERN}" {O}/>'
+    g += outlined(f"M{a - 42},{top - 42} Q{a},{top - 176} {a + 42},{top - 42}", HANDLE, 8)
+    g += f'<rect x="{a - 23}" y="{top - 78}" width="32" height="38" rx="7" fill="{CRIMSON}" {O}/><rect x="{a - 25}" y="{top - 86}" width="36" height="11" rx="3" fill="{PAPER}" {O}/><rect x="{a + 11}" y="{top - 70}" width="15" height="30" fill="{FERN}" {O}/>'
     g += f'<path d="M{a - 41},{top - 42} l3,-15 l13,9 l13,-13 l13,12 l13,-12 l12,13 l12,-9 l3,15 Z" fill="{PAPER}" {O}/>'
     g += f'<path d="M{a - 48},{top - 44} H{a + 48} L{a + 38},{top} H{a - 38} Z" fill="{TAN}" {O}/><path d="M{a - 44},{top - 28} H{a + 44} M{a - 41},{top - 14} H{a + 41}" stroke="{HAZEL}" stroke-width="3.5"/>' + bow(a, top - 34, RED, 1.15)
     b = x0 + 166                            # a house plant
@@ -146,16 +150,20 @@ def prizes(x0, x1, top):
     return g
 
 
-# the neighbors in front of us: shirt, skin, hair, how it is worn
-AUDIENCE = ((DENIM, SKIN_LIGHTEST, FROST, "bald"), (BERRY, SKIN_DARKEST, ESPRESSO, "long"), (MUSTARD, SKIN_LIGHT, CHESTNUT, "bun"), (FERN, SKIN_DARK, ESPRESSO, "short"),
-            (CREAM, SKIN_LIGHTEST, SANDY, "long"), (VIOLET, SKIN_DARKEST, FROST, "curls"), (TAN, SKIN_LIGHT, ASH, "bun"), (CARROT, SKIN_DARK, ESPRESSO, "long"),
-            (BLUE, SKIN_LIGHTEST, HAZEL, "short"), (MOSS, SKIN_DARKEST, MUSTARD, "wrap"))
+# the neighbors in front of us: where, how far below the tallest, shirt, skin, hair, how it is worn
+AUDIENCE = ((84, 6, DENIM, SKIN_LIGHTEST, FROST, "bald"), (232, 0, BERRY, SKIN_DARKEST, ESPRESSO, "long"), (430, 12, MUSTARD, SKIN_LIGHT, CHESTNUT, "bun"),
+            (562, 4, FERN, SKIN_DARK, ESPRESSO, "short"), (694, 10, CREAM, SKIN_LIGHTEST, SANDY, "long"), (826, 2, VIOLET, SKIN_DARKEST, FROST, "short"),
+            (980, 21, TAN, SKIN_LIGHT, ASH, "bun"), (1150, 18, CARROT, SKIN_DARK, ESPRESSO, "curls"), (1320, 10, BLUE, SKIN_LIGHTEST, HAZEL, "short"), (1490, 8, MOSS, SKIN_DARKEST, MUSTARD, "wrap"))
+
+
+def chair(x):
+    """The solid back of a chair, a slot near its top to lift it by, behind the neighbor sitting in it."""
+    return f'<path d="M{x - 47},{H + 10} L{x - 50},884 Q{x - 50},870 {x - 36},870 H{x + 36} Q{x + 50},870 {x + 50},884 L{x + 47},{H + 10} Z" fill="{CHAIR}" {O}/><rect x="{x - 15}" y="880" width="30" height="8" rx="4" fill="{NAVY}"/>'
 
 
 def scene_friends_meeting():
     c = screen() + prizes(486, 894, 640) + speaker(338, FLOOR + 14)
-    c = focal_group(c, "a talk about an early brewery, door prizes beside it", 3)
-    s = s_person(258, 1.68)
-    for k, (x, low) in enumerate(((84, 6), (232, 0), (430, 12), (572, 4), (716, 10), (872, 6), (1030, 20), (1190, 2), (1350, 10), (1510, 10))):
-        c += neighbor(x, 784 + low, s, *AUDIENCE[k])
+    c = focal_group(c, "a beer author's talk, door prizes beside him", 3)
+    s = s_person(232, 1.68)
+    c += "".join(neighbor(x, 776 + low, s, *look) + chair(x) for x, low, *look in AUDIENCE)
     return room() + lowered(c, 1) + panel(*PANEL)
