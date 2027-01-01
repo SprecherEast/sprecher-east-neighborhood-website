@@ -307,6 +307,11 @@ def backdrop(sky_top="#f0f6ee", horizon=700, snow=False, edge=True):
     g+=f'<path d="M0,{horizon} Q400,{horizon-26} 800,{horizon-2} T1600,{horizon-8} L1600,{H} L0,{H} Z" fill="url(#gr)"{f' stroke="{NAVY}" stroke-width="{SW}"' if edge else ''}/>'
     return g
 
+def winter_sky(top):
+    """A pale winter sky over the whole picture, `top` its colour overhead, fading to near white."""
+    return (f'<defs><linearGradient id="winter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+            f'<stop offset="1" stop-color="#f1f5f8"/></linearGradient></defs><rect width="{W}" height="{H}" fill="url(#winter)"/>')
+
 PANELS=[]  # every panel() call is recorded here, so the build can check the text
 
 def panel(title_lines, bullets):

@@ -230,8 +230,7 @@ def house_reference(base):
 def scene_holiday_curb():
     ppm, base = PPM_CURB, GROUND_CURB
     gy = 840                                   # where the carts and the neighbor stand, at the curb
-    b = (f'<defs><linearGradient id="winter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dce8f1"/>'
-         f'<stop offset="1" stop-color="#f1f5f8"/></linearGradient></defs><rect width="{W}" height="{H}" fill="url(#winter)"/>')
+    b = winter_sky("#dce8f1")
     # the house, its ridge 8.5 m up; it runs off the left edge and on behind the panel
     b += house_reference(base)
     place("building", cx_(135), REF_Y + 160 * REF_K, cx_(1830), base, size=8.4 * ppm, bleed=True, label="house")

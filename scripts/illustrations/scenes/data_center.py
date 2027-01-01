@@ -1,7 +1,10 @@
 """Madison's proposed data center rules: what a neighbor would see where a data center meets homes. The
 long, low, windowless building with rows of cooling units on its roof and generators the size of trailers
 in a fenced yard beside it is drawn from photographs of data centers near homes; no real building in
-Madison is shown. The belt of trees between it and the homes is the buffer the rules ask for.
+Madison is shown. The rules ask for a distance from homes (500 feet for the largest); the belt of trees
+stands for it, as in the aerial photograph.
+Photographs: NPR, "Data centers are eyesores", Dec. 12, 2026 (wwno.org): a hall in Sterling, Virginia, and
+an aerial view of one beside a trail. Rules and dates: the City of Madison's data center page.
 """
 from ..parts import *
 from ..places import conifer
@@ -77,11 +80,6 @@ def grove(trees):
     return g
 
 
-def winter_sky():
-    return ('<defs><linearGradient id="winter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ec"/><stop offset="1" stop-color="#f1f5f8"/></linearGradient></defs>'
-            f'<rect width="{W}" height="{H}" fill="url(#winter)"/>')
-
-
 def sidewalk(y0, y1, gate):
     """A cleared sidewalk across the snow, with its joints; `gate` is where a front walk opens onto it."""
     g = f'<rect x="-10" y="{y0}" width="{W + 20}" height="{y1 - y0}" fill="{SNOW3}" {O}/>'
@@ -92,7 +90,7 @@ def sidewalk(y0, y1, gate):
 def scene_data_center():
     """Side on: the data center and its yard, a deep belt of trees, then a home with its lights on."""
     ground = 690
-    b = winter_sky() + cloud(250, 110, 1.0) + cloud(690, 190, .9)
+    b = winter_sky("#cfe0ec") + cloud(250, 110, 1.0) + cloud(690, 190, .9)
     place("building", -10, 198, 492, ground + 44, size=ground - 198, bleed="sides", label="data center")
     b += focal(hall(-10, 484, 256, ground, (-40, 49, 138, 227, 316, 405), (66, 46)), "data center")
     b += f'<rect x="-10" y="{ground - 6}" width="{W + 20}" height="{H - ground + 20}" fill="{SNOW}" {O}/>'
