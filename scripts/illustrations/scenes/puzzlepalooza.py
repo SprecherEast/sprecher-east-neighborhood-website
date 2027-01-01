@@ -1,7 +1,6 @@
 """Puzzlepalooza, Madison Public Library's speed puzzling competition and puzzle exchange, Sat., Jan. 16, 2027, at
-Central Library (the library's event page): a team of four races to finish a 1,000-piece puzzle, seen over the shoulders
-of two of them, the clock counting up on the screen behind them and the swap table of boxed puzzles against the back
-wall.
+Central Library (the library's event page): a team of four races to finish a 1,000-piece puzzle, seen from one end of
+their table, the clock counting up on the screen and the swap table of boxed puzzles against the back wall.
 
 Drawn from the library's photographs of Central Library's third-floor meeting rooms 301 and 302 (madisonpubliclibrary.org,
 the Community Room and Room 301 pages): a floor-to-ceiling window wall at one side looking out on downtown buildings,
@@ -51,8 +50,8 @@ def room(floor):
         b = x + (vx - x) * k
         g += f'<path d="M{x - 14},-10 L{b - 6:.0f},140 H{b + 6:.0f} L{x + 14},-10 Z" fill="#ffffff" stroke="{NAVY}" stroke-width="2"/>'
     # the projection screen on the back wall, with the clock
-    g += f'<rect x="478" y="172" width="412" height="228" fill="#ffffff" stroke="{NAVY}" stroke-width="6"/><rect x="472" y="160" width="424" height="16" fill="{STEEL}" {O}/>'
-    g += text_in("42:17", (486, 188, 858, 384), 124, fill=NAVY, role="lettering")
+    g += f'<rect x="646" y="186" width="268" height="150" fill="#ffffff" stroke="{NAVY}" stroke-width="5"/><rect x="640" y="176" width="280" height="13" fill="{STEEL}" {O}/>'
+    g += text_in("42:17", (652, 198, 908, 330), 84, fill=NAVY, role="lettering")
     # the carpet
     g += f'<path d="M{bx},{floor} H{W + 10} V{H + 10} H-10 V780 Z" fill="{CARPET}" {O}/>'
     return g
@@ -82,7 +81,7 @@ def swap_table(x0, x1, floor, ppm):
     top = floor - .74 * ppm
     g = "".join(f'<rect x="{x}" y="{top}" width="9" height="{floor - top + 6:.0f}" fill="{STEEL}" {O}/>' for x in (x0 + 14, x1 - 23))
     g += f'<rect x="{x0}" y="{top - 14:.0f}" width="{x1 - x0}" height="16" fill="{LINEN}" {O}/><rect x="{x0 + 6}" y="{top + 2:.0f}" width="{x1 - x0 - 12}" height="{.36 * ppm:.0f}" fill="{LINEN}" {O}/>'
-    for k, x in enumerate(x for x in range(x0 + 14, x1 - 60, 72) if not 500 < x < 650):   # one row of boxes, the middle left clear
+    for k, x in enumerate(range(x0 + 14, x1 - 60, 72)):                 # one row of boxes
         g += boxed_puzzle(x, top - 14, (58, 62, 60)[k % 3], 28, BOX_COLOURS[k % 7], k)
     place("table", x0, top - 14 - 28, x1, floor + 6, size=x1 - x0)
     return g
@@ -92,9 +91,9 @@ def poly(at, pts, fill, stroke=True):
     return f'<path d="{table_path(at, pts)}" fill="{fill}" ' + (O if stroke else 'stroke="none"') + "/>"
 
 
-def puzzle_picture(at, gap=None, seams=False):
+def puzzle_picture(at, gap=None, seams=False, grid=(16, 7)):
     """Our own puzzle picture: a sky with three hot-air balloons over green hills and a lake. `gap` is the jagged
-    corner still missing, where the mat shows through."""
+    corner still missing, where the mat shows through; `grid` is how many pieces across and down the seams show."""
     g = poly(at, ((0, 0), (1, 0), (1, 1), (0, 1)), P_SKY)
     g += poly(at, ((0, .28), (1, .28), (1, .56), (0, .56)), P_SKY2, stroke=False)
     g += poly(at, ((0, .6), (.18, .5), (.4, .58), (.62, .46), (.84, .56), (1, .5), (1, 1), (0, 1)), P_HILL)
@@ -110,8 +109,9 @@ def puzzle_picture(at, gap=None, seams=False):
         g += f'<path d="M{cx - rx * .3:.1f},{cy + ry * 1.12:.1f} L{cx - rx * .2:.1f},{cy + ry * 1.45:.1f} M{cx + rx * .3:.1f},{cy + ry * 1.12:.1f} L{cx + rx * .2:.1f},{cy + ry * 1.45:.1f}" stroke="{NAVY}" stroke-width="1.8"/>'
         g += f'<rect x="{cx - rx * .22:.1f}" y="{cy + ry * 1.45:.1f}" width="{rx * .44:.1f}" height="{k * .3:.1f}" fill="{HAZEL}" stroke="{NAVY}" stroke-width="2"/>'
     if seams:
-        g += "".join(f'<path d="M{at(i / 16, 0)[0]:.1f},{at(i / 16, 0)[1]:.1f} L{at(i / 16, 1)[0]:.1f},{at(i / 16, 1)[1]:.1f}" stroke="#000" stroke-width="1.2" opacity=".18"/>' for i in range(1, 16))
-        g += "".join(f'<path d="M{at(0, j / 7)[0]:.1f},{at(0, j / 7)[1]:.1f} L{at(1, j / 7)[0]:.1f},{at(1, j / 7)[1]:.1f}" stroke="#000" stroke-width="1.2" opacity=".18"/>' for j in range(1, 7))
+        n, m = grid
+        g += "".join(f'<path d="M{at(i / n, 0)[0]:.1f},{at(i / n, 0)[1]:.1f} L{at(i / n, 1)[0]:.1f},{at(i / n, 1)[1]:.1f}" stroke="#000" stroke-width="1" opacity=".16"/>' for i in range(1, n))
+        g += "".join(f'<path d="M{at(0, j / m)[0]:.1f},{at(0, j / m)[1]:.1f} L{at(1, j / m)[0]:.1f},{at(1, j / m)[1]:.1f}" stroke="#000" stroke-width="1" opacity=".16"/>' for j in range(1, m))
     if gap:
         g += poly(at, gap, MAT)
     return g
@@ -133,41 +133,53 @@ def box_lid(at):
     return g + puzzle_picture(lambda u, v: at(.05 + .9 * u, .07 + .86 * v))
 
 
+def along(corners):
+    """Where a point (u, v) falls on a flat four-cornered thing seen at an angle, its corners given in the order
+    (0, 0), (1, 0), (1, 1), (0, 1): u runs along it, v across from its far side to its near one."""
+    (ax, ay), (bx, by), (cx, cy), (dx, dy) = corners
+    return lambda u, v: (ax + (bx - ax) * u + (dx - ax) * v + (ax - bx + cx - dx) * u * v,
+                         ay + (by - ay) * u + (dy - ay) * v + (ay - by + cy - dy) * u * v)
+
+
 def scene_puzzlepalooza():
-    """The race seen over the shoulders of one team. Two of them sit with their backs to us at the near
-    side, reaching in; two face us across the puzzle from their chairs; the swap table of boxed puzzles waits under
-    the clock."""
+    """The race seen from one end of the team's table, which runs away from us toward the clock: three of them
+    stand along it leaning over the puzzle, a fourth at our end has her back to us, and the swap table of boxed
+    puzzles waits against the back wall."""
     floor = 590
-    c = swap_table(430, 906, floor + 22, BACK)
-    sn, sb = s_person(NEAR * 1.15, 1.72), s_person(NEAR * 1.46, 1.72)
-    far, near = 664, 862
-    for x in (300, 620):                                               # the backs of their stacking chairs
-        c += f'<rect x="{x - 92}" y="{far - 106}" width="184" height="124" rx="20" fill="#23262c" {O}/>'
-    for x, shirt, skin, hair, bun in ((300, MUSTARD, SKIN_LIGHT, CHESTNUT, False), (620, DENIM, SKIN_DARK, ESPRESSO, True)):
-        c += at_table(x, far, sn, shirt, skin, hair, hidden=140, bun=bun)
-    c += f'<path d="M50,{near} H910 V{near + 26} H50 Z" fill="{TABLE3}" {O}/>'
-    c += table_top(120, 840, far, near, 70, TABLE)
-    place("table", 50, far, 910, near + 26, size=840 - 120)
-    at = on_table(200, 668, 684, 832, 30)
-    c += poly(on_table(186, 682, 678, 838, 30), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)
+    c = swap_table(432, 730, floor + 22, BACK)
+    top = along(((40, 786), (566, 656), (770, 736), (250, 912)))        # the table: its far long side first
+    at = lambda u, v: top(.2 + .58 * u, .1 + .8 * v)                   # the puzzle on it
+    # the three standing along the far side and at the far end, nearest first
+    team = ((205, 300, MUSTARD, SKIN_LIGHT, CHESTNUT, False), (480, 272, DENIM, SKIN_DARK, ESPRESSO, True), (690, 250, PINE, SKIN_LIGHTEST, SANDY, False))
+    for x, ppm, shirt, skin, hair, bun in team:
+        edge = 786 - (x - 40) * 130 / 526 if x < 566 else 690
+        c += at_table(x, edge, s_person(ppm, 1.72), shirt, skin, hair, hidden=92, bun=bun)
+    c += f'<path d="{table_path(top, ((0, 1), (1, 1)))[:-2]} L770,760 L250,936 Z" fill="{TABLE3}" {O}/>'
+    c += f'<path d="M40,786 L250,912 L250,936 L40,810 Z" fill="{TABLE3}" {O}/>' + f'<rect x="52" y="806" width="18" height="{H - 800}" fill="{STEEL}" {O}/>'
+    c += poly(top, ((0, 0), (1, 0), (1, 1), (0, 1)), TABLE)
+    place("table", 40, 656, 770, 936, size=770 - 250)
+    c += poly(lambda u, v: top(.19 + .6 * u, .06 + .88 * v), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)
     cols = {3: 12, 4: 11, 5: 10, 6: 9}                           # the first empty column on each row still to do
     gap = [(1, 3 / 7)] + [p for r, c0 in cols.items() for p in ((c0 / 16, r / 7), (c0 / 16, (r + 1) / 7))] + [(1, 1)]
-    c += puzzle_picture(at, gap, seams=True)
-    c += box_lid(on_table(702, 790, 702, 758, 6))
-    place("box lid", 696, 702, 796, 766)
-    for x, y, f, t in ((704, 792, P_HILL, 0), (732, 806, P_HILL2, 1), (762, 796, P_LAKE, 3), (718, 830, P_HILL, 2), (752, 842, P_LAKE, 0), (790, 826, P_HILL2, 2),   # pieces still to place
-                       (684, 700, P_SKY, 1), (240, 850, P_SKY2, 0), (272, 846, P_SKY, 3), (306, 852, P_SKY2, 2), (610, 852, P_HILL, 1), (646, 846, P_HILL2, 3)):
-        c += piece(x, y, 10, f, t)
-    top = far - 68 * sn
-    c += arm(((300 - 21 * sn, top + 48 * sn), (226, 674), (250, 716)), MUSTARD, SKIN_LIGHT, sn) + arm(((300 + 21 * sn, top + 48 * sn), (370, 672), (350, 712)), MUSTARD, SKIN_LIGHT, sn)
-    c += piece(350, 700, 10, P_SKY2, 1)
-    c += arm(((620 - 21 * sn, top + 48 * sn), (548, 676), (572, 716)), DENIM, SKIN_DARK, sn) + arm(((620 + 21 * sn, top + 48 * sn), (694, 668), (656, 706)), DENIM, SKIN_DARK, sn)
-    # the two with their backs to us, each arm starting at the top corner of the shoulders
-    for x, crown, shirt, skin, hair, long in ((150, 676, BERRY, SKIN_DARKEST, ESPRESSO, True), (832, 684, PINE, SKIN_LIGHTEST, CHESTNUT, False)):
-        c += spectator(x, crown, sb, shirt, skin, hair, long=long)
-    y = 676 + 47 * sb
-    c += arm(((150 + 19 * sb, y), (262, 858), (300, 820)), BERRY, SKIN_DARKEST, sb)
-    y = 684 + 47 * sb
-    c += arm(((832 - 19 * sb, y), (726, 838), (684, 806)), PINE, SKIN_LIGHTEST, sb) + piece(684, 794, 10, P_LAKE, 1)
+    c += puzzle_picture(at, gap, seams=True, grid=(40, 25))
+    lid = lambda u, v: top(.82 + .15 * u, .18 + .5 * v)
+    c += box_lid(lid)
+    place("box lid", *lid(0, 0), *lid(1, 1))
+    for u, v, f, t in ((.7, .8, P_HILL, 0), (.74, .86, P_HILL2, 1), (.8, .9, P_LAKE, 3), (.66, .92, P_HILL, 2), (.86, .8, P_HILL2, 2),   # pieces still to place
+                       (.12, .3, P_SKY, 1), (.1, .5, P_SKY2, 0), (.15, .62, P_SKY, 3), (.08, .72, P_SKY2, 2), (.84, .9, P_LAKE, 0)):
+        c += piece(*top(u, v), 6, f, t)
+    for (x, ppm, shirt, skin, *_), hands in zip(team, (((236, 772), (300, 790)), ((452, 742), (516, 750)), ((646, 730), (704, 744)))):
+        sn = s_person(ppm, 1.72)
+        edge = 786 - (x - 40) * 130 / 526 if x < 566 else 690
+        t0 = edge - 116 * sn
+        for side, hand in zip((-1, 1), hands):
+            sx, sy = x + side * 21 * sn, t0 + 48 * sn
+            c += arm(((sx, sy), (sx + side * 14 * sn, (sy + hand[1]) / 2), hand), shirt, skin, sn)
+    c += piece(300, 780, 6, P_HILL, 1) + piece(704, 734, 6, P_SKY2, 3)
+    # at our end: the fourth, her back to us, reaching in from the top of her shoulder
+    sb = s_person(318, 1.72)
+    c += spectator(118, 650, sb, BERRY, SKIN_DARKEST, ESPRESSO, long=True)
+    y = 650 + 47 * sb
+    c += arm(((118 + 19 * sb, y), (236, y + 40), (258, 842)), BERRY, SKIN_DARKEST, sb) + piece(258, 832, 6, P_SKY, 2)
     c = focal_group(c, "a team racing to finish a jigsaw puzzle", 6)
     return room(floor) + lowered(c, 1) + panel(*PANEL)
