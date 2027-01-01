@@ -1,7 +1,12 @@
-import type { BandBackdrop, ImageRef, ItemId, RichTextValue } from '@/platform/lib'
+import type {
+  BandBackdrop,
+  EventLocationType,
+  ImageRef,
+  ItemId,
+  RichTextValue,
+} from '@/platform/lib'
 
 import type { EventCategoryRef } from './categories'
-import type { EventLocationType } from './locationTypes'
 import type { OfficialBody } from './officialMeetings'
 import type { EventPlace } from './place'
 

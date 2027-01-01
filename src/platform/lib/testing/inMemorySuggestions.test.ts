@@ -84,6 +84,7 @@ describe('the in-memory fake', () => {
       timeStart: '6:00 PM',
       timeEnd: null,
       registrationUrl: null,
+      locationType: 'in-person',
     })
   })
 

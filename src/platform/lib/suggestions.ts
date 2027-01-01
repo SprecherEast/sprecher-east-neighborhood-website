@@ -9,6 +9,7 @@
  */
 
 import type { RichTextValue } from './content'
+import type { EventLocationType } from './eventLocation'
 import type { ItemId } from './itemId'
 import type { Audience, ModerationStatus } from './reviewQueue'
 
@@ -145,12 +146,13 @@ export type ItemDraft = {
 /** A post's draft: an item's and the last day, `YYYY-MM-DD`, it is current news, `null` for none. */
 export type PostDraft = ItemDraft & { currentUntil: string | null }
 
-/** An event's draft: an item's and the day, the times and where to register. */
+/** An event's draft: an item's and the day, the times, where to register and how people take part. */
 export type EventDraft = ItemDraft & {
   day: string
   timeStart: string | null
   timeEnd: string | null
   registrationUrl: string | null
+  locationType: EventLocationType | null
 }
 
 /** What a save may change: any field of the draft but its categories. */

@@ -97,12 +97,27 @@ describe('the tool’s schema, before the flow', () => {
     [
       'a date on a post',
       { ...ITEM, changes: { startsAt: '2026-12-20T21:00:00-06:00' } },
-      'Only an event has a date, times or a registration link',
+      'Only an event has a date, times, a registration link or a locationType',
     ],
     [
       'a registration link on a post',
       { ...ITEM, changes: { registrationUrl: null } },
-      'Only an event has a date, times or a registration link',
+      'Only an event has a date, times, a registration link or a locationType',
+    ],
+    [
+      'how people take part, on a post',
+      { ...ITEM, changes: { locationType: 'virtual' } },
+      'Only an event has a date, times, a registration link or a locationType',
+    ],
+    [
+      'a way to take part the site doesn’t have',
+      { ...ITEM, collection: 'events', changes: { locationType: 'online' } },
+      'Invalid option',
+    ],
+    [
+      'clearing how people take part',
+      { ...ITEM, collection: 'events', changes: { locationType: null } },
+      'Invalid option',
     ],
     [
       'a last current day on an event',

@@ -1,4 +1,4 @@
-import type { EventLocationType } from './locationTypes'
+import type { EventLocationType } from '@/platform/lib'
 
 export const ONLINE_LABEL = 'Online'
 export const UNCONFIRMED_LABEL = 'Location to be confirmed'
