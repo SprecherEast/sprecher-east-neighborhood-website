@@ -22,11 +22,16 @@ UNIT, UNIT2 = "#77818f", "#5b6472"                        # rooftop cooling unit
 BLOCK, JOINT = "#cdbfa9", "#a8987f"                       # the yard's concrete block wall and its joints
 
 
+def louvres(x0, x1, ys, ink):
+    """The louvres on a machine's housing: a dark line from x0 to x1 at each of `ys`, `ink` its opacity."""
+    return "".join(f'<path d="M{x0},{v:g} H{x1:g}" stroke="{NAVY}" stroke-width="3" opacity="{ink:g}"/>' for v in ys)
+
+
 def cooling_unit(x, y, w, h):
     """One rooftop cooling unit, its foot at y: a grey box with a fan guard on top and louvres on its face."""
     g = f'<rect x="{x + w * .14:g}" y="{y - h - 9:g}" width="{w * .72:g}" height="11" rx="3" fill="{UNIT2}" {O}/>'
     g += f'<rect x="{x}" y="{y - h:g}" width="{w}" height="{h}" fill="{UNIT}" {O}/>'
-    return g + "".join(f'<path d="M{x + 8},{y - h + k:g} H{x + w - 8:g}" stroke="{NAVY}" stroke-width="3" opacity=".55"/>' for k in range(13, int(h) - 4, 10))
+    return g + louvres(x + 8, x + w - 8, range(int(y - h) + 13, int(y) - 4, 10), .55)
 
 
 def ribs(x0, x1, y0, y1, color):
@@ -39,7 +44,7 @@ def generator(x, y, w, h):
     an exhaust stack, all in the upper part that shows above the yard wall."""
     g = f'<rect x="{x + w * .8:g}" y="{y - h - 40:g}" width="13" height="42" fill="{UNIT2}" {O}/>'
     g += f'<rect x="{x}" y="{y - h:g}" width="{w}" height="{h}" fill="#c3ccd5" {O}/>'
-    g += "".join(f'<path d="M{x + 12},{y - h + k:g} H{x + w * .4:g}" stroke="{NAVY}" stroke-width="3" opacity=".6"/>' for k in range(18, int(h) - 10, 11))
+    g += louvres(x + 12, x + w * .4, range(int(y - h) + 18, int(y) - 10, 11), .6)
     cx, cy, r = x + w * .71, y - h + 47, 30
     g += f'<circle cx="{cx:g}" cy="{cy:g}" r="{r}" fill="{UNIT}" {O}/>'
     g += "".join(f'<path d="M{cx - dx * r * .8:g},{cy - dy * r * .8:g} L{cx + dx * r * .8:g},{cy + dy * r * .8:g}" stroke="{NAVY}" stroke-width="3" opacity=".7"/>' for dx, dy in ((1, 0), (0, 1), (.7, .7), (.7, -.7)))
