@@ -7,7 +7,7 @@ import { deskOf, liveItem, type StubDesk, TITLE } from '../../testing/ownersDesk
 import { draftRevision } from './draftRevision'
 
 /*
- * An event's day and times in a revision (#1488, #1935): what the `draftRevision` use case asks the
+ * An event's own fields in a revision, above all its day and times (#1488, #1935): what the `draftRevision` use case asks the
  * events desk to save when the start moves, with or without an end. A start moved alone takes the
  * end with it, so the event keeps its length and never ends before it starts (#1848). The other
  * changes are in `draftRevision.test.ts`; an end before its start is refused by the tool's schema
@@ -43,7 +43,7 @@ const savedChanges = () => {
   return desk.saveDraft.mock.calls[0]?.[1]
 }
 
-describe('an event’s day, times and registration link', () => {
+describe('an event’s day, times, registration link and how people take part', () => {
   it('moves the end with a new start that names no end, keeping the event’s length', async () => {
     await move({ startsAt: '2026-12-27T18:00:00-06:00' })
     expect(savedChanges()).toEqual({
@@ -108,4 +108,12 @@ describe('an event’s day, times and registration link', () => {
     await move({ registrationUrl: null })
     expect(savedChanges()).toEqual({ registrationUrl: null })
   })
+
+  it.each(['in-person', 'virtual', 'hybrid'] as const)(
+    'says people take part %s, and changes nothing else (#2256)',
+    async (locationType) => {
+      await move({ locationType })
+      expect(savedChanges()).toEqual({ locationType })
+    },
+  )
 })

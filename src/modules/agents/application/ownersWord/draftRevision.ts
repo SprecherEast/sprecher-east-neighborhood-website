@@ -141,7 +141,10 @@ function toSchedule(
   return { ok: { day: date, timeStart, timeEnd } }
 }
 
-/** An event's own changes: its day and times when its start moves, and where to register. */
+/**
+ * An event's own changes: its day and times when its start moves, where to register, and how people
+ * take part.
+ */
 function toEventChanges(changes: RevisionChanges, draft: PostOrEventDraft): Step<EventChanges> {
   const schedule: Step<EventChanges> =
     changes.startsAt !== undefined
@@ -154,6 +157,7 @@ function toEventChanges(changes: RevisionChanges, draft: PostOrEventDraft): Step
       ...(changes.registrationUrl !== undefined
         ? { registrationUrl: changes.registrationUrl }
         : {}),
+      ...(changes.locationType !== undefined ? { locationType: changes.locationType } : {}),
     },
   }
 }
@@ -170,7 +174,7 @@ const toPostChanges = ({ activeUntil }: RevisionChanges): PostChanges =>
  * changes, built only from the fields a revision may change: the words, with
  * the search and link-preview texts that follow them (`followsOld`), then the new text (read by the
  * area that owns the item, its library pictures kept, nothing it held lost) or its links and exact words corrected,
- * then on an event its day, times and registration link, or on a post its last current day; then
+ * then on an event its day, times, registration link and how people take part, or on a post its last current day; then
  * the one save, over the version read only (`stale` when another came since), a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
  * post's to the posts desk, which takes no event field. The item is
  * then read back, so the answer names every field that differs from the live version, whoever drafted

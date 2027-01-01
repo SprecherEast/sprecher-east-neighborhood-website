@@ -47,6 +47,7 @@ export const draftOf = (extra: Partial<EitherDraft> = {}): EitherDraft => ({
   timeStart: '6:00 PM',
   timeEnd: '8:00 PM',
   registrationUrl: 'https://example.com/old-link',
+  locationType: 'in-person',
   ...extra,
 })
 

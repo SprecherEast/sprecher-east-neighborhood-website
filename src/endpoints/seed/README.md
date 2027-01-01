@@ -25,7 +25,7 @@ Two things that fill an empty database: the demo seed (pages, posts, events, FAQ
 
 ## Shared pieces it uses
 
-- `ROLES` from `src/platform/lib`; the business areas' entry files for fixed paths and defaults (`@/modules/directory`, `@/modules/site`, `@/modules/roadmap`).
+- `ROLES` and `EventLocationType` from `src/platform/lib`; the business areas' entry files for fixed paths and defaults (`@/modules/directory`, `@/modules/site`, `@/modules/roadmap`).
 
 ## Rules and the tests that protect them
 

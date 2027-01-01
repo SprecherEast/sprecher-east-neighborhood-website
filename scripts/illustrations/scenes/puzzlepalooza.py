@@ -17,7 +17,7 @@ PANEL = (["Puzzlepalooza", "speed puzzling"], ["Sat., Jan. 16", "10 a.m. to 1 p.
 WALL, CEILING, CARPET = "#f1f0ec", "#fbfbf9", "#5d6470"
 SKY, TOWER1, TOWER2, TOWER3 = "#cfe0ee", "#b9c2cc", "#d6cbb8", "#a7b3bf"
 MAT, TABLE = "#d6c39b", "#e3e4e2"                       # MAT: the puzzle board, tan so the gap reads as missing pieces
-STEEL = "#8d9099"                                                     # the frames of the tables and the screen
+STEEL = "#8d9099"                                                     # the screen's top bar
 # the puzzle's picture: a sky, hot-air balloons, green hills and a lake
 P_SKY, P_SKY2, P_HILL, P_HILL2, P_LAKE = "#8cc4e8", "#b8dcf2", "#6fae6c", "#4f8e56", "#4f8fc0"
 
@@ -56,6 +56,7 @@ def room(floor):
 
 
 def poly(at, pts, fill, stroke=True):
+    """A flat shape through the points (u, v) of the surface `at` lays out, outlined unless stroke is off."""
     return f'<path d="{table_path(at, pts)}" fill="{fill}" ' + (O if stroke else 'stroke="none"') + "/>"
 
 

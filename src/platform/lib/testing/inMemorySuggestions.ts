@@ -51,6 +51,7 @@ export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
   timeStart: suggestion.timeStart,
   timeEnd: suggestion.timeEnd,
   registrationUrl: null,
+  locationType: 'in-person',
 })
 
 const textOrNull = (value: string) => {
