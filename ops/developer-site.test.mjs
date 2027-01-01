@@ -1229,12 +1229,15 @@ describe('the developer site’s block template', () => {
     expect(directives).toContain('encode zstd gzip')
   })
 
-  it('asks browsers to check for a newer copy every time, for a page and for an error', () => {
-    const rule = 'header Cache-Control no-cache'
-    expect(directives.filter((l) => /cache-control/i.test(l))).toEqual([rule, rule])
-    // one in the site, before handle_errors, and one inside it: an error starts a fresh route
-    expect(template.indexOf(rule)).toBeLessThan(template.indexOf('handle_errors'))
-    expect(template.lastIndexOf(rule)).toBeGreaterThan(template.indexOf('handle_errors'))
+  it('asks browsers to check for a newer page every time, and to keep no copy of an error', () => {
+    const inErrors = directives.indexOf('handle_errors {')
+    const at = (rule) => directives.flatMap((l, i) => (l === rule ? [i] : []))
+    const [page, error] = [at('header Cache-Control no-cache'), at('header Cache-Control no-store')]
+    expect(directives.filter((l) => /cache-control/i.test(l))).toHaveLength(2)
+    expect([page.length, error.length]).toEqual([1, 1])
+    expect(page[0]).toBeLessThan(inErrors)
+    // Caddy answers a recheck of a saved 404 page with an empty body, so no browser may save it
+    expect(error[0]).toBeGreaterThan(inErrors)
   })
 
   it('serves one root, the placeholder the script fills with the developer folder', () => {

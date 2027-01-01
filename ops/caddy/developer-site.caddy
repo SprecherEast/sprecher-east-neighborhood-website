@@ -10,7 +10,8 @@
 # certificate for the name by itself when this block loads.
 #
 # no-cache lets a browser keep its copy but makes it ask whether that copy is still the newest one. Without
-# it a browser guesses how long a page stays fresh, and can show an old page after a deploy.
+# it a browser guesses how long a page stays fresh, and can show an old page after a deploy. The 404 page is
+# no-store: when a browser rechecks a saved one, Caddy sends a 404 with no body, which is a blank page.
 __DEVELOPER_HOST__ {
 	import __PREVIEW_HEADERS_FILE__
 	header Cache-Control no-cache
@@ -19,7 +20,7 @@ __DEVELOPER_HOST__ {
 	file_server
 	handle_errors {
 		import __PREVIEW_HEADERS_FILE__
-		header Cache-Control no-cache
+		header Cache-Control no-store
 		rewrite * /404.html
 		file_server
 	}
