@@ -75,11 +75,15 @@ def real_shelter(X,Y,s,snow=False,smoke=False):
         g.append('<path d="M575,360 L1606,620 L1606,640 L575,378 Z" fill="#fff"/><path d="M130,616 L668,516 L668,532 L130,632 Z" fill="#fff"/><rect x="374" y="378" width="122" height="10" fill="#fff"/>')
     g.append('</g>'); return "".join(g)
 
-def conifer(x,y,h=300,snow=False):
-    w=h*.42; o=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'
-    g=[f'<g><ellipse cx="{x}" cy="{y}" rx="{w*.5}" ry="9" fill="#000" opacity=".1"/><rect x="{x-6}" y="{y-h*.14}" width="12" height="{h*.14}" fill="#6b4b3a" {o}/>']
-    for i,(cy,ww) in enumerate(((.12,1.0),(.38,.82),(.62,.62),(.84,.4))):
-        top=y-h*(cy+.28); bot=y-h*cy
+def conifer(x,y,h=300,snow=False,measured=False):
+    """An evergreen of size h, its foot at (x, y). `measured` registers the box it fills for the
+    build's checks, from the numbers it is drawn with."""
+    w=h*.42; shade=9; o=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'
+    g=[f'<g><ellipse cx="{x}" cy="{y}" rx="{w*.5}" ry="{shade}" fill="#000" opacity=".1"/><rect x="{x-6}" y="{y-h*.14}" width="12" height="{h*.14}" fill="#6b4b3a" {o}/>']
+    tiers=((.12,1.0),(.38,.82),(.62,.62),(.84,.4)); rise=.28
+    if measured: place("tree", x-w*.5, y-h*(tiers[-1][0]+rise), x+w*.5, y+shade, size=h*(tiers[-1][0]+rise))
+    for i,(cy,ww) in enumerate(tiers):
+        top=y-h*(cy+rise); bot=y-h*cy
         g.append(f'<path d="M{x},{top} L{x+w*ww*.5},{bot} L{x-w*ww*.5},{bot} Z" fill="{"#2f6b45" if i%2==0 else "#3a7d50"}" {o}/>')
         if snow: g.append(f'<path d="M{x},{top} L{x+w*ww*.2},{top+(bot-top)*.4} L{x-w*ww*.2},{top+(bot-top)*.4} Z" fill="#fff" opacity=".95"/>')
     g.append('</g>'); return "".join(g)
