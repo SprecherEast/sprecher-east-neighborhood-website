@@ -11,7 +11,7 @@ right side of the stage, so the dark stage at the top left stays clear for the d
 """
 from ..parts import *
 from ..props import s_person
-from ..table import arm, long_hair, spectator
+from ..table import arm, long_hair, neighbor
 
 PANEL = (["MLK Day", "observance", "at Overture"], ["Mon., Jan. 18", "5:15 to 7:30 p.m.", "Free: keynote, choir", "Capitol Theater", "Across town"])
 STAGE_DARK, STAGE_GLOW, BOARDS, BOARDS2 = "#171c30", "#2b3352", "#5b4a4d", "#74605f"
@@ -116,18 +116,6 @@ def lectern(x, y):
     g += f'<path d="M{x - 35},{y - h:.0f} H{x + 35} L{x + 42},{y - h + 36:.0f} H{x - 42} Z" fill="{CUT_WOOD}" {O}/>'
     place("lectern", x - 42, y - h - 52, x + 42, y)
     return g
-
-
-def neighbor(x, crown, s, shirt, skin, hair, style="short"):
-    """Someone in the seats, seen from behind. `style`: "short", "long", "bun", "curls", "bald" (a bare
-    patch on the crown) or "wrap" (a head wrap in the colour `hair`)."""
-    o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
-    g = spectator(x, crown, s, shirt, skin, hair, style == "long")
-    top = {"bun": f'<circle cx="0" cy="-209" r="7.5" fill="{hair}" {o}/>',
-           "curls": f'<path d="M-15,-176 q-8,-5 -4,-12 q-7,-8 1,-14 q0,-9 9,-8 q9,-8 18,0 q9,-1 9,8 q8,6 1,14 q4,7 -4,12 q-15,7 -30,0 Z" fill="{hair}" {o}/>',
-           "bald": f'<ellipse cx="0" cy="-198" rx="8.5" ry="4.8" fill="{skin}"/>',
-           "wrap": f'<path d="M-15,-183 Q-19,-206 0,-209 Q19,-206 15,-183 Q0,-176 -15,-183 Z" fill="{hair}" {o}/><path d="M-15,-190 Q0,-198 15,-186 M-12,-200 Q3,-205 14,-196" fill="none" stroke="{NAVY}" stroke-width="{1.8 / s * 1.35:.2f}"/>'}.get(style, "")
-    return g + (f'<g transform="translate({x},{crown + 205 * s:.1f}) scale({s:.3f})">{top}</g>' if top else "")
 
 
 # the row in front of us: how far below the tallest, shirt, skin, hair, how it is worn
