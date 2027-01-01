@@ -2,9 +2,10 @@
 long, low, windowless building with a row of cooling units on its roof and a yard of generators beside it
 is drawn from photographs of data centers near homes; no real building in Madison is shown. The rules ask
 for a distance from homes (500 feet for the largest); the belt of trees stands for it, as in the aerial
-photograph. The rules also ask for a solid wall around mechanical equipment and generators, so the cooling
-units stand behind a solid screen and the yard has a block wall, not the open roof and fence of the
-photographs: only the fans and the exhaust stacks show.
+photograph. The rules also ask for a solid wall around mechanical equipment and
+generators, so a low solid screen stands on the roof and a low block wall around the yard, not the open roof
+and fence of the photographs: both are kept low enough to show the machines that tell a data center from a
+warehouse. The name on the building says what it is, and is no company's.
 Photographs: NPR, "Data centers are eyesores", Dec. 12, 2026 (wwno.org): a hall in Sterling, Virginia, and
 an aerial view of one beside a trail. Rules and dates: the City of Madison's data center page, its news
 release of Nov. 20, 2026, its public meeting slides of Oct. 27, 2026 and the proposal's legislative file.
@@ -28,9 +29,21 @@ def cooling_unit(x, y, w, h):
     return g + "".join(f'<path d="M{x + 8},{y - h + k:g} H{x + w - 8:g}" stroke="{NAVY}" stroke-width="3" opacity=".55"/>' for k in range(13, int(h) - 4, 10))
 
 
-def exhaust_stack(x, y, h=42):
-    """A backup generator's exhaust stack, its foot at y: the one part of it that shows above the yard wall."""
-    return f'<rect x="{x:g}" y="{y - h:g}" width="13" height="{h:g}" fill="{UNIT2}" {O}/>'
+def ribs(x0, x1, y0, y1, color):
+    """The ribs of a stretch of metal cladding, from y0 down to y1."""
+    return "".join(f'<path d="M{x},{y0:g} V{y1:g}" stroke="{color}" stroke-width="2.5"/>' for x in range(int(x0) + 16, int(x1), 16))
+
+
+def generator(x, y, w, h):
+    """A backup generator in its trailer-sized housing, its foot at y: louvres, a radiator fan and
+    an exhaust stack, all in the upper part that shows above the yard wall."""
+    g = f'<rect x="{x + w * .8:g}" y="{y - h - 40:g}" width="13" height="42" fill="{UNIT2}" {O}/>'
+    g += f'<rect x="{x}" y="{y - h:g}" width="{w}" height="{h}" fill="#c3ccd5" {O}/>'
+    g += "".join(f'<path d="M{x + 12},{y - h + k:g} H{x + w * .4:g}" stroke="{NAVY}" stroke-width="3" opacity=".6"/>' for k in range(18, int(h) - 10, 11))
+    cx, cy, r = x + w * .71, y - h + 47, 30
+    g += f'<circle cx="{cx:g}" cy="{cy:g}" r="{r}" fill="{UNIT}" {O}/>'
+    g += "".join(f'<path d="M{cx - dx * r * .8:g},{cy - dy * r * .8:g} L{cx + dx * r * .8:g},{cy + dy * r * .8:g}" stroke="{NAVY}" stroke-width="3" opacity=".7"/>' for dx, dy in ((1, 0), (0, 1), (.7, .7), (.7, -.7)))
+    return g + f'<circle cx="{cx:g}" cy="{cy:g}" r="7" fill="#dfe5ea" {O}/>'
 
 
 def yard_wall(x0, x1, y, h, bay=164):
@@ -46,22 +59,21 @@ def yard_wall(x0, x1, y, h, bay=164):
 
 def roof_screen(x0, x1, y, h):
     """A solid screen h pixels tall along the roof, its foot at y: ribbed like the hall, with a cap."""
-    g = f'<rect x="{x0}" y="{y - h}" width="{x1 - x0}" height="{h}" fill="{RIB}" {O}/>'
-    g += "".join(f'<path d="M{x},{y - h + 3} V{y}" stroke="{RIB_LINE}" stroke-width="2.5"/>' for x in range(int(x0) + 16, int(x1), 16))
+    g = f'<rect x="{x0}" y="{y - h}" width="{x1 - x0}" height="{h}" fill="{RIB}" {O}/>' + ribs(x0, x1, y - h + 3, y, RIB_LINE)
     return g + f'<rect x="{x0}" y="{y - h - 5}" width="{x1 - x0 + 5}" height="9" fill="{TRIM}" {O}/>'
 
 
-def hall(x0, x1, top, base, units, unit, screen):
-    """The data hall seen square on: ribbed metal panels without windows, a blue band, a flat roof with a
-    row of cooling units behind a solid screen of the given height."""
+def hall(x0, x1, top, base, units, unit, screen, name):
+    """The data hall seen square on: ribbed metal panels without windows, a blue band with the building's
+    `name`, a flat roof with a row of cooling units behind a solid screen of the given height."""
     g = "".join(cooling_unit(x, top, *unit) for x in units) + roof_screen(x0, x1 - 6, top, screen)
     g += f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{base - top}" fill="{RIB}" {O}/>'
-    band = (base - top) * .3
-    g += "".join(f'<path d="M{x},{top + band:g} V{base}" stroke="{RIB_LINE}" stroke-width="2.5"/>' for x in range(int(x0) + 16, int(x1), 16))
-    g += f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{band:g}" fill="{BAND}" {O}/>'
-    g += "".join(f'<path d="M{x},{top + 3} V{top + band:g}" stroke="{BAND2}" stroke-width="2.5"/>' for x in range(int(x0) + 16, int(x1), 16))
-    g += "".join(f'<path d="M{x},{top} V{base}" stroke="{NAVY}" stroke-width="2.5" opacity=".7"/>' for x in range(int(x0) + 144, int(x1) - 40, 144))
-    return g + f'<rect x="{x0}" y="{top - 9}" width="{x1 - x0 + 7}" height="13" fill="{TRIM}" {O}/>'
+    band = top + (base - top) * .33
+    g += ribs(x0, x1, band, base, RIB_LINE)
+    g += f'<rect x="{x0}" y="{top}" width="{x1 - x0}" height="{band - top:g}" fill="{BAND}" {O}/>' + ribs(x0, x1, top + 3, band, BAND2)
+    g += "".join(f'<path d="M{x},{band:g} V{base}" stroke="{NAVY}" stroke-width="2.5" opacity=".7"/>' for x in range(int(x0) + 144, int(x1) - 40, 144))
+    g += f'<rect x="{x0}" y="{top - 9}" width="{x1 - x0 + 7}" height="13" fill="{TRIM}" {O}/>'
+    return g + text_in(name, (0, top + 4, x1, band), 66, fill="#fff", role="lettering")
 
 
 def two_storey(x, y, w, wall, roof):
@@ -97,9 +109,9 @@ def scene_data_center():
     ground = 690
     b = winter_sky("#cfe0ec") + cloud(250, 110, 1.0) + cloud(690, 190, .9)
     place("building", -10, 176, 492, ground + 44, size=ground - 176, bleed="sides", label="data center")
-    b += focal(hall(-10, 484, 256, ground, (-40, 49, 138, 227, 316, 405), (66, 68), 42), "data center")
+    b += focal(hall(-10, 484, 256, ground, (-40, 49, 138, 227, 316, 405), (66, 68), 22, "Data Center"), "data center")
     b += f'<rect x="-10" y="{ground - 6}" width="{W + 20}" height="{H - ground + 20}" fill="{SNOW}" {O}/>'
-    b += "".join(exhaust_stack(x, ground - 70) for x in (128.4, 282.4, 436.4)) + yard_wall(-10, 484, ground + 44, 104)
+    b += "".join(generator(x, ground + 28, 138, 152) for x in (18, 172, 326)) + yard_wall(-10, 484, ground + 44, 56)
     b += two_storey(724, ground, 152, "#d8c29a", "#6e5546")
     b += grove(((552, 692, 222), (660, 692, 214), (606, 748, 240)))
     b += f'<path d="M749,{ground} H783 L798,792 H735 Z" fill="{SNOW3}" {O}/>'      # the cleared walk to the front door
