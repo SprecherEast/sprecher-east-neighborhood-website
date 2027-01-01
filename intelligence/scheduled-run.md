@@ -142,8 +142,9 @@ once a run has read them from the mailbox and named them in its run header.
   of the run.
 
 The scout never signs up for a list. Whoever adds one later gives it a plus tag naming its source,
-checks the mailbox for that tag first and never signs up twice, picks only free lists that fit the
-neighborhood, and updates the table in the same change.
+first checks the mailbox for any mail from that source, tagged or not (some, like the City's
+neighborhood newsletter, arrive with no tag), and never signs up twice. They pick only free lists
+that fit the neighborhood and update the table in the same change.
 
 ## Discovery
 
@@ -185,9 +186,9 @@ to the site, the scout connection (**Claude scout** in Admin), which holds readi
 suggesting and nothing more. **Known gap (#2213):** that connection isn't set up yet, so today the run is
 given the shared one, which can also publish. That is no permission to use it for more. It never
 calls the tools that act on the owner's word (publishing, taking back, revising, his picture
-tool), whatever a connection offers, and never writes to issues, pull requests or any other
-service. In the site's Gmail it changes nothing but that mark. Filing never publishes (decision
-0029), so each draft waits for the [daily publishing run](#the-daily-publishing-run). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
+tool), whatever a connection offers. Outside its connection to the site, its only change is that
+read mark in the site's Gmail: it never writes to issues, pull requests or any other service, and
+changes nothing else in that Gmail. Filing never publishes (decision 0029), so each draft waits for the [daily publishing run](#the-daily-publishing-run). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
 nothing. An item that is a safety or police matter ([`safety.yaml`](safety.yaml)) is only
 reported, for the owner's review, never drafted as a suggestion.
 
