@@ -182,7 +182,7 @@
               ]
             },
             "locationType": {
-              "description": "Events: how people take part: in-person, virtual (the page then says Online and shows no place) or hybrid.",
+              "description": "Events: how people take part: in-person, virtual (the page header and card then say Online) or hybrid. A stored place stays as it is.",
               "type": "string",
               "enum": ["in-person", "virtual", "hybrid"]
             },

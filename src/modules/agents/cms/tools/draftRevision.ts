@@ -59,8 +59,8 @@ const changesShape = z
       .enum(EVENT_LOCATION_VALUES)
       .optional()
       .describe(
-        'Events: how people take part: in-person, virtual (the page then says Online and shows no ' +
-          'place) or hybrid.',
+        'Events: how people take part: in-person, virtual (the page header and card then say ' +
+          'Online) or hybrid. A stored place stays as it is.',
       ),
     activeUntil: lastCurrentDay.describe(
       'Posts: the last day, YYYY-MM-DD, the post is current news, or null for no last day. From ' +

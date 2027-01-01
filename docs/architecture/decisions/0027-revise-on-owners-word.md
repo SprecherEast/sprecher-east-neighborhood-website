@@ -89,7 +89,8 @@ calls, so a key-run job never edits live content.
    the values the event's own field stores (`src/platform/lib/eventLocation.ts`), and can't be
    cleared. A filed event has the field's default, `in-person`, so an online event's page said so until
    staff changed it in Admin. It needs the owner's word, always: it is not one of the two small fixes
-   of 0032. A virtual event's page says Online whatever place is stored, so the place is left as it is.
+   of 0032. A virtual event's page header and card say Online whatever place is stored. The place is
+   left as it is, and the page's Location panel still shows a stored one (#2260).
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
