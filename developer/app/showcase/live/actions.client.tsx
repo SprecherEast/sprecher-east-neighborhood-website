@@ -125,7 +125,7 @@ export function LiveText() {
         <Text variant={look} as="p" clamp={lines as 1 | 2 | 3} className="max-w-56">
           {look === 'figure'
             ? '$477.7M'
-            : "Sprecher East is in Madison's District 16, between Sprecher Road and Door Creek Park."}
+            : "Sprecher East is in Madison's District 16. Most of Door Creek Park is inside our boundary."}
         </Text>
       )}
     </Playground>
