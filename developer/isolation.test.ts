@@ -41,3 +41,78 @@ describe('the site does not hold the developer pages', () => {
     expect(fs.existsSync(path.join(ROOT, 'src/developer'))).toBe(false)
   })
 })
+
+/**
+ * Every path a file writes down that goes through a `developer` folder: one from the file itself
+ * (`../`), from the site's `@/` shortcut, or quoted from the repository's root. It reads paths and
+ * not kinds of import, so a new way to load a file is covered too. Prose about a page isn't a path.
+ */
+const PATH = /(?:\.{1,2}|@)\/[\w@.()[\]/-]*developer\b[\w./-]*|(?<=['"`(]\s*)developer\/[\w./-]+/g
+
+function reachesDeveloper(file: string, text: string): string[] {
+  const developer = path.join(ROOT, 'developer')
+  return (text.match(PATH) ?? []).filter((found) => {
+    const landing = found.startsWith('@/')
+      ? path.join(ROOT, 'src', found.slice(2))
+      : path.resolve(found.startsWith('.') ? path.dirname(file) : ROOT, found)
+    return landing === developer || landing.startsWith(developer + path.sep)
+  })
+}
+
+describe('the site never loads a developer page’s script', () => {
+  const sample = path.join(ROOT, 'src/app/page.tsx')
+  it.each([
+    "import { A } from '../../developer/app/showcase/live/Playground.client'",
+    "import '../../developer/app/globals.css'",
+    "export * from '../../developer/app/showcase/shortList'",
+    "const a = dynamic(() => import('../../developer/app/showcase/page'))",
+    "const a = require('@/../developer/app/showcase/page')",
+    "@source '../../developer/app';",
+    "const a = import(/* webpackChunkName: 'a' */ '../../developer/app/showcase/page')",
+    "const a = new URL('../../developer/app/showcase/worker.ts', import.meta.url)",
+    "const a = import.meta.glob('../../developer/app/**/*.tsx')",
+    "import { A } from 'developer/app/showcase/shortList'",
+    "import { A } from './(frontend)/../../../developer/app/showcase/shortList'",
+    "import { A } from './[slug]/../../../developer/app/showcase/shortList'",
+    '@import url(../../developer/app/globals.css);',
+    "@reference '../../developer/app/globals.css';",
+    'a { background: url( ../../developer/app/showcase/pictures/prairie-path.jpg ); }',
+  ])('sees %s', (line) => {
+    expect(reachesDeveloper(sample, line)).toHaveLength(1)
+  })
+
+  it('leaves the site’s own imports alone', () => {
+    expect(reachesDeveloper(sample, "import { Button } from '@/platform/ui/Button'")).toEqual([])
+    expect(reachesDeveloper(sample, "import { A } from './developer/A'")).toEqual([])
+  })
+
+  it('finds no file of the site that loads one', () => {
+    const src = path.join(ROOT, 'src')
+    const files = fs
+      .readdirSync(src, { recursive: true, encoding: 'utf8' })
+      // A test may read a developer page's file, and never ships
+      .filter((file) => /(?<!\.test)\.(?:[cm]?[jt]sx?|s?css|mdx)$/.test(file))
+      .map((file) => path.join(src, file))
+    expect(files.length).toBeGreaterThan(500)
+    const found = files.flatMap((file) =>
+      reachesDeveloper(file, fs.readFileSync(file, 'utf8')).map(
+        (specifier) => `${path.relative(ROOT, file)} loads ${specifier}`,
+      ),
+    )
+    expect(found).toEqual([])
+  })
+
+  it('has no shortcut from the site’s settings into the developer pages', () => {
+    const { compilerOptions } = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8'),
+    ) as { compilerOptions: { paths?: Record<string, string[]> } }
+    expect(
+      Object.values(compilerOptions.paths ?? {})
+        .flat()
+        .join(' '),
+    ).not.toMatch(/developer/)
+    expect(fs.readFileSync(path.join(ROOT, 'next.config.js'), 'utf8')).not.toMatch(
+      /transpilePackages[^\]]*developer|resolveAlias[^}]*developer/,
+    )
+  })
+})

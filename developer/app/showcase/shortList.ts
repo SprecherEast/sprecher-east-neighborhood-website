@@ -1,7 +1,7 @@
 /**
- * The proposed short list of shared components (epic #1528): every component of the kit is placed once,
- * either under one of the main ones or in the last group, what is not on the list. It is a proposal: nothing
- * here merges, moves or drops a component. `shortList.test.ts` checks it against the showcase index.
+ * The main shared components (epic #1528): every component of the kit is placed once, either under one
+ * of the main ones or in the last group, what is not on the list. Being off the list changes nothing: no
+ * component merges, moves or goes because of it. `shortList.test.ts` checks it against the showcase index.
  */
 export type MainComponent = {
   /** Its standard name, which also finds its sample (`SAMPLES`) */
@@ -253,6 +253,9 @@ export const NOT_LISTED: readonly ChangeGroup[] = [
     ],
   },
 ]
+
+/** The address of a group on the page */
+export const groupId = (title: string): string => title.toLowerCase().replaceAll(/[^a-z]+/g, '-')
 
 /** How many pieces a list of entries holds */
 export const countPieces = (entries: readonly { pieces: readonly string[] }[]): number =>
