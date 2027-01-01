@@ -120,14 +120,14 @@ export function LiveLoadMore() {
           start: 'idle',
           options: { idle: 'Ready', loading: 'Loading', error: 'Problem', done: 'All shown' },
         },
-        // The counts give way to the message while it loads or after a problem
+        // The count gives way to the spinner, and nothing is left once all are shown
         shown: {
           kind: 'number',
           label: 'Shown',
           min: 1,
           max: 17,
           start: 12,
-          when: { state: ['idle', 'done'] },
+          when: { state: ['idle', 'error', 'done'] },
         },
         left: {
           kind: 'number',
@@ -135,7 +135,7 @@ export function LiveLoadMore() {
           min: 1,
           max: 99,
           start: 5,
-          when: { state: ['idle'] },
+          when: { state: ['idle', 'error'] },
         },
       }}
     >

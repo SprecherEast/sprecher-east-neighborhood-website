@@ -91,7 +91,7 @@ describe('the site never loads a developer page’s script', () => {
     const files = fs
       .readdirSync(src, { recursive: true, encoding: 'utf8' })
       // A test may read a developer page's file, and never ships
-      .filter((file) => /(?<!\.test)\.(?:[cm]?[jt]sx?|css|mdx)$/.test(file))
+      .filter((file) => /(?<!\.test)\.(?:[cm]?[jt]sx?|s?css|mdx)$/.test(file))
       .map((file) => path.join(src, file))
     expect(files.length).toBeGreaterThan(500)
     const found = files.flatMap((file) =>

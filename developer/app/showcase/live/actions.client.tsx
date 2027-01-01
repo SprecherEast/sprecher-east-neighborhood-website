@@ -33,11 +33,11 @@ export function LiveButton() {
           start: 'md',
           options: { sm: 'Small', md: 'Medium', lg: 'Large' },
         },
-        // The spinner takes the icon's place
-        icon: { kind: 'switch', label: 'Icon', start: true, when: { loading: [false] } },
         loading: { kind: 'switch', label: 'Loading', start: false },
         off: { kind: 'switch', label: 'Turned off', start: false },
         wide: { kind: 'switch', label: 'Full width', start: false },
+        // The spinner takes the icon's place. Last, so nothing moves when it hides
+        icon: { kind: 'switch', label: 'Icon', start: true, when: { loading: [false] } },
       }}
     >
       {({ look, size, icon, loading, off, wide }) => (
@@ -110,12 +110,22 @@ export function LiveText() {
             small: 'Small text',
           },
         },
-        lines: { kind: 'number', label: 'Most lines', min: 1, max: 3, start: 3 },
+        lines: {
+          kind: 'number',
+          label: 'Most lines',
+          min: 1,
+          max: 3,
+          start: 3,
+          when: { look: ['section', 'subsection', 'overline', 'label', 'lead', 'small'] },
+        },
       }}
     >
       {({ look, lines }) => (
-        <Text variant={look} as="p" clamp={lines as 1 | 2 | 3}>
-          {look === 'figure' ? '$477.7M' : "Sprecher East is in Madison's District 16."}
+        // Narrow, so that every look fills three lines and the limit shows
+        <Text variant={look} as="p" clamp={lines as 1 | 2 | 3} className="max-w-56">
+          {look === 'figure'
+            ? '$477.7M'
+            : "Sprecher East is in Madison's District 16, south of I-94 and east of Sprecher Road."}
         </Text>
       )}
     </Playground>
