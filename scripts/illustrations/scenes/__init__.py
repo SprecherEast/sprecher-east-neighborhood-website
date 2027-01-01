@@ -35,6 +35,7 @@ from .reading_bingo import scene_reading_bingo
 from .mlk_observance import scene_mlk_observance
 from .neighborhood_grants import scene_neighborhood_grants
 from .grants_due import scene_grants_due
+from .data_center import scene_data_center
 
 SCENES = {
     "school": scene_school,
@@ -77,4 +78,5 @@ SCENES = {
     "mlk_observance": scene_mlk_observance,
     "neighborhood_grants": scene_neighborhood_grants,
     "grants_due": scene_grants_due,
+    "data_center": scene_data_center,
 }
