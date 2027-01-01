@@ -579,8 +579,7 @@ print(json.dumps([[p['kind'], p['bleed']] for p in parts.PLACED]))`,
       ])
     })
   })
-  // Text inside a part (the calendar page, a sign board) is centred in the area meant for it and
-  // clear of its edges and header (checks.check_text), judged from the ink the font really draws.
+
   describe('a flat thing on a table top', () => {
     it('puts its far corners inset and its near corners at the table edge, and closes its path', () => {
       const r = run(`
@@ -600,6 +599,8 @@ print(json.dumps([at(0, 0), at(1, 0), at(0, 1), at(1, 1), at(.5, .5), table_path
     })
   })
 
+  // Text inside a part (the calendar page, a sign board) is centred in the area meant for it and
+  // clear of its edges and header (checks.check_text), judged from the ink the font really draws.
   describe('text inside parts', () => {
     const CHECK = `
 import json
