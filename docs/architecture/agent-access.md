@@ -173,8 +173,9 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   `changes`: any of `title`, `summary` (a post's search-engine description, an event's
   description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
   `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
-  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
-  `http(s)` link, or null to take it off). For a post, `activeUntil` (#2189) is the last day it is
+  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`), `registrationUrl` (an
+  `http(s)` link, or null to take it off) and `locationType` (#2256: `in-person`, `virtual`, which the
+  page shows as Online, or `hybrid`; always on his word). For a post, `activeUntil` (#2189) is the last day it is
   current news, `YYYY-MM-DD`, or null for none: once the revision is live, the post moves from News
   to Past news the day after, at the same address; an event or a day that doesn't exist is refused,
   as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, words?, to, text? }`

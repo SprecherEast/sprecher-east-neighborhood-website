@@ -1,3 +1,5 @@
+import type { EventLocationType } from '@/platform/lib'
+
 /** The categories the seed's events use, by slug, in the tree events share with posts (#362). */
 export const eventCategories = {
   meeting: 'Meeting',
@@ -19,7 +21,7 @@ type EventItem = {
   /** A slug in `eventCategories`: the seed creates those categories first (#362) */
   category: keyof typeof eventCategories
   featured: boolean
-  locationType: 'in-person' | 'virtual' | 'hybrid'
+  locationType: EventLocationType
   locationName?: string
   locationAddress?: string
   mapsUrl?: string

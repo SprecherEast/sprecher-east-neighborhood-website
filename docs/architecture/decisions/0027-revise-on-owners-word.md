@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-11
 - **Status:** Proposed; amended by [0032](0032-standing-permission-daily-run.md), point 8: two small fixes to a live item need no word in chat. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488, #1943, #1848, #2189, #2208; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Issues and PRs:** #1488, #1943, #1848, #2189, #2208, #2256; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -54,8 +54,8 @@ calls, so a key-run job never edits live content.
 3. **Only named fields change:** title, card text (a post's search-engine description, an event's
    description), the body as Markdown through the same converter and tag checks as
    `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
-   event's `registrationUrl` (an `http(s)` address, or null to take it off), and a post's last
-   current day, `activeUntil` (#2189, below). The schema is strict,
+   event's `registrationUrl` (an `http(s)` address, or null to take it off) and `locationType`
+   (#2256, below), and a post's last current day, `activeUntil` (#2189, below). The schema is strict,
    so `_status`, review fields, slugs, categories, authors and every other field are refused; only
    `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
    dropped by the MCP server before the handler, as for every tool.
@@ -85,6 +85,12 @@ calls, so a key-run job never edits live content.
    news leaves the News list once it is over, its address kept. `activeUntil` sets the day #1817
    added, or clears it with null, on a live post, checked and refused as `submitSuggestion` does (here `null` on an event is refused too); it
    is drafted and published like every other change.
+   **How people take part in an event (#2256):** `locationType` is `in-person`, `virtual` or `hybrid`,
+   the values the event's own field stores (`src/platform/lib/eventLocation.ts`), and can't be
+   cleared. A filed event has the field's default, `in-person`, so an online event's page said so until
+   staff changed it in Admin. It needs the owner's word, always: it is not one of the two small fixes
+   of 0032. A virtual event's page header and card say Online whatever place is stored. The place is
+   left as it is, and the page's Location panel still shows a stored one (#2260).
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
@@ -140,7 +146,7 @@ calls, so a key-run job never edits live content.
   pending, and the job's target can't be read reliably from its stored input to refuse it here.
 - **A correction in a block can be too long for its field:** a draft doesn't check a block field's
   length, so `publishItem` refuses it instead, and the live version stays as it was.
-- **Field gaps:** an event's place and map link, a cancellation and categories are not editable
+- **Field gaps:** an event's place (its name and address) and map link, a cancellation and categories are not editable
   here; staff change them in Admin. Adding one is a change to this record.
 - The migration adds only the plugin's key box for the tool, which keys never use; no scope changes,
   since the Claude client already holds `publish`.

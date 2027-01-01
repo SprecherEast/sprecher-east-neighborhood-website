@@ -1,4 +1,10 @@
-import type { BodyProblems, BodyReading, CategoryStore, ItemId } from '@/platform/lib'
+import type {
+  BodyProblems,
+  BodyReading,
+  CategoryStore,
+  EventLocationType,
+  ItemId,
+} from '@/platform/lib'
 
 import type { Caller } from './caller'
 import type { PictureLibrary, RunLog } from './ports'
@@ -31,8 +37,8 @@ export type PublishRequest = NamedItem & { sourceRunId?: string }
 
 /**
  * The fields a revision may change (#1488), as the tool's checked arguments give them: the day,
- * times and registration link only on an event, and the last current day only on a post, which the
- * tool's schema enforces.
+ * times, registration link and how people take part only on an event, and the last current day only
+ * on a post, which the tool's schema enforces.
  */
 export type RevisionChanges = {
   title?: string
@@ -48,6 +54,8 @@ export type RevisionChanges = {
   endsAt?: string | null
   allDay?: boolean
   registrationUrl?: string | null
+  /** How people take part in an event (#2256). */
+  locationType?: EventLocationType
   /** The last day, `YYYY-MM-DD`, a post is current news (#2189), or `null` for none. */
   activeUntil?: string | null
 }

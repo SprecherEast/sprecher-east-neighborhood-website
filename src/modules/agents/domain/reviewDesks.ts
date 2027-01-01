@@ -24,7 +24,8 @@ export type ReviewDesks<Method extends DeskMethod> = {
 
 /**
  * A draft as a flow reads it whichever collection the caller named: what every draft holds,
- * a post's last day when it is a post's, and an event's day, times and registration link.
+ * a post's last day when it is a post's, and an event's day, times, registration link and how
+ * people take part.
  */
 export type PostOrEventDraft = ItemDraft & Partial<PostDraft> & Partial<EventDraft>
 
