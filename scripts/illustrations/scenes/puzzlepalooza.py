@@ -120,9 +120,9 @@ def scene_puzzlepalooza():
     cols = {3: 12, 4: 11, 5: 10, 6: 9}                           # the first empty column on each row still to do
     gap = [(1, 3 / 7)] + [p for r, c0 in cols.items() for p in ((c0 / 16, r / 7), (c0 / 16, (r + 1) / 7))] + [(1, 1)]
     c += puzzle_picture(at, gap, seams=True, grid=(40, 25))
-    lid = on_table(748, 940, 808, 878, 12)                             # the box lid, 36 by 26 cm
+    lid = on_table(760, 930, 772, 842, 12)                             # the box lid, 36 by 26 cm
     c += box_lid(lid)
-    place("box lid", 740, 808, 945, 886)
+    place("box lid", 752, 772, 935, 850)
     heaps = ((214, 842, P_SKY), (262, 860, P_SKY2), (300, 830, P_SKY), (780, 700, P_HILL), (812, 722, P_HILL2), (846, 702, P_LAKE), (630, 838, P_HILL2), (676, 846, P_LAKE))
     for i, (x, y, f) in enumerate(heaps):                              # loose pieces, a small heap at each
         for j, (dx, dy) in enumerate(((0, 0), (12, 4), (-10, 6), (5, -8), (-4, 12), (16, -6))):
@@ -130,7 +130,7 @@ def scene_puzzlepalooza():
     top = far - 20 * sf
     c += arm(((540 - 21 * sf, top), (430, 650), (468, 708)), DENIM, SKIN_DARK, sf) + arm(((540 + 21 * sf, top), (650, 648), (606, 694)), DENIM, SKIN_DARK, sf)
     c += piece(606, 682, 5.5, P_HILL, 1)
-    c += arm(((790 - 21 * sf, top), (680, 652), (724, 700)), MUSTARD, SKIN_LIGHT, sf) + arm(((790 + 21 * sf, top), (900, 680), (846, 786)), MUSTARD, SKIN_LIGHT, sf)
+    c += arm(((790 - 21 * sf, top), (680, 652), (724, 700)), MUSTARD, SKIN_LIGHT, sf) + arm(((790 + 21 * sf, top), (880, 690), (774, 768)), MUSTARD, SKIN_LIGHT, sf)
     c += piece(724, 690, 5.5, P_HILL2, 2)
     # on our side: the third, seen from behind, reaching in from the top of her shoulder
     crown = 560
