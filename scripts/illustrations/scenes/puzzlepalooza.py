@@ -1,12 +1,12 @@
 """Puzzlepalooza, Madison Public Library's speed puzzling competition and puzzle exchange, Sat., Jan. 16, 2027, at
-Central Library (the library's event page): a team of four races to finish a 1,000-piece puzzle, seen from one end of
-their table, the clock on the screen and the swap table of boxed puzzles against the back wall.
+Central Library (the library's event page): a team races to finish a 1,000-piece puzzle, seen close across their table
+with the clock on the screen behind them, the puzzle and its loose pieces drawn true to size.
 
 Drawn from the library's photographs of Central Library's third-floor meeting rooms 301 and 302 (madisonpubliclibrary.org,
 the Community Room and Room 301 pages): a floor-to-ceiling window wall at one side looking out on downtown buildings,
 white walls, a white tile ceiling with long strip lights, dark grey carpet, a projection screen on the back wall. The
 contest itself is from American Libraries' report on the library's first Puzzlepalooza (Jan. 2, 2026): teams bent
-over one puzzle each on a table, the box lid propped up as the guide, a table of puzzles for the swap. The puzzle's
+over one puzzle each on a table, the box lid beside the puzzle as the guide. The puzzle's
 picture is one of our own. No real person is drawn. The top left stays clear for the date badge.
 """
 from ..parts import *
@@ -14,14 +14,12 @@ from ..props import s_person
 from ..table import arm, at_table, on_table, spectator, table_path, table_top
 
 PANEL = (["Puzzlepalooza", "speed puzzling"], ["Sat., Jan. 16", "10 a.m. to 1 p.m.", "Central Library", "Teams of 3 to 5", "Sign up from Jan. 2"])
-NEAR, BACK = 310, 200        # pixels per metre at our table and at the back wall
 WALL, CEILING, CARPET = "#f1f0ec", "#fbfbf9", "#5d6470"
 SKY, TOWER1, TOWER2, TOWER3 = "#cfe0ee", "#b9c2cc", "#d6cbb8", "#a7b3bf"
-MAT, TABLE, TABLE3 = "#2f4f45", "#e3e4e2", "#aeb1ad"
+MAT, TABLE = "#d6c39b", "#e3e4e2"                       # MAT: the puzzle board, tan so the gap reads as missing pieces
 STEEL = "#8d9099"                                                     # the frames of the tables and the screen
 # the puzzle's picture: a sky, hot-air balloons, green hills and a lake
 P_SKY, P_SKY2, P_HILL, P_HILL2, P_LAKE = "#8cc4e8", "#b8dcf2", "#6fae6c", "#4f8e56", "#4f8fc0"
-BOX_COLOURS = ("#d9532f", "#4f8fc0", "#f2b632", "#3f7f6b", "#8a3f6e", "#e8772e", "#5b8f8a")
 
 
 def room(floor):
@@ -57,37 +55,6 @@ def room(floor):
     return g
 
 
-def boxed_puzzle(x, y, w, h, c, k):
-    """A puzzle in its box, lying in a stack, its bottom left at (x, y): a coloured box with its own picture on the
-    side, one of six (a sunflower, a lighthouse, a skyline at sunset, a sailboat, autumn trees, apples)."""
-    g = f'<path d="M{x},{y - h} L{x + 7},{y - h - 7} H{x + w + 7} L{x + w},{y - h} Z" fill="{c}" {O}/>'
-    g += f'<path d="M{x + w},{y - h} L{x + w + 7},{y - h - 7} V{y - 7} L{x + w},{y} Z" fill="{c}" {O}/><path d="M{x + w},{y - h} L{x + w + 7},{y - h - 7} V{y - 7} L{x + w},{y} Z" fill="#000" opacity=".25"/>'
-    g += f'<rect x="{x}" y="{y - h}" width="{w}" height="{h}" fill="{c}" {O}/>'
-    x0, x1, y0, y1 = x + 6, x + w - 6, y - h + 4, y - 4
-    mx, my, t = (x0 + x1) / 2, (y0 + y1) / 2, 'stroke="#1f2a44" stroke-width="1.2"'
-    bg, art = [
-        ("#bfe3f2", f'<path d="M{mx:.0f},{my:.0f} V{y1}" stroke="{GREEN}" stroke-width="2.5"/>' + "".join(f'<ellipse cx="{mx + 5.5 * cos:.1f}" cy="{my - 3 + 5.5 * sin:.1f}" rx="3" ry="3" fill="{YEL}" {t}/>' for cos, sin in ((1, 0), (.7, .7), (0, 1), (-.7, .7), (-1, 0), (-.7, -.7), (0, -1), (.7, -.7))) + f'<circle cx="{mx:.0f}" cy="{my - 3:.0f}" r="3.5" fill="{UMBER}" {t}/>'),
-        ("#8cc4e8", f'<path d="M{x0},{y1 - 3} H{x1}" stroke="#4f8fc0" stroke-width="4"/><path d="M{mx - 6:.0f},{y1 - 3} L{mx - 4:.0f},{y0 + 5} H{mx + 4:.0f} L{mx + 6:.0f},{y1 - 3} Z" fill="{RED}" {t}/><path d="M{mx - 5:.0f},{my:.0f} H{mx + 5:.0f}" stroke="#ffffff" stroke-width="3"/><rect x="{mx - 4:.0f}" y="{y0 + 1}" width="8" height="4" fill="{YEL}" {t}/>'),
-        ("#f2a05a", "".join(f'<rect x="{x0 + 4 + i * 9}" y="{y1 - hh}" width="7" height="{hh}" fill="#6b7280" {t}/>' for i, hh in enumerate((10, 15, 8, 13, 11)) if x0 + 11 + i * 9 < x1)),
-        ("#4f8fc0", f'<path d="M{mx - 2:.0f},{y0 + 2} L{mx - 2:.0f},{y1 - 5} L{mx - 12:.0f},{y1 - 5} Z" fill="#ffffff" {t}/><path d="M{mx - 14:.0f},{y1 - 4} H{mx + 10:.0f} L{mx + 6:.0f},{y1 - 1} H{mx - 10:.0f} Z" fill="{RED}" {t}/>'),
-        ("#f7e3b5", "".join(f'<circle cx="{x0 + 10 + i * 14}" cy="{my:.0f}" r="6" fill="{cc}" {t}/>' for i, cc in enumerate((COPPER, GOLDEN, CRIMSON, COPPER)) if x0 + 16 + i * 14 < x1)),
-        ("#fff2d9", "".join(f'<circle cx="{x0 + 12 + i * 12}" cy="{my + 1:.0f}" r="5" fill="{CRIMSON}" {t}/>' for i in range(4) if x0 + 17 + i * 12 < x1)),
-    ][k % 6]
-    return g + f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{bg}" stroke="{NAVY}" stroke-width="1.5"/>' + art
-
-
-def swap_table(x0, x1, floor, ppm, spots=None):
-    """The puzzle swap against the back wall: a long white table with a row of boxed puzzles on it, standing at
-    `spots` (by default along the whole table)."""
-    top = floor - .74 * ppm
-    g = "".join(f'<rect x="{x}" y="{top}" width="9" height="{floor - top + 6:.0f}" fill="{STEEL}" {O}/>' for x in (x0 + 14, x1 - 23))
-    g += f'<rect x="{x0}" y="{top - 14:.0f}" width="{x1 - x0}" height="16" fill="{LINEN}" {O}/><rect x="{x0 + 6}" y="{top + 2:.0f}" width="{x1 - x0 - 12}" height="{.36 * ppm:.0f}" fill="{LINEN}" {O}/>'
-    for k, x in enumerate(spots or range(x0 + 14, x1 - 60, 72)):        # one row of boxes
-        g += boxed_puzzle(x, top - 14, (58, 62, 60)[k % 3], 28, BOX_COLOURS[k % 7], k)
-    place("table", x0, top - 14 - 28, x1, floor + 6, size=x1 - x0)
-    return g
-
-
 def poly(at, pts, fill, stroke=True):
     return f'<path d="{table_path(at, pts)}" fill="{fill}" ' + (O if stroke else 'stroke="none"') + "/>"
 
@@ -103,7 +70,7 @@ def puzzle_picture(at, gap=None, seams=False, grid=(16, 7)):
     for u, v, r, c in ((.2, .2, .1, RED), (.52, .3, .12, YEL), (.8, .16, .08, BLUE)):
         (cx, cy), (ex, _), (_, ey) = at(u, v), at(u + r, v), at(u, v + r)
         rx = ex - cx
-        k = rx * min(1, (ey - cy) / rx * 2.1)                  # its height, foreshortened as the puzzle lies flat
+        k = rx * min(1, (ey - cy) / rx * 2.6)                  # its height, foreshortened as the puzzle lies flat
         ry = k * .72
         g += f'<path d="M{cx - rx:.1f},{cy:.1f} A{rx:.1f},{k:.1f} 0 1 1 {cx + rx:.1f},{cy:.1f} Q{cx + rx * .6:.1f},{cy + ry:.1f} {cx:.1f},{cy + ry * 1.25:.1f} Q{cx - rx * .6:.1f},{cy + ry:.1f} {cx - rx:.1f},{cy:.1f} Z" fill="{c}" {O}/>'
         g += f'<path d="M{cx:.1f},{cy - k:.1f} Q{cx - rx * .45:.1f},{cy:.1f} {cx:.1f},{cy + ry * 1.2:.1f}" fill="none" stroke="#ffffff" stroke-width="2.5" opacity=".7"/>'
@@ -134,56 +101,41 @@ def box_lid(at):
     return g + puzzle_picture(lambda u, v: at(.05 + .9 * u, .07 + .86 * v))
 
 
-def along(corners):
-    """Where a point (u, v) falls on a flat four-cornered thing seen at an angle, its corners given in the order
-    (0, 0), (1, 0), (1, 1), (0, 1): u runs along it, v across from its far side to its near one."""
-    (ax, ay), (bx, by), (cx, cy), (dx, dy) = corners
-    return lambda u, v: (ax + (bx - ax) * u + (dx - ax) * v + (ax - bx + cx - dx) * u * v,
-                         ay + (by - ay) * u + (dy - ay) * v + (ay - by + cy - dy) * u * v)
-
-
 def scene_puzzlepalooza():
-    """The race seen from one end of the team's table, which runs away from us toward the window wall: three of them
-    stand along it leaning over the puzzle, a fourth on our side has her back to us, and the swap table of boxed
-    puzzles waits under the clock."""
-    floor, k = 590, 1.2
-    T = lambda x, y: (945 - (x - 40) * k, 575 + (y - 575) * k)       # the layout below, mirrored and brought closer
-    c = swap_table(424, 790, floor + 22, BACK, spots=(530, 598, 666))   # between the heads in front
-    top = along((T(40, 786), T(566, 656), T(770, 736), T(250, 912)))    # the table: its far long side first
-    at = lambda u, v: top(.84 - .7 * u, .08 + .72 * v)                 # the puzzle on it
-    edge = lambda x: T(x, 786 - (x - 40) * 130 / 526 if x < 566 else 690)[1]
-    # the three standing along the far side and at the far end, nearest first
-    team = ((190, 300, MUSTARD, SKIN_LIGHT, CHESTNUT, False), (430, 272, DENIM, SKIN_DARK, ESPRESSO, True), (690, 250, PINE, SKIN_LIGHTEST, SANDY, False))
-    for x, ppm, shirt, skin, hair, bun in team:
-        c += at_table(T(x, 0)[0], edge(x), s_person(ppm * k, 1.72), shirt, skin, hair, hidden=92, bun=bun)
-    d = 24 * k                                                         # the thickness of its top
-    (ax, ay), (bx, by), (ex, ey) = top(0, 1), top(1, 1), top(0, 0)
-    c += f'<path d="M{ax:.1f},{ay:.1f} L{bx:.1f},{by:.1f} V{by + d:.1f} L{ax:.1f},{ay + d:.1f} Z" fill="{TABLE3}" {O}/>'
-    c += f'<path d="M{ex:.1f},{ey:.1f} L{ax:.1f},{ay:.1f} V{ay + d:.1f} L{ex:.1f},{ey + d:.1f} Z" fill="{TABLE3}" {O}/>'
-    c += f'<rect x="{bx + 10:.1f}" y="{by + d:.1f}" width="18" height="{H - by:.1f}" fill="{STEEL}" {O}/>'
-    c += poly(top, ((0, 0), (1, 0), (1, 1), (0, 1)), TABLE)
-    place("table", bx, T(566, 656)[1], ex, H, size=ax - bx)
-    c += poly(lambda u, v: top(.85 - .72 * u, .05 + .78 * v), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)
+    """The race seen close, across the team's table: two of them sit facing us, fitting pieces, a third on our side
+    is seen from behind and reaches in, the box lid lies at the near corner and heaps of loose pieces wait around
+    the board, all true to size."""
+    floor = 590
+    sf, sb = s_person(480, 1.72), s_person(600, 1.72)                  # the far side of the table, and our side
+    far, near = 610, 905
+    c = ""
+    for x in (540, 790):                                               # the backs of their stacking chairs
+        c += f'<rect x="{x - 120}" y="{far - 150}" width="240" height="170" rx="26" fill="#23262c" {O}/>'
+    for x, shirt, skin, hair, bun in ((540, DENIM, SKIN_DARK, ESPRESSO, True), (790, MUSTARD, SKIN_LIGHT, CHESTNUT, False)):
+        c += at_table(x, far, sf, shirt, skin, hair, hidden=140, bun=bun)
+    c += table_top(60, 900, far, near, 90, TABLE)
+    place("table", -30, far, 990, H, size=900 - 60, bleed="sides")
+    c += poly(on_table(326, 766, 648, 806, 22), ((0, 0), (1, 0), (1, 1), (0, 1)), MAT)   # the board
+    at = on_table(352, 740, 660, 792, 18)                              # the puzzle: 69 by 51 cm
     cols = {3: 12, 4: 11, 5: 10, 6: 9}                           # the first empty column on each row still to do
     gap = [(1, 3 / 7)] + [p for r, c0 in cols.items() for p in ((c0 / 16, r / 7), (c0 / 16, (r + 1) / 7))] + [(1, 1)]
     c += puzzle_picture(at, gap, seams=True, grid=(40, 25))
-    lid = lambda u, v: top(.98 - .12 * u, .14 + .46 * v)
+    lid = on_table(748, 940, 808, 878, 12)                             # the box lid, 36 by 26 cm
     c += box_lid(lid)
-    place("box lid", *lid(0, 0), *lid(1, 1))
-    for u, v, f, t in ((.74, .62, P_HILL, 0), (.78, .7, P_HILL2, 1), (.8, .8, P_LAKE, 3), (.7, .76, P_HILL, 2), (.9, .74, P_HILL2, 2), (.86, .84, P_LAKE, 0),   # pieces still to place
-                       (.06, .3, P_SKY, 1), (.08, .46, P_SKY2, 0), (.04, .58, P_SKY, 3), (.1, .66, P_SKY2, 2)):
-        c += piece(*top(u, v), 9, f, t)
-    for (x, ppm, shirt, skin, *_), hands in zip(team, (((222, 772), (290, 790)), ((404, 740), (470, 750)), ((646, 730), (704, 744)))):
-        sn = s_person(ppm * k, 1.72)
-        t0 = edge(x) - 116 * sn
-        for side, hand in zip((1, -1), hands):
-            sx, sy, (hx, hy) = T(x, 0)[0] + side * 21 * sn, t0 + 48 * sn, T(*hand)
-            c += arm(((sx, sy), (sx + side * 14 * sn, (sy + hy) / 2), (hx, hy)), shirt, skin, sn)
-    c += piece(*T(290, 780), 9, P_HILL, 1) + piece(*T(704, 734), 9, P_SKY2, 3)
-    # on our side: the fourth, her back to us, reaching in from the top of her shoulder
-    sb, bx0, crown = s_person(318 * k, 1.72), 236, 676
-    c += spectator(bx0, crown, sb, BERRY, SKIN_DARKEST, ESPRESSO, long=True)
+    place("box lid", 740, 808, 945, 886)
+    heaps = ((214, 842, P_SKY), (262, 860, P_SKY2), (300, 830, P_SKY), (780, 700, P_HILL), (812, 722, P_HILL2), (846, 702, P_LAKE), (630, 838, P_HILL2), (676, 846, P_LAKE))
+    for i, (x, y, f) in enumerate(heaps):                              # loose pieces, a small heap at each
+        for j, (dx, dy) in enumerate(((0, 0), (12, 4), (-10, 6), (5, -8), (-4, 12), (16, -6))):
+            c += piece(x + dx, y + dy, 5.5, (f, P_HILL, P_SKY2)[(i + j) % 3] if j % 2 else f, (i + j) % 4)
+    top = far - 20 * sf
+    c += arm(((540 - 21 * sf, top), (430, 650), (468, 708)), DENIM, SKIN_DARK, sf) + arm(((540 + 21 * sf, top), (650, 648), (606, 694)), DENIM, SKIN_DARK, sf)
+    c += piece(606, 682, 5.5, P_HILL, 1)
+    c += arm(((790 - 21 * sf, top), (680, 652), (724, 700)), MUSTARD, SKIN_LIGHT, sf) + arm(((790 + 21 * sf, top), (900, 680), (846, 786)), MUSTARD, SKIN_LIGHT, sf)
+    c += piece(724, 690, 5.5, P_HILL2, 2)
+    # on our side: the third, seen from behind, reaching in from the top of her shoulder
+    crown = 560
+    c += spectator(150, crown, sb, BERRY, SKIN_DARKEST, ESPRESSO, long=True)
     y = crown + 47 * sb
-    c += arm(((bx0 + 19 * sb, y), (bx0 + 90, y - 10), (356, 800)), BERRY, SKIN_DARKEST, sb) + piece(356, 788, 9, P_SKY, 2)
-    c = focal_group(c, "a team racing to finish a jigsaw puzzle", 6)
+    c += arm(((150 + 19 * sb, y), (318, y + 6), (384, 770)), BERRY, SKIN_DARKEST, sb) + piece(384, 760, 5.5, P_SKY, 2)
+    c = focal_group(c, "a team racing to finish a jigsaw puzzle", 5)
     return room(floor) + lowered(c, 1) + panel(*PANEL)
