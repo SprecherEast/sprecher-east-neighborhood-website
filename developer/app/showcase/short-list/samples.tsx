@@ -176,8 +176,14 @@ export const SAMPLES: Record<MainName, ReactNode> = {
   ),
   Image: <div className="w-44">{PARK_PICTURE}</div>,
   Map: (
-    <div className="w-44">
-      <MapEmbed title="Map of the park" actionLabel="View the live map" preview={PARK_PICTURE} />
+    // The live map loads only when it is opened, which a still sample never is
+    <div className="w-48 shrink-0 scale-[.65]">
+      <MapEmbed
+        embedUrl="https://www.google.com/maps/embed?pb=sample"
+        title="Map of the park"
+        actionLabel="View the map"
+        preview={PARK_PICTURE}
+      />
     </div>
   ),
   Chart: (

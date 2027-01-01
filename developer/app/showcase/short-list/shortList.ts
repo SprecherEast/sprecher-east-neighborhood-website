@@ -68,6 +68,7 @@ export const MAIN_GROUPS = [
           'FieldTextArea',
           'FieldSelect',
           'FieldCheckbox',
+          'SegmentedControl',
           'FieldSwitch',
           'SwitchControl',
         ],
@@ -124,7 +125,7 @@ export const MAIN_GROUPS = [
         purpose: 'A message inside the page.',
         pieces: ['Alert', 'BannerBlock', 'Dismissible'],
       },
-      { name: 'Toast', purpose: 'A short note that fades away.', pieces: ['Toast'] },
+      { name: 'Toast', purpose: 'A short note that pops up.', pieces: ['Toast'] },
       { name: 'Dialog', purpose: 'A window over the page.', pieces: ['Dialog', 'Zoom'] },
       {
         name: 'Empty state',
@@ -235,19 +236,19 @@ export const NOT_LISTED: readonly ChangeGroup[] = [
       },
       { pieces: ['BrandLogo', 'TextDivider'], what: 'Sign-in parts', where: 'to sign-in' },
       {
-        pieces: ['SegmentedControl', 'Switch'],
-        what: 'Two kinds of switch',
-        where: 'to the system map and the tax bill',
+        pieces: ['Switch'],
+        what: 'On and off switch',
+        where: 'to the system map',
       },
     ],
   },
   {
-    title: 'Keep, with nothing to show',
+    title: 'Keep, but off the list',
     changes: [
       {
         pieces: ['JsonLd', 'VersionCheck', 'NavigationProgress', 'LinkPending'],
         what: 'Background helpers',
-        where: 'they work out of sight',
+        where: 'they work by themselves',
       },
     ],
   },

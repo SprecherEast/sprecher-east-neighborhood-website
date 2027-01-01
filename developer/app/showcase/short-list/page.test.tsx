@@ -32,6 +32,19 @@ describe('the short list page', () => {
     expect(screen.getByText(/nothing has changed yet/i)).toBeTruthy()
   })
 
+  it('opens with the true counts', () => {
+    render(<ShortListPage />)
+    const inside = MAIN_GROUPS.flatMap(({ components }) =>
+      components.flatMap(({ pieces }) => [...pieces]),
+    ).length
+    const others = NOT_LISTED.flatMap(({ changes }) =>
+      changes.flatMap(({ pieces }) => [...pieces]),
+    ).length
+    const opening = screen.getByText(/^The kit has/).textContent
+    expect(opening).toContain(`The kit has ${inside + others} pieces. ${inside} sit inside`)
+    expect(opening).toContain(`the other ${others} are at the end`)
+  })
+
   it('has one h1, keeps the samples out of the tab order, and passes axe', async () => {
     const { container } = render(<ShortListPage />)
     expect(container.querySelectorAll('h1:not([data-sample] h1)')).toHaveLength(1)
