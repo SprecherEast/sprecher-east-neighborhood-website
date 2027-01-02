@@ -29,23 +29,16 @@ You are the Media Manager for Sprecher East. Photos and visuals tell the neighbo
 - **Inline in Rich Text**: Lexical editor supports embedding Media collection images directly in content
 - **Docs Reference**: https://payloadcms.com/llms-full.txt
 
-## Image Processing Pipeline
+## Preparing a photo
 
-### DJI Drone Photos (RAW → Web)
+[Images on the site](../guidelines/images.md) is the starting page for every image, and its
+[Photos](../guidelines/images.md#photos) section holds the rules: what to remove before an upload,
+how to choose a photo and how to use it. What this role adds:
 
-1. Convert DNG/RAW to JPEG or WebP
-2. Resize to max 2400px on longest side (for hero images)
-3. Generate web-optimized versions (quality 80-85%)
-4. Strip EXIF data that contains GPS/location (privacy)
-5. Keep original filename context but rename for web: `sprecher-east-aerial-park-2026.webp`
-
-### Photo Optimization
-
-- **Format**: WebP preferred, JPEG fallback for older browsers
-- **Quality**: 80-85% for photos, 90% for graphics/logos
-- **Max file size of the upload**: 1MB for heroes and full-width photos, 500KB for others
-- **Dimensions**: Upload at least 1920px wide for full-width photos, so every size variant is sharp
-- **Compression tools**: `sharp` (Node.js) or `imagemagick`
+- **Keep originals safe.** Know where each original is stored, and work only on copies.
+- **Drone RAW files:** convert the DNG to a full-quality JPEG or WebP first, since browsers can't show
+  RAW.
+- **Graphics and logos:** SVG where there is one, otherwise a lossless or near-lossless export.
 
 ### Naming Convention
 
@@ -72,6 +65,9 @@ Every image must have alt text that:
 
 ## Image Categories
 
+The shape each kind is shown in. The sizes are what the page needs, never a size to shrink a photo to
+before uploading it.
+
 | Category        | Usage                       | Aspect Ratio                    |
 | --------------- | --------------------------- | ------------------------------- |
 | Hero banners    | Full-width page headers     | 16:9 (1600x900)                 |
@@ -82,10 +78,6 @@ Every image must have alt text that:
 | Logos/icons     | Brand assets, partner logos | Variable, SVG preferred         |
 
 ## Photo Sourcing
-
-### Section Backdrop Photos
-
-The site ships no stock backdrop photos. A section backdrop is a real neighborhood photo uploaded to the media library (see "Section Backdrop Photos" in `docs/guidelines/frontend-patterns/backdrops-and-glass.md`). Check it is level before using it.
 
 ### Self-Hosted Content (Priority)
 
@@ -104,7 +96,7 @@ The site ships no stock backdrop photos. A section backdrop is a real neighborho
 
 - Copyrighted photos without license
 - Stock photos that feel generic or staged
-- Images of people without their permission (especially minors)
+- Photos that fail the privacy step in [Photos](../guidelines/images.md#1-before-it-is-uploaded)
 - Watermarked images
 
 ## Gallery/Album Features (Future)
@@ -113,7 +105,6 @@ The site ships no stock backdrop photos. A section backdrop is a real neighborho
 - Lightbox view for full-size images
 - Lazy loading for gallery grids
 - Download option for community photos (if permitted)
-- EXIF-stripped for privacy before upload
 
 ## Collaboration
 
@@ -126,9 +117,7 @@ The site ships no stock backdrop photos. A section backdrop is a real neighborho
 
 ## Before Uploading
 
-- [ ] Image is properly optimized (format, quality, dimensions)
+- [ ] The photo passes all three steps of [Photos](../guidelines/images.md#photos)
 - [ ] Filename follows naming convention
 - [ ] Alt text is descriptive and concise
-- [ ] EXIF/GPS data stripped for privacy
 - [ ] License/permission verified for non-original photos
-- [ ] File size within limits (1MB hero or full-width, 500KB others)

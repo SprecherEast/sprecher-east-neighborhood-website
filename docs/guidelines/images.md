@@ -1,4 +1,83 @@
-# Images made for the site
+# Images on the site
+
+The starting page for anyone, person or AI agent, who adds, makes, edits or places an image. Find
+your image in the table, then follow its rules in order. Each rule has one home; this page links to
+the ones that live elsewhere.
+
+## Start here
+
+| Your image                                           | Follow                                                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A photo we took, or a neighbor gave us               | [Photos](#photos), all three steps                                                                                                                                     |
+| A photo from somewhere else                          | [Its license and credit](../../intelligence/images.md) first, then [Photos](#photos)                                                                                   |
+| A photo inside an article                            | [Photos](#photos); the item's own illustration stays its main picture                                                                                                  |
+| A faded photo behind a page                          | [Photos](#photos), then rule 14 [below](#images-made-for-the-site); the parts to build it with are in [photo surfaces](../../src/platform/ui/photo-surfaces/README.md) |
+| The homepage's opening photo                         | [Photos](#photos), then [decision 0034](../architecture/decisions/0034-homepage-opens-on-one-photo.md)                                                                 |
+| An illustration for a post or an event, or a graphic | [Images made for the site](#images-made-for-the-site), with the [`make-illustration`](../../.agents/skills/make-illustration/SKILL.md) skill                           |
+| The size, sharpness or weight of what a visitor gets | `src/imageQualities.js` and `next.config.js` (the copies sent to a screen), `src/platform/payload/media.ts` (the sizes made on upload)                                 |
+
+Why the photo rules are what they are:
+[decision 0033](../architecture/decisions/0033-real-neighborhood-photos.md).
+
+## Photos
+
+For every real photo on the site. Summary of the owner's direction (2027-01-01, voice call, recorded
+on #2281): real pictures of the neighborhood make the site feel like home, as long as they respect
+the people who live here and are placed with a purpose.
+
+### 1. Before it is uploaded
+
+The media library and this repository are both public, and the file is stored as it was uploaded, so
+everything private is gone **before** the upload. Showing a photo small, or cropping it on the page,
+hides nothing: anyone can open the file itself.
+
+- **Keep the original.** The photo as it came from the camera is never overwritten, shrunk or
+  deleted. Work on a copy. The original stays in private storage, never in the library or the
+  repository.
+- **Nobody recognizable without their permission.** Choose a photo with no people, or crop them out.
+  If people must stay, the uploaded file itself is so small that no face can be made out, however
+  far someone zooms in. A child is never recognizable.
+- **Nothing that identifies a home or a person.** Remove house numbers, license plates, names and
+  anything else that points to someone. If it can't be removed cleanly, use another photo.
+- **No location data.** Strip the metadata from the copy; phones and drones write the exact spot
+  into the file.
+- **Edit honestly.** Straighten, crop, and remove what identifies someone. Never change what the
+  place looks like ([editorial integrity](editorial-integrity.md)).
+- **Upload the copy at full quality.** Don't shrink or compress it to save space: the site makes the
+  lighter copies itself. What a visitor gets is fully sharp on a 1920 x 1080 screen; only detail
+  beyond that is compressed away.
+
+### 2. Choosing it
+
+- **It shows what the page is about.** The same place and the same season: a page on a park shows
+  that park, a page on winter shows winter. A photo that only looks nice is not a reason to use it.
+- **It looks good:** level, sharp, well lit, one clear subject
+  ([how to judge it](../../intelligence/images.md#it-must-look-good)).
+- **No duplicates.** Compare it with the other photos in hand, the media library and the pictures
+  already on the site. Of several near-identical shots, the best one is used and the rest stay out
+  of the library.
+- **One photo, one place.** A photo used on one page isn't used again on another. An item's card and
+  link preview count as the same place as its page.
+
+### 3. Using it
+
+- **In an article:** real photos can sit inside an open article, next to the words they show. They
+  add to the item's own illustration and never replace it, unless the owner says so.
+- **As a backdrop:** subtle, with a crop chosen on purpose so the photo's shapes support the design
+  around it, never a photo dropped in to fill a space. Rule 14 [below](#images-made-for-the-site)
+  is the full rule.
+- **A new look is agreed first.** The owner sees one finished sample of a new way to show photos
+  before it is used on other pages.
+- **Words for people who can't see it.** A photo in an article has alt text that says what it shows;
+  a backdrop is decoration and has an empty one. [Credit](../../intelligence/images.md#credit-it)
+  the photographer.
+- **Check it where it is shown,** on a phone and a desktop, in light and dark, before and after it
+  is published.
+
+An AI agent places a photo the same way as an illustration: from the approved library, as
+"Where an agent's pictures come from" says [below](#images-made-for-the-site).
+
+## Images made for the site
 
 Applies to every illustration, graphic or edited picture we make and publish, whether it ships in
 a code change or goes into the CMS. Summary of the owner's direction (2026-11-07, recorded on #812):

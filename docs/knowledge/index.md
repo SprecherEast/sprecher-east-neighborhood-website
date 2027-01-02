@@ -2,6 +2,8 @@
 
 Notes load when the work reads, writes or edits their files ([0019](../architecture/decisions/0019-knowledge-layer.md)). For work that opens no file, run `npm run agent-context -- --for <file>` and read what it lists ([why](../guidelines/writing-rules.md#loading-caveat)).
 
+Any image (photo, backdrop, illustration): start at [images on the site](../guidelines/images.md).
+
 ## Notes
 
 - [Events](../../src/modules/events/README.md): calendar, listings, this week, official meetings.

@@ -38,6 +38,8 @@ that supersedes the old one; don't edit history.
 | [0030](0030-publisher-after-separate-review.md)              | The site's publisher publishes only after a separate review         | 2026-12-15 | Proposed; runs 0024's rule; 6 amended by 0031    |
 | [0031](0031-publisher-live-check-and-report.md)              | The publisher checks its items live; reports list its decisions     | 2026-12-15 | Proposed; adds to 0030                           |
 | [0032](0032-standing-permission-daily-run.md)                | The daily run publishes routine items on a standing permission      | 2026-12-28 | Proposed; extends 0025, amends 0027, 0029        |
+| [0033](0033-real-neighborhood-photos.md)                     | Real photos: originals kept, private details out before the upload  | 2027-01-01 | Accepted; the look in articles is open           |
+| [0034](0034-homepage-opens-on-one-photo.md)                  | The homepage opens on one photo; no carousel until needed           | 2027-01-01 | Accepted; the look is open                       |
 
 Template for a new record: **Context** (the problem and the forces), **Decision**, **Consequences**
 (what gets easier, what gets harder), **Links** (issues, PRs, sources).

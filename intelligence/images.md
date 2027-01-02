@@ -1,15 +1,18 @@
-# Choosing an image for a story or event
+# Choosing a photo for a story or event
 
-Every published story and event gets one main image. An editor picks it today; an agent that
-suggests one follows the same rules. If no photo meets all of them, leave the image empty and say
-so in the review notes. A missing image is better than a wrong one.
+The main image of every published story and event is its own illustration
+([images on the site](../docs/guidelines/images.md), the starting page for every image). This page is
+for a real photo that goes with a story or event: whether we may use it, whether it is good enough
+and how to credit it. What to remove before an upload and how to place it are in
+[Photos](../docs/guidelines/images.md#photos). If no photo meets all the rules, use none and say so
+in the review notes. A missing photo is better than a wrong one.
 
 ## It must be real and free to use
 
 - **A real photo.** Never an AI-generated or drawn image, even a realistic one: readers take a
-  photo next to local news as a picture of the real thing. The exception is an illustration the
-  owner asked for (event and explainer heroes in the site's drawn style): it is reviewed under
-  [Images made for the site](../docs/guidelines/images.md) first.
+  photo next to local news as a picture of the real thing. The item's own illustration, in the
+  site's drawn style, is not a photo and has
+  [its own rules](../docs/guidelines/images.md#images-made-for-the-site).
 - **Free to use, with a license we can name.** CC0, public domain, CC BY or CC BY-SA, for example
   from Wikimedia Commons, or our own photo, or one used with written permission. Check the license
   on the file's own page, not on a page that reuses it.
