@@ -27,7 +27,7 @@ const rateField = (key: BillBody): NumberField => ({
   type: 'number',
   label: BILL_BODY_NAMES[key],
   min: 0,
-  max: 100,
+  max: BILL_SHARE_LIMITS.rate,
   admin: { width: '25%', step: 0.0001 },
 })
 
@@ -112,8 +112,8 @@ export const BillShareBlockConfig: Block = {
               name: 'year',
               type: 'number',
               required: true,
-              min: 2000,
-              max: 2100,
+              min: BILL_SHARE_LIMITS.earliestYear,
+              max: BILL_SHARE_LIMITS.latestYear,
               admin: { width: '20%', description: 'The budget year: 2027.' },
             },
             {
@@ -156,6 +156,16 @@ export const BillShareBlockConfig: Block = {
           fields: BILL_BODIES.map(rateField),
         },
         editorialLinkFields({ labelExample: 'City tax detail' }),
+        {
+          name: 'sources',
+          type: 'array',
+          label: 'More sources',
+          labels: { singular: 'Source', plural: 'Sources' },
+          maxRows: BILL_SHARE_LIMITS.sources,
+          validate: rowsBetween(0, BILL_SHARE_LIMITS.sources, 'sources'),
+          admin: { description: 'Where the other rates are from, listed after the link above.' },
+          fields: [editorialLinkFields({ labelExample: 'Dane County budget' })],
+        },
       ],
     },
     {

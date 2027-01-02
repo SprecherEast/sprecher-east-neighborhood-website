@@ -219,6 +219,11 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   a block's words, formatting kept (`domain/replaceText.ts`): words found zero or several times, across
   formatting, in a link, as part of a longer word or number (`can` in `can’t` too), or in a `[picture: name]` line refuse the
   call. It is plain text, isn't sent with `bodyMarkdown`, and always needs his word.
+  `billRates` (#2285) takes a post's tax bill, one budget year at a time:
+  `{ year, schools?, city?, county?, matc?, sources?, note? }`, each rate in dollars per $1,000 of assessed
+  value and up to 6 sources `{ label, url }`, which replace that year's list; a null `note` takes off the word that marks the year as not final. Only what is named changes
+  (`domain/billRates.ts`). A text without exactly one bill, a year it doesn't have, and a call that
+  would change nothing are refused. It isn't sent with `bodyMarkdown`, and always needs his word.
   `addToPending: true`, beside `changes`, adds to a revision already pending. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.

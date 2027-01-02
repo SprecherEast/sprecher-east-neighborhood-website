@@ -63,6 +63,10 @@ describe('factTabsToJsx and importFactTabsTag', () => {
           city: 7.0141,
           linkLabel: 'City tax detail',
           linkUrl: 'https://example.org/tax',
+          sources: [
+            { linkLabel: 'County budget', linkUrl: 'https://example.org/county' },
+            { linkLabel: 'College levy', linkUrl: 'https://example.org/college' },
+          ],
         },
         { year: 2027, label: '2027 rates', note: 'proposed', averageHome: 500300, city: 6.93 },
       ],
@@ -76,6 +80,14 @@ describe('factTabsToJsx and importFactTabsTag', () => {
     expect(factTabsToJsx(back as never)).toBe(tag)
     const shown = toFactTabsProps(back as never).tabs[0]?.panel.at(-1)
     expect(shown).toMatchObject({ kind: 'billShare' })
+    // A year's further sources travel too; a year with none writes none (#2285)
+    const [written] = JSON.parse(tag.replace(/^<FactTabs tabs=\{/, '').replace(/\} \/>$/, ''))
+    const { years } = written.panel.at(-1)
+    expect(years[0].sources).toEqual([
+      { label: 'County budget', href: 'https://example.org/county' },
+      { label: 'College levy', href: 'https://example.org/college' },
+    ])
+    expect(years[1]).not.toHaveProperty('sources')
   })
 
   it('refuses a whole tax bill with a rate that is not a number above zero', () => {

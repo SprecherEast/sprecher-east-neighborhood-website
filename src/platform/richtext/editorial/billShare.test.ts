@@ -38,6 +38,26 @@ describe('toBillShareProps', () => {
     })
   })
 
+  it('reads a year’s further sources in their order, without one whose address is not a link (#2285)', () => {
+    const { years } = toBillShareProps(
+      stored([
+        year({
+          sources: [
+            { linkLabel: 'County budget', linkUrl: 'https://example.org/county' },
+            { linkLabel: 'Bad', linkUrl: 'javascript:x' },
+            { linkLabel: 'Our note', linkUrl: '/contact' },
+          ],
+        }),
+        year({ year: 2027 }),
+      ]),
+    )
+    expect(years[0]?.sources).toMatchObject([
+      { label: 'County budget', href: 'https://example.org/county' },
+      { label: 'Our note', href: '/contact' },
+    ])
+    expect(years[1]?.sources).toEqual([])
+  })
+
   it('reads a year’s note for under its switch, and none when it is empty', () => {
     const { years } = toBillShareProps(
       stored([year({ note: ' proposed ' }), year({ year: 2027, note: '  ' })]),
