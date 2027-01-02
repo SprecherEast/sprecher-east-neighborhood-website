@@ -186,6 +186,19 @@ export const MAIN_GROUPS = [
 
 export type MainName = (typeof MAIN_GROUPS)[number]['components'][number]['name']
 
+/**
+ * The ones the first page shows, to keep it short; each is on its group's page too. Two that sit side
+ * by side on a computer are about as tall as each other, so neither leaves an empty space.
+ */
+export const FIRST_SHOWN: readonly MainName[] = [
+  'Button',
+  'Badge',
+  'Card',
+  'Image',
+  'Tabs',
+  'Alert',
+]
+
 /** What could happen to some components of the kit */
 export type Change = {
   pieces: readonly string[]
@@ -254,8 +267,11 @@ export const NOT_LISTED: readonly ChangeGroup[] = [
   },
 ]
 
-/** The address of a group on the page */
-export const groupId = (title: string): string => title.toLowerCase().replaceAll(/[^a-z]+/g, '-')
+/** Every main component, whichever group it is in */
+export const MAIN_COMPONENTS = MAIN_GROUPS.flatMap(({ components }) => [...components])
+
+/** The id of a group (its page under `/showcase/` and its link on the first page) or of a component's card */
+export const idOf = (title: string): string => title.toLowerCase().replaceAll(/[^a-z]+/g, '-')
 
 /** How many pieces a list of entries holds */
 export const countPieces = (entries: readonly { pieces: readonly string[] }[]): number =>

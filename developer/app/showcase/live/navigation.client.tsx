@@ -8,10 +8,11 @@ import { OnThisPage } from '@/platform/ui/OnThisPage.client'
 import { Tabs } from '@/platform/ui/Tabs.client'
 import { Text } from '@/platform/ui/Text'
 
-import { MAIN_GROUPS, groupId } from '../shortList'
+import { MAIN_GROUPS, idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
-const HERE = `#${groupId('Navigation')}`
+/** The components on the same page as these samples */
+const ON_THIS_PAGE = MAIN_GROUPS.find(({ title }) => title === 'Navigation')?.components ?? []
 
 export function LiveMenu() {
   return (
@@ -33,7 +34,10 @@ export function LiveMenu() {
             key={screen}
             label="Resources"
             layout={screen}
-            items={RESOURCE_GROUPS.slice(0, links).map(({ label }) => ({ href: HERE, label }))}
+            items={RESOURCE_GROUPS.slice(0, links).map(({ label }) => ({
+              href: `#${idOf('Menu')}`,
+              label,
+            }))}
           />
         </div>
       )}
@@ -89,16 +93,16 @@ export function LiveContents() {
       name="Table of contents"
       settings={{
         // Fewer than three headings need no table of contents, so the component draws none
-        links: { kind: 'number', label: 'Links', min: 3, max: MAIN_GROUPS.length, start: 4 },
+        links: { kind: 'number', label: 'Links', min: 3, max: ON_THIS_PAGE.length, start: 4 },
       }}
     >
       {({ links }) => (
         <OnThisPage
           key={links}
           className="w-full"
-          sections={MAIN_GROUPS.slice(0, links).map(({ title }) => ({
-            id: groupId(title),
-            text: title,
+          sections={ON_THIS_PAGE.slice(0, links).map(({ name }) => ({
+            id: idOf(name),
+            text: name,
             level: 2,
           }))}
         />
@@ -149,7 +153,7 @@ export function LiveLoadMore() {
           status={state === 'done' ? 'idle' : state}
           autoLoad={false}
           onLoadMore={still}
-          fallbackHref={HERE}
+          fallbackHref={`#${idOf('Load more')}`}
           className="mt-0"
         />
       )}

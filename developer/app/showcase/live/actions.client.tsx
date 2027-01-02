@@ -7,7 +7,7 @@ import { Button } from '@/platform/ui/Button'
 import { Link } from '@/platform/ui/Link'
 import { Text } from '@/platform/ui/Text'
 
-import { groupId } from '../shortList'
+import { idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
 export function LiveButton() {
@@ -78,7 +78,7 @@ export function LiveLink() {
     >
       {({ look, icon }) => (
         <Link
-          href={`#${groupId('Actions and text')}`}
+          href={`#${idOf('Link')}`}
           variant={look}
           size="sm"
           icon={icon ? <ArrowRight /> : undefined}

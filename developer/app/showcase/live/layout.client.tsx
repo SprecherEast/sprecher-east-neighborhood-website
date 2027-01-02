@@ -14,10 +14,10 @@ import { Section } from '@/platform/ui/Section'
 import { Text } from '@/platform/ui/Text'
 
 import grooveAndGlide from '../pictures/groove-and-glide.jpg'
-import { groupId } from '../shortList'
+import { idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
-const HERE = `#${groupId('Page layout')}`
+const HERE = `#${idOf('Page header')}`
 
 export function LiveCard() {
   return (
@@ -61,7 +61,7 @@ export function LiveCard() {
             </CardMedia>
           )}
           <CardBody>
-            <CardTitle as="h3" className="mb-2">
+            <CardTitle as="h2" className="mb-2">
               Groove &amp; Glide at Door Creek Park, Jan 22
             </CardTitle>
             {details && (
