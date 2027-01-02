@@ -23,6 +23,7 @@ export function fakeEvent(
   const base = {
     title: fields.slug,
     createdAt: fields.date,
+    publishedAt: null,
     timeStart: null,
     timeEnd: null,
     cancelled: false,

@@ -165,7 +165,7 @@ test.describe('A timeline', () => {
         await hydrated(tab)
         await tab.click()
         const panel = page.getByRole('tabpanel')
-        await expect(panel.getByText(`Closed in ${month}`)).toBeVisible()
+        await expect(panel.getByRole('heading', { name: `Closed in ${month}` })).toBeVisible()
         await testInfo.attach(`timeline-tab-${month.toLowerCase()}-${width}.png`, {
           body: await page.getByRole('tablist').locator('..').screenshot(),
           contentType: 'image/png',

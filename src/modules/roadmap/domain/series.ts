@@ -1,4 +1,5 @@
-import { siteDate } from './stats'
+import { siteDay } from '@/platform/lib/timezone'
+
 import type { Plan, PlanIssue } from './types'
 
 const DAY_MS = 86_400_000
@@ -18,7 +19,7 @@ export type DaySeries = {
 
 /** The last `count` days on the site's calendar, oldest first, ending today (whatever the clock in UTC says) */
 export function lastDays(now: Date, count: number): string[] {
-  const today = Date.parse(siteDate(now))
+  const today = Date.parse(siteDay(now))
   return Array.from({ length: count }, (_, i) =>
     new Date(today - (count - 1 - i) * DAY_MS).toISOString().slice(0, 10),
   )
@@ -35,12 +36,12 @@ export function groupSeries(issues: PlanIssue[], now: Date, count: number): DayS
   const counted = issues
     .filter((issue) => issue.state !== 'not-planned')
     .map((issue) => ({
-      created: issue.createdAt ? siteDate(new Date(issue.createdAt)) : BEFORE_ALL,
+      created: issue.createdAt ? siteDay(new Date(issue.createdAt)) : BEFORE_ALL,
       closed:
         issue.state !== 'done'
           ? null
           : issue.closedAt
-            ? siteDate(new Date(issue.closedAt))
+            ? siteDay(new Date(issue.closedAt))
             : BEFORE_ALL,
     }))
 

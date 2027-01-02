@@ -36,7 +36,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 
 ## Shared pieces it uses
 
-- Kit: `Card`, `Disclosure`, `ProgressBar`, `Badge`, `EmptyState`, `Button`, `Link`, `Text`, `AreaChart`, `HeatMap`, `PeriodNav`; `formatDateTime` and the site timezone from `src/platform/lib`; `notIndexed` from `src/platform/seo`.
+- Kit: `Card`, `Disclosure`, `ProgressBar`, `Badge`, `EmptyState`, `Button`, `Link`, `Text`, `AreaChart`, `HeatMap`, `PeriodNav`; `formatDateTime` and the day in the site's time zone (`siteDay`) from `src/platform/lib`; `notIndexed` from `src/platform/seo`.
 - Where it meets other business areas: none. The routes in `src/app/(frontend)/roadmap/` compose it.
 
 ## Rules and the tests that protect them

@@ -1,4 +1,5 @@
-import { siteDate } from './stats'
+import { siteDay } from '@/platform/lib/timezone'
+
 import type { PlanIssue } from './types'
 
 /*
@@ -19,9 +20,9 @@ export type Picks = Record<Scope, string[]>
 /** The days an issue was opened and finished on, on the site's calendar; an issue decided against has neither */
 function issueDays(issue: PlanIssue): string[] {
   if (issue.state === 'not-planned') return []
-  const opened = issue.createdAt ? [siteDate(new Date(issue.createdAt))] : []
+  const opened = issue.createdAt ? [siteDay(new Date(issue.createdAt))] : []
   const finished =
-    issue.state === 'done' && issue.closedAt ? [siteDate(new Date(issue.closedAt))] : []
+    issue.state === 'done' && issue.closedAt ? [siteDay(new Date(issue.closedAt))] : []
   return [...opened, ...finished]
 }
 
@@ -41,7 +42,7 @@ export function activityByDay(issues: readonly PlanIssue[]): Record<string, DayC
     if (issue.state === 'not-planned') continue
     const bump = (iso: string | null, kind: keyof DayCount) => {
       if (!iso) return
-      const day = siteDate(new Date(iso))
+      const day = siteDay(new Date(iso))
       activity[day] ??= { finished: 0, opened: 0 }
       activity[day][kind] += 1
     }

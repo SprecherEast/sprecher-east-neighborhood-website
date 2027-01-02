@@ -27,10 +27,19 @@ export function siteTimeZoneLabel(): string {
 
 /**
  * The calendar day (`YYYY-MM-DD`) it is at `now` in the site's time zone. The browser has no access to
- * the site's setting, so a client component passes the zone the server gave it.
+ * the site's setting, so a client component passes the zone the server gave it. It is put together from
+ * its parts because browsers don't agree on how any one locale writes a whole date.
  */
-export const siteDay = (now: Date = new Date(), timeZone: string = SITE_TIMEZONE): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
+export function siteDay(now: Date = new Date(), timeZone: string = SITE_TIMEZONE): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const part = (type: 'year' | 'month' | 'day') => parts.find((p) => p.type === type)?.value
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
 
 /**
  * Returns an ISO string representing the start of today in the site timezone.

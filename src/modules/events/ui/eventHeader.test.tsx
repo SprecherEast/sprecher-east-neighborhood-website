@@ -21,6 +21,7 @@ const event: EventDetail = {
   title: 'Fall potluck',
   date: '2026-11-02T00:00:00.000Z',
   createdAt: '2026-10-01T12:00:00.000Z',
+  publishedAt: null,
   timeStart: '6:00 PM',
   timeEnd: '8:00 PM',
   cancelled: false,

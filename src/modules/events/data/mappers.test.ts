@@ -115,6 +115,7 @@ describe('toEventDetail', () => {
       registrationUrl: 'https://example.com/register',
       content: null,
       createdAt: '2026-10-01T12:00:00.000Z',
+      publishedAt: null,
       meta: { title: 'Potluck', description: 'A potluck', image },
     })
   })

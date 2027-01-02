@@ -1,11 +1,12 @@
 import type { PayloadRequest } from 'payload'
 
 import { documentHref } from '@/platform/lib/documentHref'
-import type {
-  PublishedMilestone,
-  PublishedTimeline,
-  PublishedTimelines,
-  TimelineCollection,
+import {
+  type PublishedMilestone,
+  type PublishedTimeline,
+  type PublishedTimelines,
+  type TimelineCollection,
+  timelineDatesFrom,
 } from '@/platform/lib/publishedTimeline'
 import type { TimelineEntry } from '@/platform/richtext/editorial/timeline'
 import { isSettled } from '@/platform/richtext/editorial/timelineStatus'
@@ -52,7 +53,7 @@ export const publishedTimelinesOf =
     for (;;) {
       const { docs } = await nextBatch(req, collection, after)
       for (const doc of docs) {
-        const published = (doc.publishedAt ?? doc.createdAt).slice(0, 10)
+        const published = timelineDatesFrom(doc).slice(0, 10)
         const entries = timelineEntriesIn(toRichTextValue(doc.content), published)
         if (entries.length > 0) {
           timelines.push({

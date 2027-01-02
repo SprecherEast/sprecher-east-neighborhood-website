@@ -1,4 +1,4 @@
-import { SITE_TIMEZONE } from '@/platform/lib/timezone'
+import { siteDay } from '@/platform/lib/timezone'
 
 import type { Plan, PlanIssue } from './types'
 
@@ -43,17 +43,13 @@ export function issueProgress(issues: PlanIssue[], now: Date): IssueProgress {
   }
 }
 
-/** A date as `yyyy-mm-dd` on the site's calendar, whatever the server's clock zone */
-export const siteDate = (date: Date) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TIMEZONE }).format(date)
-
 /**
  * Whole days from today to a milestone's due date (negative when it has passed). Today is the
  * calendar date in the site timezone, and a due date is a day, stored as midnight UTC, so the clock
  * time never moves the answer.
  */
 export function dueIn(dueOn: string, now: Date): number {
-  return Math.round((Date.parse(dueOn.slice(0, 10)) - Date.parse(siteDate(now))) / DAY_MS)
+  return Math.round((Date.parse(dueOn.slice(0, 10)) - Date.parse(siteDay(now))) / DAY_MS)
 }
 
 /**

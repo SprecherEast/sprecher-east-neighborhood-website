@@ -178,7 +178,16 @@ export const MAIN_GROUPS = [
       {
         name: 'Rich text',
         purpose: 'An article as the editor wrote it.',
-        pieces: ['RichText', 'Code', 'CodeBlock', 'Steps', 'Timeline', 'OutcomeFork', 'DiagramKey'],
+        pieces: [
+          'RichText',
+          'Code',
+          'CodeBlock',
+          'Steps',
+          'Timeline',
+          'TimelineList',
+          'OutcomeFork',
+          'DiagramKey',
+        ],
       },
     ],
   },

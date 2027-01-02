@@ -5,6 +5,7 @@ import React from 'react'
 
 import { ForumPrompt, getForumUrl } from '@/modules/site/server'
 import { documentHref } from '@/platform/lib/documentHref'
+import { timelineDatesFrom } from '@/platform/lib/publishedTimeline'
 import { articleColumnClass, splitLeadingWideBlocks } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
@@ -65,7 +66,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   ])
 
   // The day its timelines' dates are read from, as the follow-ups list reads them (#2284)
-  const published = post.publishedAt ?? post.createdAt
+  const published = timelineDatesFrom(post)
   const textClassName = articleColumnClass(post.content)
   // A picture floats beside text, so an article that opens with a row of cards shows them first and
   // the picture starts beside the text after them (#1023)

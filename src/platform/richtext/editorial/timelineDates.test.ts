@@ -57,12 +57,27 @@ describe('the day a timeline’s date label means', () => {
       'Jan 12 and later',
       'Jan 12 until further notice',
       'Jan 12+',
+      'Jan 12 & later',
+      'No sooner than Jan 12',
+      'Not until Jan 12',
+      'As early as Jan 12',
+      'Jan 12 at the earliest',
+      'Jan 12 until repaired',
+      'Jan 12 to TBD',
+      'Jan 12 – TBD',
     ]) {
       expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
     }
-    for (const label of ['From March 2027', 'Not before March 2027']) {
+    for (const label of ['From March 2027', 'Since March', 'March 2027 until repaired']) {
       expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
     }
+  })
+
+  it('looks once the month, season or year a milestone comes after is over', () => {
+    const waits = (label: string) => daysOfLabel(label, PUBLISHED)
+    expect(waits('After January')).toEqual({ lookOn: '2027-01-31', until: null })
+    expect(waits('After spring 2027')).toEqual({ lookOn: '2027-05-31', until: null })
+    expect(waits('After 2027')).toEqual({ lookOn: '2027-12-31', until: null })
   })
 
   it('takes a date just before the post went up as that year’s, and an older one as next year’s', () => {
@@ -90,6 +105,7 @@ describe('the day a timeline’s date label means', () => {
     '1/12/2027',
     'Spring 2027 – Fall 2027',
     'Spring or summer 2027',
+    'Dec 2026 – Spring',
     '2027–2028',
   ])('reads no day in "%s"', (label) => {
     expect(daysOfLabel(label, PUBLISHED)).toBeNull()

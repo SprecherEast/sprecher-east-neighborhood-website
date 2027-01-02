@@ -21,6 +21,17 @@ export type PublishedMilestone = {
   days: { lookOn: string; until: string | null } | null
 }
 
+/**
+ * The moment (ISO) an item's dates with no year are read from, on its page and in the follow-ups list:
+ * when it was added, or published if that is earlier. A later publish date is not used, because saving
+ * an event can renew it, which would carry its passed dates into the next year.
+ */
+export const timelineDatesFrom = (item: {
+  createdAt: string
+  publishedAt?: string | null
+}): string =>
+  item.publishedAt && item.publishedAt < item.createdAt ? item.publishedAt : item.createdAt
+
 /** One published item's milestones, in reading order, with the path neighbors open it at. */
 export type PublishedTimeline = {
   collection: TimelineCollection

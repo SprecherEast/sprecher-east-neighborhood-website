@@ -51,8 +51,8 @@ follow-up, not only a timeline's dates.
   handled, stays. So when an editor takes a wrong link out of a timeline, the follow-up's address is
   corrected in Admin or with `saveFollowUps`. A date it can't read is due at once, so someone sets
   the day to look.
-- **A date without a year** is read from the day the item was published: the first such day from a
-  month before. One added to an item more than a year old needs its year.
+- **A date without a year** is read from the day the item was added, or published if that was earlier: the
+  first such day from a month before. One added to an item that is months old needs its year.
 - **An item unpublished over the hour loses its timeline's follow-ups,** and a date reworded becomes
   a new one. Published again, or after the change, each date not settled is open anew, a handled one
   too.

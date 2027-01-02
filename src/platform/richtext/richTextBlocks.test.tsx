@@ -113,7 +113,7 @@ describe('richTextBlocks', () => {
     const tabs = [{ value: '1', label: 'Closure', panel: [timeline] }]
     const facts = { blockType: 'factTabs', tabs } as FactTabsFields
     const { props } = richTextBlocks.factTabs(argsFor(facts, published))
-    expect(props.tabs[0]?.panel[0]).toMatchObject({ entries: [{ days }] })
+    expect(props.tabs[0]?.panel[0]).toMatchObject({ timeline: { entries: [{ days }] } })
   })
 
   it('draws steps, key facts and an outcome fork in the middle column, from plain props', () => {

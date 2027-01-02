@@ -1,5 +1,6 @@
+import { siteDay } from '@/platform/lib/timezone'
+
 import { lastDays } from './series'
-import { siteDate } from './stats'
 
 /*
  * Which days the activity map shows. Step 0 is the rolling four weeks ending today; step 1 is the
@@ -24,7 +25,7 @@ const monthIndex = (day: string) => {
 
 export function mapWindow(now: Date, step: number): MapWindow {
   if (step <= 0) return { days: lastDays(now, ROLLING_DAYS), title: 'Last four weeks' }
-  const index = monthIndex(siteDate(now)) - step
+  const index = monthIndex(siteDay(now)) - step
   const year = Math.floor(index / 12)
   const month = index % 12
   const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
@@ -42,5 +43,5 @@ export function mapWindow(now: Date, step: number): MapWindow {
 /** The furthest step back that still holds data, given the first day any issue has; 0 when there is none */
 export function earliestStep(now: Date, since: string | null): number {
   if (!since) return 0
-  return Math.max(0, monthIndex(siteDate(now)) - monthIndex(since))
+  return Math.max(0, monthIndex(siteDay(now)) - monthIndex(since))
 }

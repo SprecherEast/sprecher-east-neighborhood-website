@@ -63,6 +63,18 @@ describe('a timeline’s marks on a day', () => {
     expect(on('2027-01-10', ['Jan 9', 'conditional'])).toEqual(['past'])
   })
 
+  it('waits for the whole of what a milestone comes after', () => {
+    expect(on('2027-01-10', ['After January', 'later'])).toEqual(['next'])
+    expect(on('2027-02-01', ['After January', 'later'])).toEqual(['begun'])
+  })
+
+  it.each(['No sooner than Jan 12', 'Jan 12 until repaired', 'Dec 31 – TBD', 'Dec 2026 – Spring'])(
+    'never calls "%s" past, which names no last day',
+    (label) => {
+      expect(on('2027-08-08', [label, 'later'])[0]).not.toBe('past')
+    },
+  )
+
   it('gives no word to what has started and names no end', () => {
     expect(on('2027-01-12', ['After Jan 12', 'next'])).toEqual(['next'])
     expect(on('2027-01-13', ['After Jan 12', 'next'], ['Jan 20', 'later'])).toEqual([
