@@ -15,6 +15,7 @@ import type {
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { FollowUpStore } from './followUpPorts'
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
 import type { ReviewDesks } from './reviewDesks'
@@ -520,7 +521,8 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
  * categories as a visitor reads them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
  * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
- * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).
+ * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935); and the
+ * follow-ups list of one request (`followUpsFor`, #2284).
  * `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
@@ -545,4 +547,5 @@ export type AgentsAdapter<Storage, Request> = {
   pictureLibraryFor(request: Request): PictureLibrary
   approvedPicturesFor(request: Request): ApprovedPictures
   siteDocuments(storage: Storage, origin: string): SiteDocuments
+  followUpsFor(request: Request): FollowUpStore
 }

@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CARD_PICTURE_SIZES } from '@/platform/ui/layoutSizes'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import type { EventSummary } from '../domain/types'
@@ -201,16 +202,25 @@ describe('EventCard, compact, in a row of cards (#741)', () => {
   })
 })
 
+const picture = {
+  id: 1,
+  url: '/api/media/file/drawing.webp',
+  alt: 'A drawing of the event',
+  width: 1600,
+  height: 900,
+  mimeType: 'image/webp',
+}
+
+describe('EventCard, how large a picture it loads (#2278)', () => {
+  it('asks for a copy as wide as the card, not as wide as the screen', () => {
+    const { container } = render(<EventCard event={{ ...event, image: picture }} />)
+
+    expect(container.querySelector('article img')?.getAttribute('sizes')).toBe(CARD_PICTURE_SIZES)
+  })
+})
+
 describe('EventCard, its picture under the date badge (#1842)', () => {
   it('zooms the picture on hover from its top-left corner, so the drawing moves away from the badge', () => {
-    const picture = {
-      id: 1,
-      url: '/api/media/file/drawing.webp',
-      alt: 'A drawing of the event',
-      width: 1600,
-      height: 900,
-      mimeType: 'image/webp',
-    }
     const { container } = render(<EventCard event={{ ...event, image: picture }} />)
     const img = container.querySelector('article img') as HTMLElement
 

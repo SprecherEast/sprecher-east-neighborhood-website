@@ -121,7 +121,10 @@ isolation check proves it before and after every preview deploy. What holds now:
   included, are present (the deploy runs only after the facts passed). The deploy lists the build's archive, sends it to the server on stdin and never unpacks or runs it, and no job names `production` or calls a privileged workflow, because the
   wrapper's deploy prints values from the release into the public log. A same-repository pull request's
   workflow file is its own copy, so a dishonest change could read the key: the server is the boundary, since
-  the key can run only the wrapper's six actions. The deploy goes through the wrapper only, checks the
+  the key can run only the wrapper's six actions. The sweep's Tailscale identity is the same (#2242): any job
+  in `preview` can ask for it, with any tag, so Tailscale holds the limit: the identity may give only
+  `tag:ci-preview`, which the access rules let reach the server's SSH port only. A deploy grant names `tag:ci`,
+  never `tag:ci-preview`. The deploy goes through the wrapper only, checks the
   archive's size and what it unpacks to before upload, reports "taken down" when the isolation check took a
   preview down, and when the host guards withhold the key (no key line written) reports previews unavailable
   once and never retries. The one comment holds fixed texts, a link and a short commit, never a log line or a

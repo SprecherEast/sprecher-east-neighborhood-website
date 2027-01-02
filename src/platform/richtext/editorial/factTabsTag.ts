@@ -43,9 +43,9 @@ const timelinePicture = z.strictObject({
   block: z.literal('timeline'),
   entries: z.array(entry).min(TIMELINE_LIMITS.minEntries).max(TIMELINE_LIMITS.maxEntries),
 })
-const rate = z.number().positive().max(100)
+const rate = z.number().positive().max(BILL_SHARE_LIMITS.rate)
 const billYear = z.strictObject({
-  year: z.number().int().min(2000).max(2100),
+  year: z.number().int().min(BILL_SHARE_LIMITS.earliestYear).max(BILL_SHARE_LIMITS.latestYear),
   label: text(BILL_SHARE_LIMITS.label),
   note: text(BILL_SHARE_LIMITS.note).optional(),
   averageHome: z.number().positive(),
@@ -54,6 +54,7 @@ const billYear = z.strictObject({
   matc: rate.optional(),
   city: rate.optional(),
   link: link.optional(),
+  sources: z.array(link).max(BILL_SHARE_LIMITS.sources).optional(),
 })
 const billSharePicture = z.strictObject({
   block: z.literal('billShare'),
@@ -144,10 +145,13 @@ export function factTabsFromTag(input: unknown): StoredFactTabs {
           return {
             blockType: 'billShare' as const,
             ...rest,
-            years: years.map(({ link: source, ...year }) => ({
+            years: years.map(({ link: source, sources, ...year }) => ({
               ...year,
               linkLabel: source?.label,
               linkUrl: source?.href,
+              ...(sources
+                ? { sources: sources.map((s) => ({ linkLabel: s.label, linkUrl: s.href })) }
+                : {}),
             })),
           }
         }
@@ -176,11 +180,14 @@ export const factTabsToTag = (props: readonly FactTabProps[]) =>
           ? {
               block: 'billShare',
               intro: item.billShare.intro,
-              years: item.billShare.years.map(({ source, rates, note, ...year }) => ({
+              years: item.billShare.years.map(({ source, sources, rates, note, ...year }) => ({
                 ...year,
                 ...(note ? { note } : {}),
                 ...rates,
                 ...(source ? { link: { label: source.label, href: source.href } } : {}),
+                ...(sources?.length
+                  ? { sources: sources.map(({ label, href }) => ({ label, href })) }
+                  : {}),
               })),
             }
           : {

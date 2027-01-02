@@ -11,6 +11,12 @@ describe('failureKind', () => {
     expect(failureKind(new TypeError('ana@example.com'))).toBe('TypeError')
   })
 
+  it('counts several failures in one, and names each kind once', () => {
+    const busy = () => Object.assign(new Error('ana@example.com'), { code: 'SQLITE_BUSY' })
+    const all = new AggregateError([busy(), busy(), new TypeError('x')], 'ana@example.com')
+    expect(failureKind(all)).toBe('3 failures: Error SQLITE_BUSY, TypeError')
+  })
+
   it('never repeats a code that is not a plain code, or something thrown that is no error', () => {
     const odd = Object.assign(new Error('x'), { code: 'ana@example.com' })
     expect(failureKind(odd)).toBe('Error')

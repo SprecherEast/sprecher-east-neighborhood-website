@@ -124,6 +124,10 @@ Three facts from the installed Next.js 16 docs shape the decision:
    one entry is listed in `experimental.optimizePackageImports` in `next.config.js`, unless
    Next.js already optimizes it by default (`lucide-react`, `date-fns` and others)
    (`node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/optimizePackageImports.md`).
+   The site's own entry files (`index.ts`, `server.ts`) work the same way through `sideEffects` in
+   `package.json` (#2058): it says that only style files do something just by being imported, so a
+   page that takes one component from an entry file doesn't load the others. A file imported only
+   for its effect must be named there, or the build drops it (`src/app/sideEffects.test.ts`).
 7. **The first screen loads first** (#2036). The one largest picture on the first screen gets
    `fetchPriority="high"` (or `loading="eager"`), which the `next/image` docs advise "in most
    cases", and every other picture stays lazy, the default. `preload` is kept for where the docs

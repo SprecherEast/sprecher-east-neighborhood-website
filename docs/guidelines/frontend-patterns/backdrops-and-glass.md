@@ -52,6 +52,12 @@ Frosted glass header that shows content scrolling beneath.
 
 ## Section Backdrop Patterns
 
+Where a backdrop goes is decided by rule 14 of
+[images on the site](../images.md#images-made-for-the-site): behind the whole page, with a crop for
+each screen size. No shared part does all of that yet: `PageBackdrop` covers the top of the page with
+one crop, and the theme work decides how backdrops will look (#1268). The two patterns below put a
+photo behind one section only; they are older, and rule 14 wins where they differ.
+
 ### Pattern: Faded Photo Backdrop
 
 A section background photo at very low opacity — adds warmth and context without competing with content. The photo is felt, not seen.
@@ -100,11 +106,12 @@ A full-bleed section where a photo is visible but tinted with the brand color. M
 
 ## Section Backdrop Photos
 
-The site ships no stock backdrop photos. A section backdrop is a real neighborhood photo uploaded to
-the media library, never a file in `public/images/`. Photos must be level and well presented.
+The site ships no stock backdrop photos. A backdrop is a real neighborhood photo in the media
+library, never a file in `public/images/`, chosen and prepared as [Photos](../images.md#photos) says.
 
 **Photo treatment rules:**
 
 - Use `object-cover` so photos fill their container without distortion
-- Export at 1920px wide, quality 80: backdrops are shown at low opacity and don't need sharpness
+- Upload the photo at full quality: the site sends the lighter backdrop copy itself
+  (`IMAGE_QUALITIES.backdrop`)
 - All backdrop images get `alt=""` (decorative, not informational)

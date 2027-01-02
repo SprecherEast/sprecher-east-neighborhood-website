@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import { EVENT_LOCATION_VALUES } from '@/platform/lib'
+
 import { EVENT_LOCATION_TYPES, formatEventLocationType } from './locationTypes'
 
 describe('EVENT_LOCATION_TYPES', () => {
-  it('lists in person, virtual and hybrid', () => {
-    expect(EVENT_LOCATION_TYPES.map(({ value }) => value)).toEqual([
-      'in-person',
-      'virtual',
-      'hybrid',
-    ])
+  it('labels every value an event can store, each once', () => {
+    expect(EVENT_LOCATION_TYPES.map(({ value }) => value)).toEqual([...EVENT_LOCATION_VALUES])
   })
 })
 

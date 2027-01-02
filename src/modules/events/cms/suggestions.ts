@@ -1,6 +1,11 @@
 import type { PayloadRequest } from 'payload'
 
-import type { EventChanges, EventDraft, SuggestedEvent } from '@/platform/lib'
+import {
+  toEventLocationType,
+  type EventChanges,
+  type EventDraft,
+  type SuggestedEvent,
+} from '@/platform/lib'
 import { payloadSuggestions } from '@/platform/payload/suggestionStore'
 import {
   objectOf,
@@ -15,8 +20,8 @@ import type { EventSuggestions } from '../domain/ports'
 /*
  * Events's binding of the suggestion store (decision 0026 §3.2, #1871): how a suggested event maps
  * onto the `events` collection, in one place. An event's card text is its description and its
- * link-preview text its search-engine description; the day, the times, the place and the
- * registration link are its own fields.
+ * link-preview text its search-engine description; the day, the times, the place, the
+ * registration link and how people take part are its own fields.
  */
 export const eventSuggestions: (req: PayloadRequest) => EventSuggestions = payloadSuggestions<
   SuggestedEvent,
@@ -48,6 +53,7 @@ export const eventSuggestions: (req: PayloadRequest) => EventSuggestions = paylo
       timeStart: textOf(doc.timeStart),
       timeEnd: textOf(doc.timeEnd),
       registrationUrl: textOf(doc.registrationUrl),
+      locationType: toEventLocationType(doc.locationType),
     }
   },
 
@@ -61,6 +67,7 @@ export const eventSuggestions: (req: PayloadRequest) => EventSuggestions = paylo
         ...(changes.registrationUrl !== undefined
           ? { registrationUrl: changes.registrationUrl }
           : {}),
+        ...(changes.locationType !== undefined ? { locationType: changes.locationType } : {}),
       },
       meta: changes.previewSummary !== undefined ? { description: changes.previewSummary } : {},
     })

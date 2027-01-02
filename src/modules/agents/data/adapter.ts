@@ -5,6 +5,7 @@ import { payloadCategoryStore } from '@/platform/payload/categoryStore'
 import { agentAccountsOf } from '../domain/agentAccounts'
 import type { AgentsAdapter, OAuthStores } from '../domain/ports'
 import { createAuthorizationServer } from './oauth/authorizationServer'
+import { payloadFollowUps } from './followUps/followUpStore'
 import { nodeLinkCheck } from './links/linkCheck'
 import { payloadSiteDocuments } from './links/siteDocuments'
 import { payloadClientRegistry, payloadReviewerClients } from './oauth/clients'
@@ -46,7 +47,8 @@ const noAccounts = agentAccountsOf({ find: async () => null })
  * media item past access and matches it against the library's files, read once a pass, and reads
  * where a published page or post of the site lives, for its links to the site (#1976). The approved
  * picture library is read from the release's folder and makes each picture's media item as the
- * server, on the request (#2044, #1935).
+ * server, on the request (#2044, #1935). The follow-ups list is kept past access, on the request of
+ * the tool, job or delete that asks (#2284).
  *
  * No `server-only` guard, here or in the data/ files it loads: `cms.ts` binds the run log from it
  * for `payload.config.ts`, which the Payload command line loads outside Next.js (#1881, #1930).
@@ -75,4 +77,5 @@ export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   pictureLibraryFor: payloadPictureLibrary,
   approvedPicturesFor: (req) => payloadApprovedPictures(req, libraryFiles),
   siteDocuments: payloadSiteDocuments,
+  followUpsFor: payloadFollowUps,
 }

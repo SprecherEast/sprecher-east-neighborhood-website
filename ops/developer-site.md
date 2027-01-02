@@ -3,8 +3,8 @@
 Back to the [server scripts](README.md).
 
 `https://dev.sprechereast.com` serves the developer pages, for the people building the site: the developer home
-page at `/`, the component showcase at `/showcase/` (a placeholder until the showcase lands,
-#1533) and the system map at `/map/` (#1463), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
+page at `/`, the component showcase at `/showcase/` (a few main components with settings to
+try, and a page for each group under it, #2268, #2276) and the system map at `/map/` (#1463), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
 served by the same Caddy as the live site: no second app, no host check in the app, no sign-in (the repository is
 public, so a page shows nothing that is not), and kept out of search engines. The owner decided this on 2026-11-24
 (recorded on #1424, #1446 and #1459); the findings and the options weighed are on #1459, and #1530 chose how the
@@ -102,6 +102,11 @@ snippet, so there is one copy: `X-Robots-Tag: noindex, nofollow` on every answer
 `/robots.txt` that disallows everything. No HSTS: production's rule has no `includeSubDomains`, so it does not
 bind this name, and a test fails if that changes ([`previews.md`](previews.md)). The 404 page is a `rewrite * /404.html`
 inside `handle_errors`, which every Caddy version reads the same (a single argument needs 2.8 or later).
+
+**Browser copies.** Every page and file says `Cache-Control: no-cache`: a browser keeps its copy but asks whether it
+is still the newest. Between deploys Caddy answers 304 with no body; a deploy copies every file again, so each is sent
+once more after it. With no such header a browser guesses, and can show an old page after a deploy. The 404 page says
+`no-store`, because Caddy answers a recheck of a saved 404 page with an empty body, which shows as a blank page.
 
 **The site's CSS.** The built pages and showcase sit in the release (`developer-site/`, or `public/showcase/` in a
 preview), and Tailwind scans every file under the project that git does not ignore: those folders and `developer/out/`

@@ -26,6 +26,8 @@ const CUSTOM_TOOLS = [
   'submitSuggestion',
   'reportItem',
   'setDraftPictures',
+  'findFollowUps',
+  'saveFollowUps',
   'publishItem',
   'unpublishItem',
   'setPictures',

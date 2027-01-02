@@ -22,6 +22,7 @@ tools and nothing else:
 | `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                          |
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                         |
 | `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                              |
+| `findFollowUps`, `saveFollowUps`                      | With `suggest`: read what on the site needs another look and when; add to that list or record a look ([below](#the-follow-ups-list))             |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion or a revision, on the owner's word or standing permission (0032); takes back what it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion, on the same word or permission                                        |
 | `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                              |
@@ -33,6 +34,37 @@ tools and nothing else:
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
 on the owner's word or standing permission (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
+
+### The follow-ups list
+
+What on the site needs another look, and when, in one list (#2284), so an agent never reads the
+whole site for dates that have gone stale. Summary of the owner's decision (2027-01-01, voice,
+recorded on #2284): it is a collection linked to the post, event or page, and it holds any
+follow-up, not only a timeline's dates.
+
+- **A timeline's dates come by themselves.** Editors type a timeline where they always did. An
+  hourly job reads every published post and event, and keeps one open follow-up for each date not
+  marked done, those in tabs too; its wording is its identity. It removes the follow-up of a date
+  that was changed, marked done or is no longer published. On one still there it corrects only the
+  last day it covers and where to look: the date's own link always wins, and with no link an address
+  on another site is kept, since someone may have found it. A day someone set, a note, or its being
+  handled, stays. So when an editor takes a wrong link out of a timeline, the follow-up's address is
+  corrected in Admin or with `saveFollowUps`. A date it can't read is due at once, so someone sets
+  the day to look.
+- **A date without a year** is read from the day the item was published: the first such day from a
+  month before. One added to an item more than a year old needs its year.
+- **An item unpublished over the hour loses its timeline's follow-ups,** and a date reworded becomes
+  a new one. Published again, or after the change, each date not marked done is open anew, a handled
+  one too.
+- **Anything else is added** with `saveFollowUps` or in Admin: what to check, the address where the
+  answer will be, the day to look next, when it is expected, and the item it belongs to. With no
+  answer yet, the next look moves on; once the page is right, it is marked handled. Every entry of
+  a call is checked before anything is saved, and a check already open is not listed twice, so a
+  call is safe to send again.
+- **`findFollowUps` gives every open one in one call,** the longest waiting first: `due` means look
+  now, `passed` that the date is over while the page still shows it as to come.
+- **Neither tool changes the site.** An update to the item itself still goes through the tools above.
+- **Deleting an item removes its follow-ups.**
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
@@ -173,8 +205,9 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   `changes`: any of `title`, `summary` (a post's search-engine description, an event's
   description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
   `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
-  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
-  `http(s)` link, or null to take it off). For a post, `activeUntil` (#2189) is the last day it is
+  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`), `registrationUrl` (an
+  `http(s)` link, or null to take it off) and `locationType` (#2256: `in-person`, `virtual`, which the
+  page shows as Online, or `hybrid`; always on his word). For a post, `activeUntil` (#2189) is the last day it is
   current news, `YYYY-MM-DD`, or null for none: once the revision is live, the post moves from News
   to Past news the day after, at the same address; an event or a day that doesn't exist is refused,
   as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, words?, to, text? }`
@@ -186,6 +219,11 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   a block's words, formatting kept (`domain/replaceText.ts`): words found zero or several times, across
   formatting, in a link, as part of a longer word or number (`can` in `can’t` too), or in a `[picture: name]` line refuse the
   call. It is plain text, isn't sent with `bodyMarkdown`, and always needs his word.
+  `billRates` (#2285) takes a post's tax bill, one budget year at a time:
+  `{ year, schools?, city?, county?, matc?, sources?, note? }`, each rate in dollars per $1,000 of assessed
+  value and up to 6 sources `{ label, url }`, which replace that year's list; a null `note` takes off the word that marks the year as not final. Only what is named changes
+  (`domain/billRates.ts`). A text without exactly one bill, a year it doesn't have, and a call that
+  would change nothing are refused. It isn't sent with `bodyMarkdown`, and always needs his word.
   `addToPending: true`, beside `changes`, adds to a revision already pending. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.

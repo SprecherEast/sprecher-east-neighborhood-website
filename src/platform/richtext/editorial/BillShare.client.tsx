@@ -271,6 +271,7 @@ export function BillShare({
         sources={uniqueSources([
           source,
           year.source,
+          ...(year.sources ?? []),
           ...(cityBreakdown?.sources ?? []).map(({ label, href }) => ({
             label,
             href,

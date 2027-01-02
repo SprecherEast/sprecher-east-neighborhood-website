@@ -1,5 +1,12 @@
-import type { BodyProblems, BodyReading, CategoryStore, ItemId } from '@/platform/lib'
+import type {
+  BodyProblems,
+  BodyReading,
+  CategoryStore,
+  EventLocationType,
+  ItemId,
+} from '@/platform/lib'
 
+import type { BillRatesChange } from './billRates'
 import type { Caller } from './caller'
 import type { PictureLibrary, RunLog } from './ports'
 import type { LinkReplacement } from './replaceLinks'
@@ -31,8 +38,8 @@ export type PublishRequest = NamedItem & { sourceRunId?: string }
 
 /**
  * The fields a revision may change (#1488), as the tool's checked arguments give them: the day,
- * times and registration link only on an event, and the last current day only on a post, which the
- * tool's schema enforces.
+ * times, registration link and how people take part only on an event, and the last current day and
+ * the rates of a tax bill only on a post, which the tool's schema enforces.
  */
 export type RevisionChanges = {
   title?: string
@@ -43,11 +50,15 @@ export type RevisionChanges = {
   replaceLinks?: readonly LinkReplacement[]
   /** Exact words changed in the current text (#2208); never with `bodyMarkdown`. */
   replaceText?: readonly TextReplacement[]
+  /** The rates of one year of the tax bill in a post's text (#2285); never with `bodyMarkdown`. */
+  billRates?: BillRatesChange
   startsAt?: string
   /** With `startsAt`: an end on the same day, or `null` for none. */
   endsAt?: string | null
   allDay?: boolean
   registrationUrl?: string | null
+  /** How people take part in an event (#2256). */
+  locationType?: EventLocationType
   /** The last day, `YYYY-MM-DD`, a post is current news (#2189), or `null` for none. */
   activeUntil?: string | null
 }

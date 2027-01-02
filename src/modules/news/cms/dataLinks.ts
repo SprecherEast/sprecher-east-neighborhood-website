@@ -8,6 +8,8 @@
 export const DATA_LINKS = [
   // A redirect can send an old address to a post
   { from: 'redirects', field: 'to.reference', to: 'posts' },
+  // A follow-up names the post that needs another look (#2284)
+  { from: 'follow-ups', field: 'item', to: 'posts' },
   // The shared link field (`src/platform/payload/link.ts`) wherever Site pages use it: the header
   // and footer navigation, and a page's hero, content, call to action, section and "top issues"
   { from: 'header', field: 'navItems[].link.reference', to: 'posts' },

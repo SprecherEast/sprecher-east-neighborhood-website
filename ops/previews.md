@@ -401,6 +401,12 @@ the snapshot (2026-11-11, recorded on #1077).
   times (pauses of 30 and 90 seconds); the last try runs ssh verbose, with the server's resolved addresses masked
   first, and only when it fails too does the log show its transcript and the runner's public address (from
   api.ipify.org), so the server's logs can be matched to it. The re-reads before each removal are tried once.
+- **The sweep reaches the server over Tailscale** once it is set up (#2242; the owner's decision of 2026-12-30, after
+  its December failures were traced to the same unanswered SSH port as the deploy timeouts). Its gate passes the
+  server's tailnet name and the preview environment's own federated identity to `vps-ssh`, which joins the tailnet
+  as a `tag:ci-preview` node (never the deploy's `tag:ci`) or falls back to the public address with a warning, exactly as the deploy does (README, "Deploys over
+  Tailscale"). With those variables unset it connects as before. It is the only job in the preview workflows with
+  `id-token: write`; the pull request preview jobs and preview sign-in pass no Tailscale values.
 - **After a reboot** (decided, #1076; carried from #1345): previews are **not** started again, so production starts
   alone on a small machine. PM2's startup and resurrect would bring every preview back at once and, with Caddy's
   blocks still in place, spend the memory the cap is meant to protect right when production is starting. The

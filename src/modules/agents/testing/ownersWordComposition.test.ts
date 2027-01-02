@@ -156,6 +156,7 @@ describe('the tools `cms/mcp.ts` wires', () => {
       suggestFor: unused,
       reviewFor: unused,
       draftPicturesFor: unused,
+      followUpsFor: unused,
       ownersWordFor: () => flows,
     })
 

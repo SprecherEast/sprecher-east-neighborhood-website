@@ -11,7 +11,8 @@ import { AGENT_RUNS } from './runs'
 /**
  * The scopes an admin can give a client. `suggest` includes the client's own run log, because its
  * two filing tools attach to a run, and `setDraftPictures`, which puts library pictures only on a
- * waiting draft that run filed (#2044). `publish` never lets filing publish (decision 0029): to an OAuth
+ * waiting draft that run filed (#2044), and the follow-ups list, which says what on the site needs
+ * another look and changes none of it (#2284). `publish` never lets filing publish (decision 0029): to an OAuth
  * client it offers the two tools that publish an item waiting for review, or take it back, on the owner's
  * word or standing permission (decision 0032; #1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
  * such an item (#1671, `domain/pictures.ts`), and the one that drafts a revision of a live item
@@ -29,7 +30,8 @@ export type Scope = (typeof SCOPES)[number]
 /** What each scope lets an AI agent do, in the words an admin reads in Admin and on the approval page. */
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
-  suggest: 'Suggest drafts and items for us to review, and keep its own run log',
+  suggest:
+    'Suggest drafts and items for us to review, and keep its own run log and the follow-ups list',
   publish: 'Publish, take back or revise items on the owner’s word or standing permission',
   runs: 'Read every AI agent’s run log and reports, without changing them',
   review: 'Review drafts another AI agent suggested, for the site’s publisher',
@@ -123,8 +125,12 @@ const READ_EVERY_RUN = OWN_RUN_LOG.filter((grant) => grant.operation === 'find')
 /** What each scope grants: what it may do to kinds of item, and the area's own tools it offers. */
 const GRANTS: Record<Scope, { items: readonly ItemGrant[]; tools: readonly string[] }> = {
   read: { items: FIND_PUBLISHED, tools: [] },
-  // Files suggestions and reports, and pictures only on a waiting draft of its own run (#2044)
-  suggest: { items: OWN_RUN_LOG, tools: ['submitSuggestion', 'reportItem', 'setDraftPictures'] },
+  // Files suggestions and reports, pictures only on a waiting draft of its own run (#2044), and
+  // keeps the follow-ups list (#2284)
+  suggest: {
+    items: OWN_RUN_LOG,
+    tools: ['submitSuggestion', 'reportItem', 'setDraftPictures', 'findFollowUps', 'saveFollowUps'],
+  },
   // Never read by filing (decision 0029): only these tools, on the owner's word
   publish: { items: [], tools: ['publishItem', 'unpublishItem', 'setPictures', 'draftRevision'] },
   runs: { items: READ_EVERY_RUN, tools: [] },

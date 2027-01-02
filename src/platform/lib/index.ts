@@ -42,6 +42,7 @@ export {
 } from './paging'
 export { RETENTION, toConfirmedCutoff, toUnconfirmedCutoff } from './retention'
 export { AUDIENCES, type Audience } from './reviewQueue'
+export { EVENT_LOCATION_VALUES, toEventLocationType, type EventLocationType } from './eventLocation'
 export { isStaffRole, PERMISSIONS, roleMay, type Permission } from './permissions'
 export { ACCOUNTS_COLLECTION, ROLES, type Role } from './roles'
 export { may, type Viewer } from './viewer'

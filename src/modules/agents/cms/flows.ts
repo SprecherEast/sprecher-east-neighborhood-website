@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import type { DraftPictureFlows } from '../domain/draftPicturePorts'
+import type { FollowUpFlows } from '../domain/followUpPorts'
 import type { OwnersWordFlows } from '../domain/ownersWordPorts'
 import type {
   AccessTokenFlows,
@@ -103,3 +104,14 @@ export type AccessTokenFlowsFor = (req: PayloadRequest) => AccessTokenFlows
  * request of the save that asked, bound by `cms.ts` to the store's two methods for them alone.
  */
 export type RevocationsFor = (req: PayloadRequest) => CredentialRevocations
+
+/**
+ * How the follow-ups list's two tools reach the core (#2284): the flows of their own request, bound
+ * by `cms.ts` to that request's list and the site's own day.
+ */
+export type FollowUpFlowsFor = (req: PayloadRequest) => FollowUpFlows
+
+/** The follow-ups flows named, of a request's: all a tool given them may reach. */
+export type FollowUpReach<Name extends keyof FollowUpFlows> = (
+  req: PayloadRequest,
+) => Pick<FollowUpFlows, Name>

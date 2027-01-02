@@ -2,8 +2,11 @@
 // refuses a quality that isn't listed, and defaults to 75), and the UI kit uses the names, so a
 // quality is defined here once.
 export const IMAGE_QUALITIES = {
-  /** Photos in content: sharp at full width */
-  full: 100,
+  /**
+   * Photos in content: the lowest quality at which a photo, and the small text in an illustration,
+   * looks the same as the original at 1920 wide. Most copies weigh 40 to 55% less than at 100
+   */
+  full: 90,
   /** A page backdrop (PageBackdrop): faded and grayed, so lighter files lose nothing visible */
   backdrop: 50,
 }

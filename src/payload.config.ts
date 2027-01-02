@@ -27,13 +27,16 @@ import {
   AgentReviews,
   AgentRuns,
   createAgentReviewItems,
+  createFollowUpSyncTask,
   createMcpOptions,
   createPublisherTask,
   createRunRetentionTask,
+  FollowUps,
   mcpAnswersWhenDone,
   OAuthClients,
   OAuthTokens,
   PublishRuleSettings,
+  withFollowUps,
   withRunKeepers,
 } from '@/modules/agents/cms'
 import {
@@ -49,12 +52,14 @@ import {
   eventsForAgents,
   eventSuggestions,
   EventsThisWeekBlock,
+  eventTimelines,
 } from '@/modules/events/cms'
 import {
   Categories,
   createPosts,
   postsForAgents,
   postSuggestions,
+  postTimelines,
   searchOptions,
   TopIssuesBlock,
 } from '@/modules/news/cms'
@@ -200,13 +205,16 @@ export default buildConfig({
     },
   }),
   collections: [
-    Pages,
+    // Deleting a page, post or event takes its follow-ups with it (#2284)
+    withFollowUps(Pages),
     // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
-    withRunKeepers({ suggestions })(
-      // A post's authors are named through Accounts's account reference (#1880)
-      createPosts({ contentChanged, authorNames: accountNamesFor }),
+    withFollowUps(
+      withRunKeepers({ suggestions })(
+        // A post's authors are named through Accounts's account reference (#1880)
+        createPosts({ contentChanged, authorNames: accountNamesFor }),
+      ),
     ),
-    withRunKeepers({ suggestions })(createEvents({ contentChanged })),
+    withFollowUps(withRunKeepers({ suggestions })(createEvents({ contentChanged }))),
     TeamMembers,
     createResources({ contentChanged }),
     createFaq({ contentChanged }),
@@ -220,6 +228,7 @@ export default buildConfig({
     AgentRuns,
     createAgentReviewItems({ suggestions }),
     AgentReviews,
+    FollowUps,
     OAuthClients,
     OAuthTokens,
   ],
@@ -249,13 +258,15 @@ export default buildConfig({
     // queue and cancel scheduled publishes from Admin; only admins may run the queue by hand.
     access: { cancel: isAdminOrEditorBoolean, queue: isAdminOrEditorBoolean, run: isAdminBoolean },
     // The owner's retention rules (#274, #1698), scheduled every hour, and the AI agent publisher
-    // (#1976), every 15 minutes; it publishes nothing while the publish rule's switch is off
+    // (#1976), every 15 minutes; it publishes nothing while the publish rule's switch is off. The
+    // follow-ups list is matched to the published timelines every hour too (#2284)
     tasks: [
       contactRetentionTask,
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
       createRunRetentionTask({ suggestions }),
+      createFollowUpSyncTask([postTimelines, eventTimelines]),
       createPublisherTask({ suggestions, accounts: agentAccounts }),
     ],
     // Runs the retention queue (#274), scheduled publishing (#141) and the publisher's queue (#1976)

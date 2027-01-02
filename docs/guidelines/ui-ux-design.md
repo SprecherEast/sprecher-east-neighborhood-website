@@ -168,6 +168,8 @@ Three tiers of visual importance:
 
 ## Image Treatment
 
+Which image to use, and what to check before it goes on the site: [images on the site](images.md).
+
 - **Hero images**: Full-bleed with gradient overlay for text readability. Pattern: `relative overflow-hidden` container + `absolute inset-0 object-cover` image + gradient overlay div
 - **Section images**: `rounded-2xl overflow-hidden shadow-lg` for standalone images
 - **Card thumbnails**: Consistent aspect ratio (`aspect-video` or `aspect-[4/3]`) with `object-cover`

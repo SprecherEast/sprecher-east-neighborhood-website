@@ -3,6 +3,10 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "*.css",
+    "*.scss"
+  ],
   "scripts": {
     "predev": "node scripts/ensure-reference.mjs",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",

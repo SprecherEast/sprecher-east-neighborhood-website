@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
+  CARD_PICTURE_SIZES,
   CHART_LARGE_WIDTH,
   CHART_SMALL_WIDTH,
   FIGURE_GAP,
@@ -60,6 +61,11 @@ describe('layout sizes', () => {
     // 960px, so a phone's "desktop site" mode (about 980px) gets the desktop layout (#545)
     expect(lg).toBe('60rem')
     expect(WIDE_QUERY).toBe(`(min-width: ${lg})`)
+  })
+
+  it("size a card's picture by the widths at which `CardGrid` adds columns (#2278)", () => {
+    const sm = /--breakpoint-sm:\s*([\d.]+rem)/.exec(globalsCss)?.[1]
+    expect(CARD_PICTURE_SIZES).toBe(`${WIDE_QUERY} 33vw, (min-width: ${sm}) 50vw, 100vw`)
   })
 
   it('keep the look of the header bar (#2152)', () => {
