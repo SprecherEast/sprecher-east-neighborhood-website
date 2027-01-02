@@ -52,9 +52,11 @@ Frosted glass header that shows content scrolling beneath.
 
 ## Section Backdrop Patterns
 
-A photo behind a page is the shared `PageBackdrop`, under rule 14 of
-[images on the site](../images.md#images-made-for-the-site). The two patterns below put a photo
-behind one section only; they are older, and rule 14 wins where they differ.
+Where a backdrop goes is decided by rule 14 of
+[images on the site](../images.md#images-made-for-the-site): behind the whole page, with a crop for
+each screen size. No shared part does all of that yet: `PageBackdrop` covers the top of the page with
+one crop, and the theme work decides how backdrops will look (#1268). The two patterns below put a
+photo behind one section only; they are older, and rule 14 wins where they differ.
 
 ### Pattern: Faded Photo Backdrop
 

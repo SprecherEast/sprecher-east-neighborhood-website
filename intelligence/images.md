@@ -1,9 +1,9 @@
 # Choosing a photo for a story or event
 
 The main image of every published story and event is its own illustration
-([images on the site](../docs/guidelines/images.md), the starting page for every image). This page is
-for a real photo that goes with a story or event: whether we may use it, whether it is good enough
-and how to credit it. What to remove before an upload and how to place it are in
+([images on the site](../docs/guidelines/images.md) is the starting page for every image). This page
+is for a real photo that goes with a story or event: whether we may use it, whether it is good
+enough and how to credit it. What to remove before an upload and how to place it are in
 [Photos](../docs/guidelines/images.md#photos). If no photo meets all the rules, use none and say so
 in the review notes. A missing photo is better than a wrong one.
 

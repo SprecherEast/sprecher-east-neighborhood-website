@@ -13,20 +13,22 @@ look clean, established and professional. Its opening photo is dark and cloudy a
 small part of the neighborhood. He first liked a carousel (one picture after another, each with its
 own message), then agreed to leave it out until there is a need for it.
 
-What studies of carousels found:
+What is known about carousels:
 
 - On a university's homepage, about 1% of visitors clicked the carousel, and 84% of those clicks
-  went to the first slide. On four smaller sites of the same university the first slide got about
-  40% to 62% of the clicks ([Erik Runyon, 2013](https://erikrunyon.com/2013/01/carousel-stats/)). The
-  numbers are old and count clicks, not looks, so they show a tendency, not a figure for this site.
-- Slides that move by themselves are hard for people who read or click slowly, and are easily taken
-  for ads and skipped
+  went to the first slide. On four other sites of the same university the first slide got about 40%
+  to 62% of the clicks. The one that moved by itself spread its clicks most evenly and was clicked
+  most, by 8.8% of visitors ([Erik Runyon, 2013](https://erikrunyon.com/2013/01/carousel-stats/)).
+  The numbers are old and count clicks, not looks, so they show a tendency, not a figure for this
+  site.
+- Yale's guidance warns against slides that move by themselves: they are hard for people who read or
+  click slowly, and are easily taken for ads and skipped
   ([Yale Usability](https://usability.yale.edu/usability-best-practices/hero-imagescarousels)).
 
 ## What we considered
 
-- **A carousel now:** room for several messages, but most visitors would see only the first, and it
-  adds code, weight and accessibility work to the page that should open fastest. Not chosen for now.
+- **A carousel now:** room for several messages, but most clicks go to the first, and it adds
+  code, weight and accessibility work to the page that should open fastest. Not chosen for now.
 - **One photo, with the other messages lower on the page:** every visitor can scroll to them, and
   nothing moves. Chosen.
 
@@ -38,7 +40,8 @@ What studies of carousels found:
    page below can't carry. Whoever proposes one says which messages, and the owner decides.
 3. **If one is needed,** it is chosen by
    [the ladder](../../guidelines/development.md#native-first-then-plugins-then-our-code), works by
-   touch and keyboard at every width, and does not move by itself.
+   touch and keyboard at every width, and does not move by itself: more clicks don't outweigh
+   shutting out slower readers.
 
 **Still open:** the layout, buttons and colors. The current ones are a starting point, not a
 requirement.

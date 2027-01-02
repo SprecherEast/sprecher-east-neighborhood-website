@@ -56,7 +56,7 @@ The fields of `src/modules/events/cms/events.ts`, and what to fill in for every 
 | locationName / locationAddress | In person   | Shown for in-person and hybrid events                              |
 | mapsUrl                        | When useful | Google Maps link                                                   |
 | registrationUrl                | When useful | How to sign up                                                     |
-| heroImage                      | When useful | Event or venue photo                                               |
+| heroImage                      | Always      | The event's own illustration                                       |
 | featured                       | When useful | Pins it to the top of the events page                              |
 | meta                           | Always      | SEO title, description and image                                   |
 | Status (draft or published)    | Always      | Payload's draft/publish: save a draft, publish when it's checked   |

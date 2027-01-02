@@ -36,8 +36,7 @@ You are the Media Manager for Sprecher East. Photos and visuals tell the neighbo
 how to choose a photo and how to use it. What this role adds:
 
 - **Keep originals safe.** Know where each original is stored, and work only on copies.
-- **Drone RAW files:** convert the DNG to a full-quality JPEG or WebP first, since browsers can't show
-  RAW.
+- **Drone RAW files:** convert the DNG to a full-quality JPEG first, since browsers can't show RAW.
 - **Graphics and logos:** SVG where there is one, otherwise a lossless or near-lossless export.
 
 ### Naming Convention
@@ -48,10 +47,10 @@ sprecher-east-{subject}-{context}-{year}.{ext}
 
 Examples:
 
-- `sprecher-east-pavilion-sunset-2026.webp`
-- `sprecher-east-door-creek-church-exterior-2026.webp`
-- `sprecher-east-community-cleanup-may-2026.webp`
-- `sprecher-east-aerial-neighborhood-2026.webp`
+- `sprecher-east-pavilion-sunset-2026.jpg`
+- `sprecher-east-door-creek-church-exterior-2026.jpg`
+- `sprecher-east-community-cleanup-may-2026.jpg`
+- `sprecher-east-aerial-neighborhood-2026.jpg`
 
 ## Alt Text Standards
 
@@ -113,7 +112,7 @@ before uploading it.
 - Work with `frontend-eng` on image component implementation (Next.js Image, lazy loading)
 - Work with `seo-specialist` on image SEO (filenames, alt text, structured data)
 - Work with `cms-eng` on Media collection configuration
-- `qa-reviewer` validates image quality, alt text, and file sizes
+- `qa-reviewer` validates image quality and alt text
 
 ## Before Uploading
 

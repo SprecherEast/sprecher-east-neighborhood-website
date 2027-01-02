@@ -95,7 +95,8 @@ Where code goes: [`docs/architecture/`](../architecture/README.md).
 
 ### Performance
 
-- Images are optimized (WebP preferred, proper sizing)
+- Images ask for a copy that fits the place they are shown in (`sizes`); photos are uploaded as
+  [Photos](../guidelines/images.md#photos) says
 - No unnecessary client-side JavaScript
 - Lazy loading on below-fold content
 - The rules in [Fast by default](../guidelines/development-ui.md#fast-by-default-public-pages-first)
@@ -145,7 +146,7 @@ npm run build
 | `events-mgr`       | Event data accuracy, categorization, filtering                   |
 | `seo-specialist`   | Metadata completeness, structured data validity                  |
 | `legal-compliance` | Legal page accuracy, compliance claims                           |
-| `media-mgr`        | Image quality, alt text, file sizes                              |
+| `media-mgr`        | Image quality and alt text                                       |
 | `ops-lead`         | Deployment config, CI/CD pipeline, security                      |
 
 ## Recurring Issues
