@@ -79,7 +79,12 @@ describe('the follow-ups a timeline asks for', () => {
     expect(followUpsOfTimelines([timeline(milestone({ link }))], AT)[0]?.lookAt).toBe(link)
   })
 
-  it.each(['/posts/other', 'http://city.example/a', 'https://city.example/a b'])(
+  it('takes a path on the site as the date’s own link', () => {
+    const [own] = followUpsOfTimelines([timeline(milestone({ link: '/posts/other' }))], AT)
+    expect(own).toMatchObject({ lookAt: 'https://example.test/posts/other', ownLink: true })
+  })
+
+  it.each(['//city.example/a', 'http://city.example/a', 'https://city.example/a b'])(
     'looks at its own page when the date’s link is no address the list keeps: %s',
     (link) => {
       const [wanted] = followUpsOfTimelines([timeline(milestone({ link }))], AT)

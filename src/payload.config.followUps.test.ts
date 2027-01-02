@@ -34,16 +34,17 @@ beforeAll(async () => {
   await createMcpKey(payload, admin, scout.id, KEY)
 }, 60_000)
 
+/** A timeline as the site takes it: 2 milestones or more, and only the first open one "Next up". */
 const timeline = (...entries: [date: string, title: string, status?: string][]) =>
   root([
     p('Road work on Milwaukee Street.'),
     block('dates', {
       blockType: 'timeline',
-      entries: entries.map(([date, title, status = 'next'], i) => ({
+      entries: entries.map(([date, title, status], i) => ({
         id: `m${i}`,
         date,
         title,
-        status,
+        status: status ?? (i === entries.findIndex(([, , set]) => !set) ? 'next' : 'later'),
       })),
     }),
   ]) as never
@@ -89,7 +90,11 @@ describe('the follow-ups list', () => {
       'road-work',
       timeline(['Jan 5, 2027', 'Plans shown', 'done'], ['Feb 15, 2027', 'Work starts']),
     )
-    await post('not-yet', timeline(['Mar 1, 2027', 'Not public']), 'draft')
+    await post(
+      'not-yet',
+      timeline(['Mar 1, 2027', 'Not public'], ['May 1, 2027', 'Nor this']),
+      'draft',
+    )
     await runHourlyJob()
     const [row, ...others] = await list()
     expect(others).toEqual([])
@@ -122,7 +127,10 @@ describe('the follow-ups list', () => {
         title: 'Hearing',
         slug: 'hearing',
         date: '2027-05-01T00:00:00.000Z',
-        content: timeline(['Apr 20, 2027', 'Sign-up closes']),
+        content: timeline(
+          ['Mar 1, 2027', 'Sign-up opens', 'done'],
+          ['Apr 20, 2027', 'Sign-up closes'],
+        ),
         _status: 'published',
       },
       overrideAccess: true,
@@ -135,7 +143,10 @@ describe('the follow-ups list', () => {
   })
 
   it('is read and kept by an agent through the connector, in one call each', async () => {
-    const { id } = await post('rates', timeline(['Jun 1, 2027', 'Second bill']))
+    const { id } = await post(
+      'rates',
+      timeline(['Jan 31, 2027', 'First bill', 'done'], ['Jun 1, 2027', 'Second bill']),
+    )
     await runHourlyJob()
     const rates = {
       check: 'Are the 2028 rates out?',

@@ -30,7 +30,7 @@ export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number]
 export const FOLLOW_UP_CAPS = { check: 200, lookAt: 500, expected: 120, note: 1000 } as const
 
 /** Whether `value` is an address a follow-up may send its reader to: https, and not too long. */
-export const isLookAt = (value: unknown): boolean =>
+export const isLookAt = (value: unknown): value is string =>
   typeof value === 'string' &&
   value.length <= FOLLOW_UP_CAPS.lookAt &&
   /^https:\/\/[^\s]+$/i.test(value)
@@ -109,6 +109,12 @@ const milestoneKey = (
   { label, title }: PublishedMilestone,
 ): string => [collection, id, plain(label), plain(title)].join('|')
 
+/** The address of a milestone's own link, a path on the site joined to it; `null` for none. */
+function linkOf({ link }: PublishedMilestone, siteUrl: string): string | null {
+  const address = link && /^\/(?!\/)/.test(link) ? `${siteUrl}${link}` : link
+  return isLookAt(address) ? address : null
+}
+
 const cut = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 
@@ -121,13 +127,13 @@ export function followUpsOfTimelines(
   for (const { collection, id, path, milestones } of timelines) {
     for (const milestone of milestones.filter(({ done }) => !done)) {
       const key = milestoneKey({ collection, id }, milestone)
-      const { label, title, link, days } = milestone
-      const ownLink = link !== null && isLookAt(link)
+      const { label, title, days } = milestone
+      const link = linkOf(milestone, siteUrl)
       wanted.set(key, {
         milestone: key,
         check: cut(label ? `${label}: ${title}` : title, FOLLOW_UP_CAPS.check),
-        lookAt: ownLink ? link : `${siteUrl}${path}`,
-        ownLink,
+        lookAt: link ?? `${siteUrl}${path}`,
+        ownLink: link !== null,
         // A date nobody can read is due at once, so someone sets the day to look
         nextLook: days?.lookOn ?? today,
         expected: label ? cut(label, FOLLOW_UP_CAPS.expected) : null,

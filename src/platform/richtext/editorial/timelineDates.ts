@@ -37,9 +37,11 @@ const MONTH_LABEL = new RegExp(
 )
 const SEASON_LABEL = new RegExp(`\\b(spring|summer|fall|autumn|winter)\\s+${YEAR}`, 'i')
 const YEAR_LABEL = new RegExp(`\\b${YEAR}`)
-/** Words that give a start and no last day: "After Jan 12", "Week of Jan 11", "Jan 12 – ongoing". */
-const OPEN_ENDED =
-  /^(?:after|from|since|starts?|starting|begins?|beginning|opens|opening|week of|not before|no earlier than)\b|\b(?:onwards?|ongoing|and on|or later)\b/i
+/** Words that leave a date without an end: "After Jan 12", "Jan 12 – ongoing", "Jan 12+". */
+const NO_END =
+  /^(?:after|since|not before|no earlier than)\b|\b(?:onwards?|ongoing|until further notice|(?:and|or) (?:on|later|after|beyond))\b|\+$/i
+/** Words that name a start, so its end is unknown unless the label names a second day too. */
+const A_START = /^(?:from|starts?|starting|begins?|beginning|opens|opening|(?:the )?week of)\b/i
 
 /** "6 PM", "10:30", "6–8 p.m.": an hour, never the day right after a month's name ("Jan 4–6 PM"). */
 const MERIDIEM = '\\s*[ap]\\.?m\\b\\.?'
@@ -127,8 +129,9 @@ function daysOfYear(text: string, openEnded: boolean): LabelDays | null {
  */
 export function daysOfLabel(label: string, published: string): LabelDays | null {
   const text = label.replace(HOURS, '').trim()
-  const openEnded = OPEN_ENDED.test(text)
   const parts = monthParts(text)
+  const oneDay = parts.length < 2 && !parts[0]?.to
+  const openEnded = NO_END.test(text) || (A_START.test(text) && oneDay)
   if (parts.length === 0) return daysOfYear(text, openEnded)
   if (ANY_NUMBER.test(text.replace(MONTH_LABEL, ''))) return null
   const start = new Date(Date.parse(published) - LOOK_BACK_DAYS * DAY_MS)

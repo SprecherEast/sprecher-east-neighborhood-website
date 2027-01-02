@@ -31,6 +31,9 @@ describe('the day a timeline’s date label means', () => {
     ['Jan 4 and 19', '2027-01-19', '2027-01-19'],
     ['Dec 24 – Jan 2', '2027-01-02', '2027-01-02'],
     ['Dec 28, 2027 – Jan 3', '2028-01-03', '2028-01-03'],
+    ['From Jan 4 to Jan 18', '2027-01-18', '2027-01-18'],
+    ['Starts Jan 12, ends Jan 20', '2027-01-20', '2027-01-20'],
+    ['Opening weekend Jan 12–13', '2027-01-13', '2027-01-13'],
     // A month, a season and a year are looked at when they start
     ['January 2027', '2027-01-01', '2027-01-31'],
     ['Late January', '2027-01-01', '2027-01-31'],
@@ -46,7 +49,15 @@ describe('the day a timeline’s date label means', () => {
 
   it('never calls a date with no end over', () => {
     expect(daysOfLabel('After Jan 12', PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
-    for (const label of ['Starts Jan 12', 'Jan 12 onward', 'Jan 12 – ongoing', 'Week of Jan 12']) {
+    for (const label of [
+      'Starts Jan 12',
+      'The week of Jan 12',
+      'Jan 12 onward',
+      'Jan 12 – ongoing',
+      'Jan 12 and later',
+      'Jan 12 until further notice',
+      'Jan 12+',
+    ]) {
       expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
     }
     for (const label of ['From March 2027', 'Not before March 2027']) {
