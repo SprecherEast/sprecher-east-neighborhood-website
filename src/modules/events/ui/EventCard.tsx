@@ -9,6 +9,7 @@ import { DateBadge } from '@/platform/ui/DateBadge'
 import { DateTime } from '@/platform/ui/DateTime'
 import { MetaList, type IconMetaItem } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
+import { CARD_PICTURE_SIZES } from '@/platform/ui/layoutSizes'
 
 import type { EventSummary } from '../domain/types'
 import { eventHref } from './eventsHref'
@@ -63,6 +64,7 @@ export const EventCard: React.FC<{
           <Media
             resource={image}
             fill
+            size={CARD_PICTURE_SIZES}
             imgClassName="h-full w-full origin-top-left object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
         ) : (
