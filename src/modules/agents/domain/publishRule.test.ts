@@ -8,7 +8,7 @@ import {
   readJudgment,
 } from './publishRule'
 import { decide, FACTS, ROUTINE } from './publishRule.fixtures'
-import { SAFETY_DEFINITION, TRUSTED_SOURCES } from './publishRule.generated'
+import { ALWAYS_HELD_SOURCES, SAFETY_DEFINITION, TRUSTED_SOURCES } from './publishRule.generated'
 
 /**
  * The publish rule (#1502): a new item is published only when every condition holds; each
@@ -180,7 +180,7 @@ describe('describeDecision', () => {
 
 describe('the definition it reads', () => {
   it('never trusts an always-held source, even if the registry lists it as official', () => {
-    for (const id of SAFETY_DEFINITION.sources) {
+    for (const { id } of ALWAYS_HELD_SOURCES) {
       const place = TRUSTED_SOURCES.find((source) => source.id === id)?.locations[0]
       const decision = decide({
         externalId: `${id}:1`,

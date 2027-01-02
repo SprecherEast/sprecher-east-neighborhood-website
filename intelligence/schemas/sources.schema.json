@@ -55,6 +55,10 @@
         "result": { "enum": ["valid", "invalid", "restricted", "pending"] },
         "pilotRank": { "anyOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
         "treatment": { "type": "string", "minLength": 1 },
+        "waitsForOwner": {
+          "description": "Every item from this source waits for the owner: the site's publish rule always holds it and never trusts the source (#2232). Only `true`; leave it out otherwise.",
+          "const": true
+        },
         "example": {
           "anyOf": [
             {

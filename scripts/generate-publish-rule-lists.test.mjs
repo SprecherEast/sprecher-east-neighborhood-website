@@ -37,6 +37,12 @@ describe('the publish rule lists', () => {
       },
       { id: 'paper', reliability: 'established-media', canonicalUrl: 'https://paper.com/' },
       { id: 'odd', reliability: 'official', canonicalUrl: 'not a link' },
+      {
+        id: 'grants',
+        reliability: 'official',
+        waitsForOwner: true,
+        canonicalUrl: 'https://www.cityofmadison.com/dpced/planning/grants',
+      },
     ],
   }
 
@@ -52,6 +58,7 @@ describe('the publish rule lists', () => {
       sources: ['paper', 'police'],
     })
     expect(lists.held).toEqual([
+      { id: 'grants', locations: [{ host: 'cityofmadison.com', path: '/dpced' }] },
       { id: 'paper', locations: [{ host: 'paper.com', path: '/' }] },
       {
         id: 'police',
@@ -70,14 +77,32 @@ describe('the publish rule lists', () => {
         ],
       },
       { id: 'odd', locations: [] },
-      {
-        id: 'police',
-        locations: [
-          { host: 'cityofmadison.com', path: '/feed' },
-          { host: 'cityofmadison.com', path: '/police' },
-        ],
-      },
     ])
+  })
+
+  it('holds a source whose entry says it waits for the owner, and never trusts a held source', () => {
+    const lists = publishRuleLists(
+      { version: 1, meaning: 'm', routine: 'r', sources: [] },
+      registry,
+    )
+    expect(lists.safety.sources).toEqual([])
+    expect(lists.held.map(({ id }) => id)).toEqual(['grants'])
+    expect(lists.trusted.map(({ id }) => id)).toEqual(['city', 'odd', 'police'])
+    const both = publishRuleLists(
+      { version: 1, meaning: 'm', routine: 'r', sources: ['grants'] },
+      registry,
+    )
+    expect(both.held.map(({ id }) => id)).toEqual(['grants'])
+    expect(both.safety.sources).toEqual(['grants'])
+  })
+
+  it('stops on any other value for waiting, so a mistyped entry is never trusted', () => {
+    for (const waitsForOwner of [false, 'true', 1, null]) {
+      const odd = { sources: [{ ...registry.sources[4], waitsForOwner }] }
+      expect(() =>
+        publishRuleLists({ version: 1, meaning: 'm', routine: 'r', sources: [] }, odd),
+      ).toThrow(/grants/)
+    }
   })
 
   it('refuses an always-held source it cannot locate, so none is left without its locations', () => {
@@ -86,6 +111,10 @@ describe('the publish rule lists', () => {
     ).toThrow(/unknown/)
     expect(() =>
       publishRuleLists({ version: 1, meaning: 'm', routine: 'r', sources: ['odd'] }, registry),
+    ).toThrow(/odd/)
+    const unplaced = { sources: [{ ...registry.sources[3], waitsForOwner: true }] }
+    expect(() =>
+      publishRuleLists({ version: 1, meaning: 'm', routine: 'r', sources: [] }, unplaced),
     ).toThrow(/odd/)
   })
 

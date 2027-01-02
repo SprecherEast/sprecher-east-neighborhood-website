@@ -295,7 +295,7 @@ prove, and what stays out, is in its entry in `sources.yaml`.
   Wonders of Physics. Rule 4's monthly limits hold across all of them
   ([coverage](coverage.md#relevance-rules)).
 - **Openings to apply:** MSCR's sign-up dates and the City's neighborhood grants. A grant is public
-  money, so it always waits for the owner.
+  money, so it always waits for the owner, and its entry says so (`waitsForOwner`, below).
 - **The library feed was checked again, and one point stays open.** Its robots.txt lets agents read
   the calendar feed, except the crawlers it names, Anthropic's ClaudeBot among them. It signals
   reference use and no training. It also defines a signal for putting content into an AI model
@@ -329,6 +329,13 @@ leads to). When two tiers disagree, the higher tier wins and the difference is r
 `established-media` at best. A source
 the scout trusts as official or organizer for one fact is not thereby `valid` for polling: that
 still takes the hand check above.
+
+**A source whose items always wait for the owner** (#2232) says `waitsForOwner: true` in its entry,
+whatever its `reliability`. The site's publish rule then holds every link at its locations, whatever
+source an item names, and leaves it out of the trusted list, so no automatic path can publish its
+items; the reviewer's `money` or `politics` mark is no longer the only thing that keeps them back.
+Use it for a source whose every item is sensitive, such as public money. It doesn't change what the
+runner's gate holds, which is `safety.yaml`'s list.
 
 ## Out of scope
 
