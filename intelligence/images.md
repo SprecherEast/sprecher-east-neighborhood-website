@@ -1,15 +1,18 @@
-# Choosing an image for a story or event
+# Choosing a photo for a story or event
 
-Every published story and event gets one main image. An editor picks it today; an agent that
-suggests one follows the same rules. If no photo meets all of them, leave the image empty and say
-so in the review notes. A missing image is better than a wrong one.
+The main image of every published story and event is its own illustration
+([images on the site](../docs/guidelines/images.md) is the starting page for every image). This page
+is for a real photo that goes with a story or event: whether we may use it, whether it is good
+enough and how to credit it. What to remove before an upload and how to place it are in
+[Photos](../docs/guidelines/images.md#photos). If no photo meets all the rules, use none and say so
+in the review notes. A missing photo is better than a wrong one.
 
 ## It must be real and free to use
 
 - **A real photo.** Never an AI-generated or drawn image, even a realistic one: readers take a
-  photo next to local news as a picture of the real thing. The exception is an illustration the
-  owner asked for (event and explainer heroes in the site's drawn style): it is reviewed under
-  [Images made for the site](../docs/guidelines/images.md) first.
+  photo next to local news as a picture of the real thing. The item's own illustration, in the
+  site's drawn style, is not a photo and has
+  [its own rules](../docs/guidelines/images.md#images-made-for-the-site).
 - **Free to use, with a license we can name.** CC0, public domain, CC BY or CC BY-SA, for example
   from Wikimedia Commons, or our own photo, or one used with written permission. Check the license
   on the file's own page, not on a page that reuses it.
@@ -20,8 +23,9 @@ so in the review notes. A missing image is better than a wrong one.
 
 - It signals what the story is about at a glance: the bus for a fare change, the road for a road
   project, the building or room for a zoning rule.
-- Prefer, in order: the exact place (Sprecher East, the street or interchange named); elsewhere in
-  Madison; Wisconsin; anywhere else.
+- A story about a named place shows that place, or no photo
+  ([Choosing it](../docs/guidelines/images.md#2-choosing-it)). For a subject that isn't tied to one
+  place, prefer, in order: Sprecher East; elsewhere in Madison; Wisconsin; anywhere else.
 - It must not suggest something the story doesn't say: no company logo or named site when the story
   isn't about that company or site.
 - Prefer a recent photo. Buses, signs and buildings change; an old one can look wrong to neighbors.
@@ -43,4 +47,9 @@ Fill in `alt` (what the photo shows, for screen readers), `credit` (the author's
 license asks for it, for example "Jane Doe"), `license`, `licenseUrl` (the license itself, for
 example `https://creativecommons.org/licenses/by-sa/4.0/`) and `sourceUrl` (the file's page, for
 example on Wikimedia Commons) unless it's our own photo. Event and post pages show the credit under
-the photo, linked to the source and the license, as CC BY and CC BY-SA require (#405).
+the main picture, linked to the source and the license, as CC BY and CC BY-SA require (#405).
+
+A photo **inside** an article shows only its caption, not these fields. So when its license asks for
+credit, an editor writes the credit, with both links, in the caption before it is published. A
+picture an agent places from the approved library has no caption, so the library takes only photos
+that need no credit, such as our own, for use inside an article.

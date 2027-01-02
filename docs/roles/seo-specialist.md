@@ -128,7 +128,7 @@ public neighborhood pages findable.
 
 - Descriptive filenames: `sprecher-east-park-cleanup-2026.jpg` not `IMG_2847.jpg`
 - Alt text: descriptive, natural, includes context
-- Compressed for web (WebP preferred, JPEG fallback)
+- Uploaded at full quality ([Photos](../guidelines/images.md#photos)); the site makes the lighter copies
 - Responsive sizes via `srcset`
 
 ### Internal Linking
