@@ -102,7 +102,7 @@ describe('richTextBlocks', () => {
 
   it('reads a timeline’s dates by the day the page was published, in a fact tab too (#2291)', () => {
     const published = '2026-12-20T18:00:00.000Z'
-    const days = { lookOn: '2027-01-18', until: '2027-01-18' }
+    const days = { opens: '2027-01-18', lookOn: '2027-01-18', until: '2027-01-18' }
     const timeline: TimelineFields = {
       blockType: 'timeline',
       entries: [{ date: 'Jan 18', status: 'later', title: 'Open again' }],

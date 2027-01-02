@@ -133,7 +133,7 @@ function Marker({ mark }: { mark: TimelineMark }) {
 
 type MarkBadgeLook = { variant: BadgeProps['variant']; Icon: typeof Check; label: string }
 
-/** Something under way with no end in sight has no badge: its own date says when it started */
+/** Something under way that isn't the next thing has no badge: its own date says when it started */
 const BADGE: Record<Exclude<TimelineMark, 'begun'>, MarkBadgeLook> = {
   done: { variant: 'category', Icon: Check, label: TIMELINE_STATUS_LABELS.done },
   past: { variant: 'outline', Icon: History, label: 'Past' },

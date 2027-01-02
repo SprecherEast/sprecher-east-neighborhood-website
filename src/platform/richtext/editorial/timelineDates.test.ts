@@ -40,6 +40,9 @@ describe('the day a timeline’s date label means', () => {
     ['Opens Jan 12 – closes Jan 30', '2027-01-30', '2027-01-30'],
     ['Jan 12 to early February', '2027-01-12', '2027-02-28'],
     ['Jan 12 – Opening day', '2027-01-12', '2027-01-12'],
+    ['Closed from Jan 4 to Jan 18', '2027-01-18', '2027-01-18'],
+    ['Jan 4, 9 AM through Jan 18, 5 PM', '2027-01-18', '2027-01-18'],
+    ['Grand opening, Jan 12', '2027-01-12', '2027-01-12'],
     ['Jan 4–18 – closed', '2027-01-18', '2027-01-18'],
     ['Jan 12, 9 AM to noon', '2027-01-12', '2027-01-12'],
     ['Jan 12 until 3 PM', '2027-01-12', '2027-01-12'],
@@ -59,11 +62,11 @@ describe('the day a timeline’s date label means', () => {
     ['Winter 2027', '2027-12-01', '2028-02-29'],
     ['2028', '2028-01-01', '2028-12-31'],
   ])('reads "%s" as %s, over after %s', (label, lookOn, until) => {
-    expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn, until })
+    expect(daysOfLabel(label, PUBLISHED)).toMatchObject({ lookOn, until })
   })
 
   it('never calls a date with no end over', () => {
-    expect(daysOfLabel('After Jan 12', PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
+    expect(daysOfLabel('After Jan 12', PUBLISHED)).toMatchObject({ lookOn: '2027-01-12', until: null })
     for (const label of [
       'Starts Jan 12',
       'The week of Jan 12',
@@ -82,19 +85,40 @@ describe('the day a timeline’s date label means', () => {
       'Jan 12 – TBD',
       'Jan 12 – present',
       'As of Jan 12',
+      // The words may come further on, and the end may be words too
+      'Shortly after Jan 12',
+      'Expected after Jan 12',
+      'Expected no earlier than Jan 12',
+      'Closed from Jan 12',
+      'Closed since Jan 12',
+      'Every Tuesday from Jan 12',
+      'Jan 12 to end of year',
+      'Jan 12–end of month',
+      'Jan 12 to Easter',
+      'Jan 12 – when done',
     ]) {
-      expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
+      expect(daysOfLabel(label, PUBLISHED)).toMatchObject({ lookOn: '2027-01-12', until: null })
     }
     for (const label of ['From March 2027', 'Since March', 'March 2027 until repaired']) {
-      expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
+      expect(daysOfLabel(label, PUBLISHED)).toMatchObject({ lookOn: '2027-03-01', until: null })
     }
+  })
+
+  it.each([
+    ['Jan 12', '2027-01-12'],
+    ['Jan 4–18', '2027-01-04'],
+    ['January', '2027-01-01'],
+    ['Spring 2027', '2027-03-01'],
+    ['After January', '2027-01-31'],
+  ])('opens "%s" on %s', (label, opens) => {
+    expect(daysOfLabel(label, PUBLISHED)?.opens).toBe(opens)
   })
 
   it('looks once the month, season or year a milestone comes after is over', () => {
     const waits = (label: string) => daysOfLabel(label, PUBLISHED)
-    expect(waits('After January')).toEqual({ lookOn: '2027-01-31', until: null })
-    expect(waits('After spring 2027')).toEqual({ lookOn: '2027-05-31', until: null })
-    expect(waits('After 2027')).toEqual({ lookOn: '2027-12-31', until: null })
+    expect(waits('After January')).toMatchObject({ lookOn: '2027-01-31', until: null })
+    expect(waits('After spring 2027')).toMatchObject({ lookOn: '2027-05-31', until: null })
+    expect(waits('After 2027')).toMatchObject({ lookOn: '2027-12-31', until: null })
   })
 
   it('takes a date just before the post went up as that year’s, and an older one as next year’s', () => {
@@ -127,6 +151,11 @@ describe('the day a timeline’s date label means', () => {
     'Dec 2026 – spring of next year',
     'Winter – March 2027',
     '2027–2028',
+    // Two dates that are two things, so neither is guessed to be the one meant
+    'Feb 9 (was Jan 5)',
+    'Feb 9, moved from Jan 5',
+    'Jan 19 (moved from Dec 15)',
+    'Mar 9 – sign-up opens Jan 15',
   ])('reads no day in "%s"', (label) => {
     expect(daysOfLabel(label, PUBLISHED)).toBeNull()
   })

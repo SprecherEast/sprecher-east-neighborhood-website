@@ -75,6 +75,26 @@ describe('a timeline’s marks on a day', () => {
     },
   )
 
+  it('lets what comes first go ahead of something longer already under way', () => {
+    const show: [string, TimelineStatus][] = [
+      ['Jan 4 – Feb 28', 'later'],
+      ['Jan 12', 'next'],
+      ['Mar 9', 'later'],
+    ]
+    expect(on('2027-01-02', ...show)).toEqual(['next', 'later', 'later'])
+    expect(on('2027-01-12', ...show)).toEqual(['begun', 'next', 'later'])
+    expect(on('2027-01-13', ...show)).toEqual(['next', 'past', 'later'])
+    expect(on('2027-03-01', ...show)).toEqual(['past', 'past', 'next'])
+  })
+
+  it('never calls something under way later, and still picks one of two that end together', () => {
+    expect(on('2027-01-12', ['Jan 12', 'next'], ['Jan 4 – Feb 28', 'later'])).toEqual([
+      'next',
+      'begun',
+    ])
+    expect(on('2027-01-12', ['January', 'later'], ['January', 'later'])).toEqual(['next', 'begun'])
+  })
+
   it('gives no word to what has started and names no end', () => {
     expect(on('2027-01-12', ['After Jan 12', 'next'])).toEqual(['next'])
     expect(on('2027-01-13', ['After Jan 12', 'next'], ['Jan 20', 'later'])).toEqual([

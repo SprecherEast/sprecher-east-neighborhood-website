@@ -7,6 +7,8 @@
 
 /** Days as `YYYY-MM-DD`. */
 export type LabelDays = {
+  /** The first day the label covers; the day to look for "After January". */
+  opens: string
   /**
    * The day to look: the last day of a range, the first day of a month, a season or a year. "After
    * January" is looked at on its last day.
@@ -43,18 +45,29 @@ const YEAR_LABEL = new RegExp(`\\b${YEAR}`)
 /** Words that leave a date without an end: "After Jan 12", "Jan 12 at the earliest", "Jan 12+". */
 const NO_END =
   /^(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)\b|\b(?:onwards?|ongoing|earliest)\b|(?:\band|\bor|&)\s+(?:on|later|after|beyond)\b|\+$/i
-/** What the label names is over before its milestone begins. */
-const AFTER = /^after\b/i
 /** Where a date stood, in a label whose dates are taken out. */
 const TAKEN = '§'
+/** What may stand between such a word and its date: "after the", "from mid-". */
+const ITS_DATE = `\\s+(?:(?:the|on|early|mid|late)[\\s-]+)*${TAKEN}`
+/** The same words further on, right before the date: "Expected after Jan 12". */
+const NO_END_BEFORE = new RegExp(
+  `\\b(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)${ITS_DATE}`,
+  'i',
+)
+/** What the label names is over before its milestone begins. */
+const AFTER = new RegExp(`^after\\b|\\bafter${ITS_DATE}`, 'i')
 /** An end that names no day: "Jan 12 until repaired", "Dec 31 – TBD"; not "Dec 24 until noon". */
 const END_UNKNOWN = new RegExp(
-  `${TAKEN}[\\s,]*(?:(?:[–—-]|\\bto\\b)\\s*(?:tb[acd]\\b|to be\\b|unknown\\b|present\\b|further notice\\b|not (?:set|known)\\b|\\?)|` +
-    `\\b(?:until|till|through|thru)\\s+(?!.*${TAKEN})(?!(?:noon|midnight|clos(?:e|ing)|dusk|sunset)\\b)\\S)`,
+  `${TAKEN}[\\s,]*(?:[–—-]\\s*(?:tb[acd]\\b|to be\\b|unknown\\b|present\\b|further notice\\b|not (?:set|known)\\b|when(?:ever)?\\b|(?:the )?(?:end|rest) of\\b|\\?)|` +
+    `\\b(?:to|until|till|through|thru)\\s+(?!.*${TAKEN})(?!(?:noon|midnight|clos(?:e|ing)|dusk|sunset)\\b)\\S)`,
   'i',
 )
 /** Words that name a start, so its end is unknown unless the label names a second day too. */
-const A_START = /^(?:from|starts?|starting|begins?|beginning|opens|opening|(?:the )?week of)\b/i
+const A_START = new RegExp(
+  '^(?:from|starts?|starting|begins?|beginning|opens|opening|(?:the )?week of)\\b|' +
+    `\\b(?:from|starts?|starting|begins?|beginning|week of)${ITS_DATE}`,
+  'i',
+)
 
 /** "6 PM", "10:30", "6–8 p.m.": an hour, never the day right after a month's name ("Jan 4–6 PM"). */
 const MERIDIEM = '\\s*[ap]\\.?m\\b\\.?'
@@ -74,6 +87,14 @@ const SEASON_AS_DATE = new RegExp(
   'i',
 )
 
+const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\\b\\.?'
+/** Two dates that are one range ("Mon, Jan 4 – Fri, Jan 8"), not two things ("Feb 9 (was Jan 5)"). */
+const ONE_RANGE = new RegExp(
+  `${TAKEN}[\\s,]*(?:${OR_TO}[\\s,]*)?` +
+    `(?:(?:${WEEKDAY}|the|on|early|mid|late|ends?|ending|closes?|closing)[\\s,-]*)*${TAKEN}`,
+  'i',
+)
+
 /** A day, from a month counted from zero; `null` for one the calendar doesn't have. */
 function toDay(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month, day))
@@ -85,7 +106,7 @@ const endOfMonth = (year: number, month: number, months = 0): string =>
   new Date(Date.UTC(year, month + months + 1, 0)).toISOString().slice(0, 10)
 
 /** The days a label names, before the words around them are weighed. */
-type Named = { lookOn: string; ends: string }
+type Named = { opens: string; lookOn: string; ends: string }
 
 type MonthPart = { month: number; from: number | null; to: number | null; year: number | null }
 
@@ -125,7 +146,7 @@ function daysOfMonths([first, last = first, ...more]: MonthPart[], start: string
       : toDay(lastYear, last.month, last.to ?? last.from)
   // A day no calendar has, or a range that runs backwards, was misread
   if (opens === null || ends === null || ends < opens) return null
-  return { lookOn: last.from === null ? opens : ends, ends }
+  return { opens, lookOn: last.from === null ? opens : ends, ends }
 }
 
 /** The days of a label that names a season or only a year. */
@@ -135,9 +156,9 @@ function daysOfYear(text: string): Named | null {
   if (!named || ANOTHER_DATE.test(text.replace(named[0], ''))) return null
   const year = Number(season ? season[2] : named[1])
   const opensIn = season ? (SEASONS[season[1]?.toLowerCase() ?? ''] ?? 0) : 0
-  const lookOn = new Date(Date.UTC(year, opensIn, 1)).toISOString().slice(0, 10)
+  const opens = new Date(Date.UTC(year, opensIn, 1)).toISOString().slice(0, 10)
   const months = season ? SEASON_MONTHS : 12
-  return { lookOn, ends: endOfMonth(year, opensIn, months - 1) }
+  return { opens, lookOn: opens, ends: endOfMonth(year, opensIn, months - 1) }
 }
 
 /** The days of the dates a label holds; `null` when what is left beside them is another date. */
@@ -145,18 +166,25 @@ function daysNamed(text: string, parts: MonthPart[], published: string): Named |
   if (parts.length === 0) return daysOfYear(text)
   const words = text.replace(MONTH_LABEL, TAKEN)
   if (/\d/.test(words) || SEASON_AS_DATE.test(words)) return null
+  if (parts.length > 1 && !ONE_RANGE.test(words)) return null
   const start = new Date(Date.parse(published) - LOOK_BACK_DAYS * DAY_MS)
   return daysOfMonths(parts, start.toISOString().slice(0, 10))
 }
 
-/** Whether the words around a label's dates leave it without an end. */
-function hasNoEnd(text: string, parts: MonthPart[]): boolean {
+/** How a label's words leave its dates: with their end, without one, or waiting for it to pass. */
+function endOf(text: string, parts: MonthPart[]): 'named' | 'open' | 'after' {
   const oneDay = parts.length < 2 && !parts[0]?.to
   const words = [MONTH_LABEL, SEASON_LABEL, YEAR_LABEL].reduce(
     (left, date) => left.replace(date, TAKEN),
     text,
   )
-  return NO_END.test(text) || END_UNKNOWN.test(words) || (A_START.test(text) && oneDay)
+  if (AFTER.test(words)) return 'after'
+  const open =
+    NO_END.test(text) ||
+    NO_END_BEFORE.test(words) ||
+    END_UNKNOWN.test(words) ||
+    (oneDay && A_START.test(words))
+  return open ? 'open' : 'named'
 }
 
 /**
@@ -170,6 +198,8 @@ export function daysOfLabel(label: string, published: string): LabelDays | null 
   const parts = monthParts(text)
   const named = daysNamed(text, parts, published)
   if (!named) return null
-  if (!hasNoEnd(text, parts)) return { lookOn: named.lookOn, until: named.ends }
-  return { lookOn: AFTER.test(text) ? named.ends : named.lookOn, until: null }
+  const { opens, lookOn, ends } = named
+  const end = endOf(text, parts)
+  if (end === 'after') return { opens: ends, lookOn: ends, until: null }
+  return { opens, lookOn, until: end === 'named' ? ends : null }
 }

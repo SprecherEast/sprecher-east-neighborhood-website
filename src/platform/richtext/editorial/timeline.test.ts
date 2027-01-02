@@ -67,7 +67,7 @@ describe('toTimelineProps', () => {
       '2026-12-20T18:00:00.000Z',
     )
     expect(entries.map(({ days }) => days)).toEqual([
-      { lookOn: '2027-01-18', until: '2027-01-18' },
+      { opens: '2027-01-04', lookOn: '2027-01-18', until: '2027-01-18' },
       null,
     ])
   })
