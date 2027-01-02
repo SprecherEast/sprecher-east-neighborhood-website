@@ -5,6 +5,7 @@ import { Badge } from '@/platform/ui/Badge'
 import { CancelledBadge } from '@/platform/ui/CancelledBadge'
 import { Card, CardBody, CardMedia, CardMeta, CardTitle } from '@/platform/ui/Card'
 import { DateTime } from '@/platform/ui/DateTime'
+import { CARD_PICTURE_SIZES } from '@/platform/ui/layoutSizes'
 import { Text } from '@/platform/ui/Text'
 
 import type { PostSummary } from '../domain/types'
@@ -33,7 +34,7 @@ export const PostCard: React.FC<{
             className="h-full"
             pictureClassName="h-full"
             resource={image}
-            size="33vw"
+            size={CARD_PICTURE_SIZES}
             imgClassName="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
         ) : (
