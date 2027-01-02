@@ -1,4 +1,5 @@
-import { siteDate } from './stats'
+import { siteDay } from '@/platform/lib/timezone'
+
 import type { PlanIssue, PlanMilestone } from './types'
 
 const DAY_MS = 86_400_000
@@ -27,7 +28,7 @@ const STEP_LABELS: Record<ActivityStep, 'weeks' | 'months' | 'years'> = {
 
 /** Months and years are counted on the site's calendar, so a late-evening close lands on its local day */
 const siteYearMonth = (iso: string) => {
-  const [year, month] = siteDate(new Date(iso)).split('-').map(Number)
+  const [year, month] = siteDay(new Date(iso)).split('-').map(Number)
   return { year, month }
 }
 

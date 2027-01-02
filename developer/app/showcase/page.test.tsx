@@ -14,7 +14,8 @@ import ShowcaseGroupPage, {
 import { GROUPS } from './groups'
 import ShowcasePage from './page'
 import { HEADERS } from './samples'
-import { FIRST_SHOWN, idOf, MAIN_COMPONENTS, MAIN_GROUPS, NOT_LISTED } from './shortList'
+import { NOT_LISTED } from './offList'
+import { FIRST_SHOWN, idOf, MAIN_COMPONENTS, MAIN_GROUPS } from './shortList'
 import { USED_ON } from './usedOn'
 
 // The test runner gives a picture's address; the build gives its size too

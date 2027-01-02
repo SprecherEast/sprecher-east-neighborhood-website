@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react'
 import React from 'react'
 
 import { isPastEvent } from '@/modules/events'
+import { timelineDatesFrom } from '@/platform/lib/publishedTimeline'
 import { startOfToday } from '@/platform/lib/timezone'
 import { articleColumnClass } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
@@ -126,6 +127,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
           blocks={richTextBlocks}
           className={textClassName}
           data={event.content}
+          published={timelineDatesFrom(event)}
           enableGutter={false}
           besideFloat={hasImage}
         />

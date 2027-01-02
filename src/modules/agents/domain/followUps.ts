@@ -79,7 +79,7 @@ export type ListedFollowUp = Omit<OpenFollowUp, 'milestone' | 'lastDay'> & {
   /** Its next look is today or earlier. */
   due: boolean
   fromTimeline: boolean
-  /** A timeline date that is over while the page still shows it as to come. */
+  /** A timeline date that is over, and nobody has said on the page what came of it. */
   passed: boolean
 }
 
@@ -118,14 +118,14 @@ function linkOf({ link }: PublishedMilestone, siteUrl: string): string | null {
 const cut = (text: string, max: number) =>
   text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
 
-/** The follow-ups the published timelines ask for: one for each milestone not marked done. */
+/** The follow-ups the published timelines ask for: one for each milestone nobody has settled. */
 export function followUpsOfTimelines(
   timelines: readonly PublishedTimeline[],
   { today, siteUrl }: { today: string; siteUrl: string },
 ): WantedFollowUp[] {
   const wanted = new Map<string, WantedFollowUp>()
   for (const { collection, id, path, milestones } of timelines) {
-    for (const milestone of milestones.filter(({ done }) => !done)) {
+    for (const milestone of milestones.filter(({ settled }) => !settled)) {
       const key = milestoneKey({ collection, id }, milestone)
       const { label, title, days } = milestone
       const link = linkOf(milestone, siteUrl)
@@ -172,7 +172,7 @@ export type TimelineSyncPlan = {
 
 /**
  * How the list catches up with the timelines: what to add, which stored rows to let go because
- * their milestone was changed, marked done, or is no longer on a published item, and which to
+ * their milestone was changed, settled, or is no longer on a published item, and which to
  * correct. A row whose milestone still stands keeps its day, its note and its being handled.
  */
 export function planTimelineSync(

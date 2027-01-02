@@ -120,6 +120,20 @@ describe('the follow-ups list', () => {
     expect(await list()).toEqual([])
   })
 
+  it('asks nothing more of a date an editor marked cancelled or moved (#2291)', async () => {
+    const { id } = await post(
+      'street-fair',
+      timeline(
+        ['Mar 1, 2027', 'Planning night', 'cancelled'],
+        ['May 1, 2027', 'The fair', 'moved'],
+        ['Jun 5, 2027', 'The fair, new date'],
+      ),
+    )
+    await runHourlyJob()
+    expect(await checks()).toEqual(['Jun 5, 2027: The fair, new date'])
+    await remove('posts', id)
+  })
+
   it('takes an event’s dates too, and lets go of them when it is deleted', async () => {
     const event = await payload.create({
       collection: 'events',

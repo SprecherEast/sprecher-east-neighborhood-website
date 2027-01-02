@@ -35,7 +35,7 @@ type StoredPanelItem = NonNullable<StoredTab['panel']>[number]
  * was not saved through the editor (the field checks refuse it), so it is left out and logged
  * rather than breaking the post, and a timeline with no milestone, or a bill split with no year, has nothing to show.
  */
-function toPanelItem(block: StoredPanelItem): FactTabPanelItem | null {
+function toPanelItem(block: StoredPanelItem, published?: string): FactTabPanelItem | null {
   if (block.blockType === 'chart') {
     try {
       return { kind: 'chart', spec: toChartSpec(block), enlarge: isEnlargeable(block) }
@@ -48,16 +48,19 @@ function toPanelItem(block: StoredPanelItem): FactTabPanelItem | null {
     const billShare = toBillShareProps(block)
     return billShare.years.length > 0 ? { kind: 'billShare', billShare } : null
   }
-  const timeline = toTimelineProps(block)
+  const timeline = toTimelineProps(block, published)
   return timeline.entries.length > 0 ? { kind: 'timeline', timeline } : null
 }
 
 /**
  * The stored block as the tabs' props. The key fact is read by `toKeyFactsProps` (so a tab with no
- * value or label is dropped), a chart by `toChartSpec` and a timeline by `toTimelineProps`. A tab
- * with nothing renderable in its panel still has its heading and definition.
+ * value or label is dropped), a chart by `toChartSpec` and a timeline by `toTimelineProps` (with
+ * `published`, the day the item went up). A tab with nothing renderable in its panel still has its heading and definition.
  */
-export function toFactTabsProps(stored: Partial<StoredFactTabs>): FactTabsProps {
+export function toFactTabsProps(
+  stored: Partial<StoredFactTabs>,
+  published?: string,
+): FactTabsProps {
   const tabs = (stored.tabs ?? []).flatMap((tab): FactTabProps[] => {
     const [fact] = toKeyFactsProps({ facts: [tab] }).facts
     if (!fact) return []
@@ -66,7 +69,7 @@ export function toFactTabsProps(stored: Partial<StoredFactTabs>): FactTabsProps 
         fact,
         heading: tab.heading?.trim() || fact.label,
         definition: tab.definition?.trim() ?? '',
-        panel: (tab.panel ?? []).flatMap((block) => toPanelItem(block) ?? []),
+        panel: (tab.panel ?? []).flatMap((block) => toPanelItem(block, published) ?? []),
       },
     ]
   })

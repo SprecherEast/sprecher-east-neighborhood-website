@@ -152,7 +152,7 @@ describe('the hourly match with the timelines', () => {
   const day = (label: string, title: string, extra = {}) => ({
     label,
     title,
-    done: false,
+    settled: false,
     link: null,
     days: { lookOn: '2027-01-12', until: '2027-01-12' },
     ...extra,
@@ -181,12 +181,12 @@ describe('the hourly match with the timelines', () => {
     })
   })
 
-  it('lets go of a date changed or marked done, and never of one that was added', async () => {
+  it('lets go of a date changed or settled, and never of one that was added', async () => {
     await flows().saveFollowUps(SCOUT, [rates()])
     const before = reading(timelines(day('Jan 12', 'The vote'), day('Mar 1', 'Work starts')))
     await upkeep(before).syncTimelines()
     const after = reading(
-      timelines(day('Jan 26', 'The vote'), day('Mar 1', 'Work starts', { done: true })),
+      timelines(day('Jan 26', 'The vote'), day('Mar 1', 'Work starts', { settled: true })),
     )
     expect(await upkeep(after).syncTimelines()).toEqual({ added: 1, corrected: 0, removed: 2 })
     expect(store.rows.map(({ check }) => check)).toEqual([

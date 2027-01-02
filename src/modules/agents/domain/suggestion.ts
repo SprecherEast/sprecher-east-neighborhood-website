@@ -1,5 +1,6 @@
 import { type ItemId, TITLE_MAX_LENGTH } from '@/platform/lib'
 import { type CategoryLineage, MAX_CATEGORY_DEPTH } from '@/platform/lib/categorized'
+import { siteDay } from '@/platform/lib/timezone'
 
 /**
  * What an agent sends with `submitSuggestion` and `reportItem` (#336), and the rules that turn a
@@ -79,10 +80,6 @@ export type ReviewItemKind = (typeof REVIEW_ITEM_KINDS)[number]['value']
 /** An event's day and its times, as the events collection stores them. */
 export type EventSchedule = { date: string; timeStart: string | null; timeEnd: string | null }
 
-/** The calendar day of an instant in a timezone, as `YYYY-MM-DD`. */
-const dayIn = (instant: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant)
-
 /** The time of an instant in a timezone, as events show it: "6:00 PM". */
 const timeIn = (instant: Date, timeZone: string): string =>
   new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(instant)
@@ -104,11 +101,11 @@ export function toEventSchedule(
   timeZone: string,
 ): EventSchedule {
   const start = new Date(startsAt)
-  const day = dayIn(start, timeZone)
+  const day = siteDay(start, timeZone)
   const date = `${day}T00:00:00.000Z`
   if (allDay) return { date, timeStart: null, timeEnd: null }
   const end = endsAt ? new Date(endsAt) : null
-  const sameDay = end !== null && dayIn(end, timeZone) === day
+  const sameDay = end !== null && siteDay(end, timeZone) === day
   return {
     date,
     timeStart: timeIn(start, timeZone),

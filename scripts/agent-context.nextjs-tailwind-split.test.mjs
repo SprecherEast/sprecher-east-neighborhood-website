@@ -196,6 +196,7 @@ const WORK = {
       'src/app/(frontend)/events/[slug]/page.tsx',
       'src/modules/events/ui/EventCard.tsx',
       'src/platform/ui/DateTime.tsx',
+      'src/platform/richtext/editorial/TimelineList.client.tsx',
     ],
     skips: [
       'src/modules/news/ui/PostCard.tsx',

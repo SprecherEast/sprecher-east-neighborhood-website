@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RichTextValue } from '@/platform/lib'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
@@ -117,6 +117,36 @@ describe('the section tabs block in an article (#1333)', () => {
     const [row, text] = [...container.querySelectorAll('[role="tabpanel"] > div')]
     expect(row?.className).toContain('md:grid')
     expect(text?.className).not.toContain('md:grid')
+  })
+
+  it('keeps a timeline inside a tab up to date, by the day the article was published (#2291)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-02T18:00:00.000Z'))
+    const entries = [
+      { date: 'Jan 1', status: 'next', title: 'Closed' },
+      { date: 'Jan 18', status: 'later', title: 'Closed again' },
+    ]
+    const withTimeline = doc({
+      type: 'block',
+      version: 2,
+      fields: {
+        blockType: 'sectionTabs',
+        tabs: [
+          {
+            label: 'Dates',
+            panel: doc({ type: 'block', version: 2, fields: { blockType: 'timeline', entries } }),
+          },
+          { label: 'More', panel: doc(paragraph('x')) },
+        ],
+      },
+    })
+    const { container } = render(
+      <RichText data={withTimeline} published="2026-12-20T18:00:00.000Z" blocks={richTextBlocks} />,
+    )
+    vi.useRealTimers()
+    const [closed, again] = [...container.querySelectorAll('ol li')]
+    expect(closed?.textContent).toContain('Past')
+    expect(again?.textContent).toContain('Next up')
   })
 
   it('has no accessibility violations', async () => {

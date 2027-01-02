@@ -195,13 +195,19 @@ export const COMPONENT_GROUPS = [
       'CodeBlock',
       'CopyButton',
       'Steps',
-      'Timeline',
       'OutcomeFork',
       'DiagramKey',
       'FigureBlock',
       'PanelFigureBlock',
       'SectionTabsBlock',
     ],
+  },
+  {
+    slug: 'timelines',
+    title: 'Timelines',
+    intro:
+      'Dated steps in a row, each marked from the date it is read on (`src/platform/richtext/editorial/`).',
+    components: ['Timeline', 'TimelineList'],
   },
   {
     slug: 'key-facts',

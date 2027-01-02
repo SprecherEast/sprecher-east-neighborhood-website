@@ -17,6 +17,7 @@ One page, `/dev/gallery`, that draws each shared component, variant and state be
 - **Badges section:** `BadgeGallery` shows `Badge`, `CertaintyBadge` and `DateBadge`, the last beside a title and over three pictures, one wide enough for its full size, a narrower one where it shrinks and one under 20rem where it isn't drawn (`testing/dateBadgeFixtures.tsx`, shared with its story, #1829, #1840).
 - **Page placeholder section:** `PagePlaceholderGallery` shows `PagePlaceholder` in its form and list shapes (#1966).
 - **Actions section:** shows `Button`, `ButtonRow` (both alignments), `Link` and `SegmentedControl` in its default and comfortable sizes (`ActionsGallery.client.tsx`; `galleryComponents.ts`).
+- **Rich text section:** `RichTextGallery` shows one timeline with every mark a step can have, its dates set long ago and far ahead so the marks are the same on any day (#2291).
 - **What it shows:** the [UI kit](../../../platform/ui/README.md), the [charts](../../../platform/ui/chart/README.md) and the [Rich-text adapter](../../../platform/richtext/README.md) renderers, with the chart fixtures from `src/platform/lib/chart/fixtures.ts`; `docs/ui/component-set.md` and the generated components reference point readers to it.
 
 ## Behaviors and events

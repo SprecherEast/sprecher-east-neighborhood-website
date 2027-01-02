@@ -152,6 +152,16 @@ describe('factTabsToJsx leaves out a block its own tag could not be read back fr
     expect(factTabsToJsx(two({}))).toMatch(/^<FactTabs /)
   })
 
+  it.each(['cancelled', 'moved'])('writes and reads back a milestone marked %s', (status) => {
+    const entries = [
+      { date: 'Jan 5', status, title: 'A' },
+      { date: 'Jan 9', status: 'later', title: 'B' },
+    ]
+    const tag = factTabsToJsx(two({ panel: [{ blockType: 'timeline', entries }] }))
+    const read = importFactTabsTag(propsOf(present(tag || undefined)))
+    expect(JSON.stringify(read)).toContain(`"status":"${status}"`)
+  })
+
   it.each([
     ['an empty definition', { definition: '' }],
     ['a heading over its limit', { heading: 'x'.repeat(FACT_TABS_LIMITS.heading + 1) }],

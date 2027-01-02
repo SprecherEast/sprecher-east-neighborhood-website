@@ -114,6 +114,8 @@ describe('toEventDetail', () => {
       mapsHref: 'https://www.google.com/maps/search/?api=1&query=4605%20Sprecher%20Rd',
       registrationUrl: 'https://example.com/register',
       content: null,
+      createdAt: '2026-10-01T12:00:00.000Z',
+      publishedAt: null,
       meta: { title: 'Potluck', description: 'A potluck', image },
     })
   })

@@ -35,6 +35,7 @@ type SectionTabsNode = SerializedBlockNode<SectionTabsFields>
 function renderSectionTabs({
   node,
   anchorSource,
+  published,
 }: { node: SectionTabsNode } & BlockExtras): React.ReactElement {
   return (
     <SectionTabsBlock
@@ -49,6 +50,7 @@ function renderSectionTabs({
         ),
       }}
       anchorSource={anchorSource}
+      published={published}
     />
   )
 }
@@ -64,7 +66,9 @@ export const richTextBlocks = {
     <MediaBlock {...node.fields} placement="inline" captionClassName={`mx-auto ${READING_WIDTH}`} />
   ),
   code: ({ node }) => <CodeBlock className="col-start-2" {...node.fields} />,
-  timeline: ({ node }) => <Timeline className="col-start-2" {...toTimelineProps(node.fields)} />,
+  timeline: ({ node, published }) => (
+    <Timeline className="col-start-2" {...toTimelineProps(node.fields, published)} />
+  ),
   steps: ({ node }) => <Steps className="col-start-2" {...toStepsProps(node.fields)} />,
   keyFacts: ({ node }) => <KeyFacts className="col-start-2" {...toKeyFactsProps(node.fields)} />,
   diagramKey: ({ node }) => (
@@ -87,7 +91,9 @@ export const richTextBlocks = {
       return null
     }
   },
-  factTabs: ({ node }) => <FactTabs className="col-start-2" {...toFactTabsProps(node.fields)} />,
+  factTabs: ({ node, published }) => (
+    <FactTabs className="col-start-2" {...toFactTabsProps(node.fields, published)} />
+  ),
   sectionTabs: renderSectionTabs,
   outcomeFork: ({ node }) => (
     <OutcomeFork className="col-start-2" {...toOutcomeForkProps(node.fields)} />

@@ -153,7 +153,9 @@ own standard: [Editorial integrity](editorial-integrity.md). This file decides h
 8. **Dates in order go on a timeline.** Closures, schedule changes and anything else that happens
    over days or weeks are shown with the site's timeline (fact tabs whose panels hold a timeline),
    one row per date, so a neighbor sees the days at a glance (the owner's direction, 2026-12-08,
-   chat).
+   chat). Write each date as a day, a month or a season, oldest first, with its year when the page is more
+   than a few months old: the page then works out past, next up and later from today by itself (#2291). Words that name no date ("Not set") keep the status
+   you pick. Mark one cancelled or moved yourself, and give a new date a row of its own.
 
 ## Words
 

@@ -33,11 +33,12 @@ import { FigureBlock } from './FigureBlock'
 import { MediaBlock } from './MediaBlock'
 import { richTextBlocks } from './richTextBlocks'
 
-/** The arguments Lexical passes a block renderer; these renderers read only `node`. */
-const argsFor = <T extends { blockType: string }>(fields: T) =>
-  ({ node: { type: 'block', version: 2, format: '', fields } }) as unknown as JSXConverterArgs<
-    SerializedBlockNode<T>
-  >
+/** The arguments a block renderer reads: its `node`, and the day its page was published if known. */
+const argsFor = <T extends { blockType: string }>(fields: T, published?: string) =>
+  ({
+    node: { type: 'block', version: 2, format: '', fields },
+    published,
+  }) as unknown as JSXConverterArgs<SerializedBlockNode<T>>
 
 describe('richTextBlocks', () => {
   it('has a renderer for every block a post may hold, and no other', () => {
@@ -97,6 +98,22 @@ describe('richTextBlocks', () => {
       'Decision',
       'Construction',
     ])
+  })
+
+  it('reads a timeline’s dates by the day the page was published, in a fact tab too (#2291)', () => {
+    const published = '2026-12-20T18:00:00.000Z'
+    const days = { opens: '2027-01-18', lookOn: '2027-01-18', until: '2027-01-18' }
+    const timeline: TimelineFields = {
+      blockType: 'timeline',
+      entries: [{ date: 'Jan 18', status: 'later', title: 'Open again' }],
+    }
+    const drawn = richTextBlocks.timeline(argsFor(timeline, published))
+    expect(drawn.props.entries).toMatchObject([{ days }])
+
+    const tabs = [{ value: '1', label: 'Closure', panel: [timeline] }]
+    const facts = { blockType: 'factTabs', tabs } as FactTabsFields
+    const { props } = richTextBlocks.factTabs(argsFor(facts, published))
+    expect(props.tabs[0]?.panel[0]).toMatchObject({ timeline: { entries: [{ days }] } })
   })
 
   it('draws steps, key facts and an outcome fork in the middle column, from plain props', () => {

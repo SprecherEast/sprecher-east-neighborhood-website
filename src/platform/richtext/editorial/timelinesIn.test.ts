@@ -10,6 +10,8 @@ import { timelineEntriesIn } from './timelinesIn'
  * here is one nobody is reminded of.
  */
 
+const PUBLISHED = '2026-12-20T18:00:00.000Z'
+
 const milestone = (title: string) => ({ date: 'Jan 12', status: 'next', title })
 const block = (fields: object) => ({ type: 'block', fields })
 const timeline = (...titles: string[]) => ({
@@ -20,7 +22,7 @@ const document = (...children: object[]) =>
   ({ root: { type: 'root', children } }) as unknown as RichTextValue
 
 const titlesIn = (content: RichTextValue | null) =>
-  timelineEntriesIn(content).map((entry) => entry.title)
+  timelineEntriesIn(content, PUBLISHED).map((entry) => entry.title)
 
 describe('the milestones in a rich text', () => {
   it('finds those of every timeline, in reading order', () => {
@@ -43,6 +45,20 @@ describe('the milestones in a rich text', () => {
       }),
     )
     expect(titlesIn(content)).toEqual(['In a fact tab', 'In a section tab', 'In both'])
+  })
+
+  it('reads each date by the day the item was published, inside tabs too', () => {
+    const content = document(
+      block({ blockType: 'factTabs', tabs: [{ panel: [timeline('In a fact tab')] }] }),
+      block({
+        blockType: 'sectionTabs',
+        tabs: [{ panel: document(block(timeline('In a section tab'))) }],
+      }),
+    )
+    expect(timelineEntriesIn(content, PUBLISHED).map(({ days }) => days?.until)).toEqual([
+      '2027-01-12',
+      '2027-01-12',
+    ])
   })
 
   it('finds none in a text without a timeline, or in no text', () => {

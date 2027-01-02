@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { NOT_LISTED, countPieces, MAIN_COMPONENTS } from './shortList'
+import { NOT_LISTED } from './offList'
+import { countPieces, MAIN_COMPONENTS } from './shortList'
 
 const index = JSON.parse(readFileSync('docs/reference/showcase-index.json', 'utf8')) as {
   components: { name: string }[]

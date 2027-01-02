@@ -13,24 +13,32 @@ type StoredBlock = {
 const TIMELINE_BLOCK_TYPE = 'timeline'
 
 /** The milestones one block holds: a timeline's own, or those of the timelines in its fact tabs. */
-function entriesOfBlock(block: StoredBlock): TimelineEntry[] {
+function entriesOfBlock(block: StoredBlock, published: string): TimelineEntry[] {
   if (block.blockType === TIMELINE_BLOCK_TYPE) {
-    return toTimelineProps({ entries: block.entries ?? [] }).entries
+    return toTimelineProps({ entries: block.entries ?? [] }, published).entries
   }
   if (block.blockType !== FACT_TABS_BLOCK_TYPE) return []
-  return (block.tabs ?? []).flatMap((tab) => (tab.panel ?? []).flatMap(entriesOfBlock))
+  return (block.tabs ?? []).flatMap((tab) =>
+    (tab.panel ?? []).flatMap((inTab) => entriesOfBlock(inTab, published)),
+  )
 }
 
-const entriesWithin = (node: LexicalNode): TimelineEntry[] => [
-  ...(node.type === 'block' && node.fields ? entriesOfBlock(node.fields as StoredBlock) : []),
-  ...nodesWithin(node).flatMap(entriesWithin),
+const entriesWithin = (node: LexicalNode, published: string): TimelineEntry[] => [
+  ...(node.type === 'block' && node.fields
+    ? entriesOfBlock(node.fields as StoredBlock, published)
+    : []),
+  ...nodesWithin(node).flatMap((inside) => entriesWithin(inside, published)),
 ]
 
 /**
  * Every milestone of every timeline in a rich text, in reading order, as the page draws it (#2284):
- * also those inside section tabs and fact tabs.
+ * also those inside section tabs and fact tabs. `published` is the day the item went up
+ * (`toTimelineProps`).
  */
-export function timelineEntriesIn(content: RichTextValue | null | undefined): TimelineEntry[] {
+export function timelineEntriesIn(
+  content: RichTextValue | null | undefined,
+  published: string,
+): TimelineEntry[] {
   const root = lexicalRoot(content)
-  return root ? entriesWithin(root) : []
+  return root ? entriesWithin(root, published) : []
 }
