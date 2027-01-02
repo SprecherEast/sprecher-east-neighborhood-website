@@ -161,7 +161,7 @@
     "jsdom": "^29.1.1",
     "knip": "^6.48.0",
     "lint-staged": "^16.3.2",
-    "mailparser": "^3.15.2",
+    "mailparser": "^3.15.16",
     "postcss": "^8.5.34",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
