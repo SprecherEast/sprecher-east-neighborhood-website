@@ -46,6 +46,9 @@ describe('the day a timeline’s date label means', () => {
 
   it('never calls a date with no end over', () => {
     expect(daysOfLabel('After Jan 12', PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
+    for (const label of ['Starts Jan 12', 'Jan 12 onward', 'Jan 12 – ongoing', 'Week of Jan 12']) {
+      expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
+    }
     for (const label of ['From March 2027', 'Not before March 2027']) {
       expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
     }

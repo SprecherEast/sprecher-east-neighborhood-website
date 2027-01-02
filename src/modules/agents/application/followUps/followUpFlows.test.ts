@@ -123,6 +123,22 @@ describe('a save', () => {
     })
   })
 
+  it('adds next year’s the same when it comes before this year’s in the call', async () => {
+    await flows().saveFollowUps(SCOUT, [rates()])
+    expect(
+      await flows().saveFollowUps(SCOUT, [
+        rates({ nextLook: '2028-12-01' }),
+        { id: '1', status: 'handled' },
+      ]),
+    ).toEqual({
+      saved: [
+        { status: 'added', id: '2' },
+        { status: 'updated', id: '1' },
+      ],
+    })
+    expect(store.rows).toMatchObject([{ status: 'handled' }, { status: 'open' }])
+  })
+
   it.each([
     ['an item no visitor can read', rates({ item: DRAFT }), 'no-item'],
     ['a follow-up not on the list', { id: '99', status: 'handled' as const }, 'no-follow-up'],
@@ -204,8 +220,19 @@ describe('the hourly match with the timelines', () => {
   it('adds the others when the store refuses one, and still fails', async () => {
     const both = reading(timelines(day('Jan 12', 'The vote'), day('Mar 1', 'Work starts')))
     vi.spyOn(store, 'add').mockRejectedValueOnce(new Error('refused'))
-    await expect(upkeep(both).syncTimelines()).rejects.toThrow('1 of 2 follow-ups not stored')
+    await expect(upkeep(both).syncTimelines()).rejects.toThrow('1 of 3 writes failed')
     expect(store.rows.map(({ check }) => check)).toEqual(['Mar 1: Work starts'])
+  })
+
+  it('adds and corrects the others when an old one can’t be removed, and still fails', async () => {
+    await upkeep(reading(timelines(day('Jan 12', 'The vote')))).syncTimelines()
+    vi.spyOn(store, 'remove').mockRejectedValueOnce(new Error('refused'))
+    const after = reading(timelines(day('Jan 26', 'The vote')))
+    await expect(upkeep(after).syncTimelines()).rejects.toThrow('1 of 2 writes failed')
+    expect(store.rows.map(({ check }) => check)).toEqual([
+      'Jan 12: The vote',
+      'Jan 26: The vote',
+    ])
   })
 
   it('writes nothing when one area’s timelines can’t be read', async () => {

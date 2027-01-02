@@ -11,7 +11,7 @@ import {
   planTimelineSync,
   sameFollowUpKey,
   type StoredTimelineFollowUp,
-  type TimelineFollowUp,
+  type WantedFollowUp,
 } from './followUps'
 
 /*
@@ -64,6 +64,7 @@ describe('the follow-ups a timeline asks for', () => {
         milestone: 'posts|7|jan 12|the council votes',
         check: 'Jan 12: The Council votes',
         lookAt: 'https://example.test/posts/data-center-rules',
+        ownLink: false,
         nextLook: '2027-01-12',
         expected: 'Jan 12',
         item: { collection: 'posts', id: '7' },
@@ -147,6 +148,7 @@ describe('how the list follows the timelines', () => {
   const [wanted] = followUpsOfTimelines([timeline(milestone())], AT)
   if (!wanted) throw new Error('The timeline gave no follow-up')
 
+  const { ownLink: _ownLink, ...added } = wanted
   const PAGE = wanted.lookAt
   const LINK = 'https://city.example/meeting'
   const row = (extra: Partial<StoredTimelineFollowUp> = {}): StoredTimelineFollowUp => ({
@@ -156,12 +158,12 @@ describe('how the list follows the timelines', () => {
     lastDay: wanted.lastDay,
     ...extra,
   })
-  const plan = (now: TimelineFollowUp, stored: StoredTimelineFollowUp) =>
+  const plan = (now: WantedFollowUp, stored: StoredTimelineFollowUp) =>
     planTimelineSync([now], [stored], AT.siteUrl)
 
   it('adds a date that is new and lets go of one no longer there', () => {
     const gone = row({ milestone: 'posts|7|jan 5|the hearing' })
-    expect(plan(wanted, gone)).toEqual({ add: [wanted], correct: [], remove: ['9'] })
+    expect(plan(wanted, gone)).toEqual({ add: [added], correct: [], remove: ['9'] })
   })
 
   it('leaves one that still stands alone, so what someone set on it is kept', () => {
@@ -169,7 +171,8 @@ describe('how the list follows the timelines', () => {
   })
 
   it.each([
-    ['the milestone’s new link', { lookAt: LINK }, PAGE, LINK],
+    ['the milestone’s new link', { lookAt: LINK, ownLink: true }, PAGE, LINK],
+    ['its new link on the site', { lookAt: `${PAGE}#map`, ownLink: true }, LINK, `${PAGE}#map`],
     ['its item’s new address', { lookAt: `${PAGE}-2027` }, PAGE, `${PAGE}-2027`],
   ])('corrects where to look to %s', (_what, now, stored, lookAt) => {
     expect(plan({ ...wanted, ...now }, row({ lookAt: stored })).correct).toEqual([
