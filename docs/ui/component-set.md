@@ -60,7 +60,7 @@ Every component with its props, variants and the modules and routes that import 
 - [feedback and overlays](../reference/components/feedback.md)
 - [navigation and page tools](../reference/components/navigation.md)
 - [layout and page structure](../reference/components/layout.md)
-- [rich text](../reference/components/rich-text.md) (`src/platform/richtext/`)
+- [rich text](../reference/components/rich-text.md) and [timelines](../reference/components/timelines.md) (`src/platform/richtext/`)
 
 Each component's examples, the source of the showcase, are described in the
 [Showcase note](../../src/platform/ui/showcase/README.md).
