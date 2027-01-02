@@ -57,7 +57,7 @@ jobs:
         id: read
         env:
           OUTPUT_NAME: result
-        run: node .github/scripts/backup-watch.mjs
+        run: echo "simulated - this runner got no answer"
 
   again:
     name: Ask again after ${{ matrix.minutes }} minutes
@@ -114,4 +114,39 @@ jobs:
           RESULT: *result
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/backup-alert.mjs
+        run: node .github/scripts/backup-alert.mjs || echo "::notice::would fail the run with exit $?"
+
+  # TEMPORARY, removed before review: what a failed backup does, without a failed run
+  simulated_failure:
+    name: The website backup failed or is out of date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - *checkout
+      - *node
+      - env:
+          RESULT: The website backup failed or is out of date
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/backup-alert.mjs || echo "::notice::would fail the run with exit $?"
+
+  # TEMPORARY: do other kinds of runners reach the site?
+  probe:
+    name: Probe ${{ matrix.os }} ${{ matrix.n }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest, macos-latest]
+        n: [1, 2, 3]
+    steps:
+      - *checkout
+      - *node
+      - env:
+          OUTPUT_NAME: probe
+        run: node .github/scripts/backup-watch.mjs
