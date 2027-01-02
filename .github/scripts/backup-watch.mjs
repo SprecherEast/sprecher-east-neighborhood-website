@@ -28,7 +28,7 @@ const UNKNOWN_STATE = "so the backup's state is unknown."
 
 /**
  * What a check can find, in the words of GitHub's email: it lists the failed job by name, and the workflow
- * names the alert job with one of these. `noAnswer` and `fine` are also written in the workflow; a test ties them.
+ * names the alert job with one of these. `noAnswer` is also written in the workflow; a test ties them.
  */
 export const TITLES = Object.freeze({
   fine: 'The website backup is fine',
@@ -110,15 +110,16 @@ async function ask(fetchImpl) {
 }
 
 /**
- * Asks up to TRIES times, WAIT_MS apart, so a site restarting for a deploy is not an alert, and returns the last
- * verdict.
+ * Asks up to TRIES times, WAIT_MS apart, until the backup is fine, so a site restarting for a deploy is not an
+ * alert. Otherwise returns the last answer: silence after it doesn't take back a problem the site reported.
  */
 export async function watch({ fetchImpl = fetch, sleep, now = () => new Date() } = {}) {
   const pause = sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
   let verdict
   for (let attempt = 1; attempt <= TRIES; attempt++) {
-    verdict = judge(await ask(fetchImpl), now())
-    if (verdict.title === TITLES.fine) return verdict
+    const latest = judge(await ask(fetchImpl), now())
+    if (latest.title === TITLES.fine) return latest
+    if (!verdict || latest.title !== TITLES.noAnswer) verdict = latest
     if (attempt < TRIES) await pause(WAIT_MS)
   }
   return verdict
@@ -130,7 +131,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${title}\n\n${message}\n`)
   }
   if (title !== TITLES.noAnswer && process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `${process.env.OUTPUT_NAME}=${title}\n`)
+    const output = title === TITLES.fine ? 'fine' : 'problem'
+    appendFileSync(process.env.GITHUB_OUTPUT, `${output}=${title}\n`)
   }
   console.log(title === TITLES.fine ? message : `::warning title=Website backup::${message}`)
 }

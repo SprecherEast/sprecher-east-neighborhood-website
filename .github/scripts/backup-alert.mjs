@@ -14,7 +14,7 @@ import { TITLES } from './backup-watch.mjs'
 /** An unchanged problem fails a run again after this long, as a reminder. */
 export const REMIND_HOURS = 24
 
-/** One call to GitHub, and all of them together. Well under the job's limit, where GitHub cancels it with no email. */
+/** One call to GitHub, and all of them together. Well under the step's limit in the workflow. */
 export const CALL_MS = 20_000
 export const BUDGET_MS = 90_000
 
@@ -40,7 +40,7 @@ export function alreadyTold(title, runs, jobsOf, now = new Date()) {
 
 /**
  * Reads GitHub's Actions API for `repo`, and throws once a call or the whole budget runs out, so a GitHub that
- * hangs leads to the alert instead of a cancelled job.
+ * hangs leads to the alert.
  */
 export function reader(repo, { run = execFileSync, clock = Date.now } = {}) {
   const end = clock() + BUDGET_MS

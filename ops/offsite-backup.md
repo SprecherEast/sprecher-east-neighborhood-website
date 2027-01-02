@@ -138,9 +138,9 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
   1. One runner asks, three tries 30 seconds apart. A state that is not `ok`, a last check more than 8 hours old (one
      interval and two hours of slack: the server's jobs stopped), a check time ahead of now (the server's clock is
      wrong) or an unreadable summary goes straight to the alert.
-  2. When the site did not answer, four new runners ask, 3, 6, 9 and 12 minutes later. Some runners get no answer
+  2. When the site did not answer, or answered with an error page, four new runners ask, 3, 6, 9 and 12 minutes later. Some runners get no answer
      from the server at all while others get through (#1993), and a runner keeps its address, so trying again from
-     the same one can't help. Any one that gets through decides, the latest answer first. When none does, the site
+     the same one can't help. One that gets through is enough, and a problem that any of them finds wins. When none does, the site
      itself can't be reached, and that is an alert too.
   3. The alert job fails the run, and its name says what is wrong ("The website backup failed or is out of date"),
      because GitHub's email lists the failed job by name. It stays quiet (the run passes, with a warning) when a run

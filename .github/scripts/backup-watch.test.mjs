@@ -139,6 +139,14 @@ describe('watch', () => {
     expect((await watch(options(fetchImpl))).title).toBe(TITLES.noAnswer)
   })
 
+  it('keeps a problem the site reported when it then goes silent, and lets a later good answer clear it', async () => {
+    const failed = answer({ state: 'failed', checked: hoursBefore(1) })
+    const silent = await watch(options(site([failed, 'down']).fetchImpl))
+    expect(silent.title).toBe(TITLES.failed)
+    const cleared = [failed, 'down', answer({ state: 'ok', checked: hoursBefore(1) })]
+    expect((await watch(options(site(cleared).fetchImpl))).title).toBe(TITLES.fine)
+  })
+
   it(`tries ${TRIES} times before it gives up, so a restart for a deploy is no finding`, async () => {
     const { calls, fetchImpl } = site(['down'])
     const verdict = await watch(options(fetchImpl))
@@ -177,40 +185,47 @@ describe('backup-watch.yml', () => {
 
   it('asks from one runner, and from fresh ones only when the site did not answer', () => {
     expect(ask.steps.at(-1).run).toBe(WATCH)
-    expect(ask.steps.at(-1).env.OUTPUT_NAME).toBe('result')
     expect(ask['continue-on-error']).toBeUndefined() // a crash must fail the run
-    expect(again.if).toBe("needs.ask.outputs.result == ''")
+    expect(again.if).toBe("needs.ask.outputs.problem == '' && needs.ask.outputs.fine == ''")
     expect(again.steps.at(-1).run).toBe(WATCH)
     expect(again['continue-on-error']).toBe(true)
     expect(again.strategy['fail-fast']).toBe(false)
   })
 
-  it('gives every fresh runner its own output, and alerts on the latest answer', () => {
-    const { minutes } = again.strategy.matrix
-    expect(minutes.length).toBeGreaterThan(2)
-    expect(again['timeout-minutes']).toBeGreaterThan(Math.max(...minutes) + 3)
-    const names = minutes.map((after) => `after_${after}`)
-    expect(again.outputs).toEqual(
-      Object.fromEntries(names.map((name) => [name, `\${{ steps.read.outputs.${name} }}`])),
-    )
-    const latestFirst = names.toReversed().map((name) => `needs.again.outputs.${name}`)
-    expect(alert.name).toBe(
-      `\${{ ${['needs.ask.outputs.result', ...latestFirst, `'${TITLES.noAnswer}'`].join(' || ')} }}`,
-    )
+  it('names the alert with what was found, a problem before a fine backup', () => {
+    const outputs = {
+      problem: '${{ steps.read.outputs.problem }}',
+      fine: '${{ steps.read.outputs.fine }}',
+    }
+    expect(ask.outputs).toEqual(outputs)
+    expect(again.outputs).toEqual(outputs)
+    const found = ['ask.outputs.problem', 'again.outputs.problem', 'again.outputs.fine']
+    const names = [...found.map((output) => `needs.${output}`), `'${TITLES.noAnswer}'`]
+    expect(alert.name).toBe(`\${{ ${names.join(' || ')} }}`)
+  })
+
+  it('stops a step that hangs, which fails the run, before its job runs out, which only cancels it', () => {
+    for (const job of jobs) {
+      const limits = job.steps.map((step) => step['timeout-minutes'])
+      for (const limit of limits) expect(limit).toBeGreaterThan(0)
+      expect(limits.reduce((sum, limit) => sum + limit, 0)).toBeLessThan(job['timeout-minutes'])
+    }
+    const wait = again.steps[0]['timeout-minutes']
+    expect(wait).toBeGreaterThan(Math.max(...again.strategy.matrix.minutes))
   })
 
   it('runs the alert on anything but a fine backup, under the name it reports', () => {
     expect(alert.needs).toEqual(['ask', 'again'])
     expect(alert.if).toBe(
-      `!cancelled() && needs.ask.result == 'success' && needs.ask.outputs.result != '${TITLES.fine}'`,
+      "${{ !cancelled() && needs.ask.result == 'success' && needs.ask.outputs.fine == '' }}",
     )
     expect(alert['continue-on-error']).toBeUndefined()
     expect(alert.steps.at(-1).env.RESULT).toBe(alert.name)
     expect(alert.steps.at(-1).run).toBe('node .github/scripts/backup-alert.mjs')
   })
 
-  it("gives up on a slow GitHub well before the alert job's limit, where the job is cancelled, not failed", () => {
-    expect(BUDGET_MS).toBeLessThanOrEqual((alert['timeout-minutes'] * 60_000) / 2)
+  it("gives up on a slow GitHub, and alerts, before the alert step's limit", () => {
+    expect(BUDGET_MS).toBeLessThanOrEqual((alert.steps.at(-1)['timeout-minutes'] * 60_000) / 2)
   })
 
   it("has titles that fit a job's name and a workflow expression", () => {
