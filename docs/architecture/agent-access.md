@@ -22,6 +22,7 @@ tools and nothing else:
 | `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                          |
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                         |
 | `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                              |
+| `findFollowUps`, `saveFollowUps`                      | With `suggest`: read what on the site needs another look and when; add to that list or record a look ([below](#the-follow-ups-list))             |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion or a revision, on the owner's word or standing permission (0032); takes back what it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion, on the same word or permission                                        |
 | `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                              |
@@ -33,6 +34,37 @@ tools and nothing else:
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
 on the owner's word or standing permission (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
+
+### The follow-ups list
+
+What on the site needs another look, and when, in one list (#2284), so an agent never reads the
+whole site for dates that have gone stale. Summary of the owner's decision (2027-01-01, voice,
+recorded on #2284): it is a collection linked to the post, event or page, and it holds any
+follow-up, not only a timeline's dates.
+
+- **A timeline's dates come by themselves.** Editors type a timeline where they always did. An
+  hourly job reads every published post and event, and keeps one open follow-up for each date not
+  marked done, those in tabs too; its wording is its identity. It removes the follow-up of a date
+  that was changed, marked done or is no longer published. On one still there it corrects only the
+  last day it covers and where to look: the date's own link always wins, and with no link an address
+  on another site is kept, since someone may have found it. A day someone set, a note, or its being
+  handled, stays. So when an editor takes a wrong link out of a timeline, the follow-up's address is
+  corrected in Admin or with `saveFollowUps`. A date it can't read is due at once, so someone sets
+  the day to look.
+- **A date without a year** is read from the day the item was published: the first such day from a
+  month before. One added to an item more than a year old needs its year.
+- **An item unpublished over the hour loses its timeline's follow-ups,** and a date reworded becomes
+  a new one. Published again, or after the change, each date not marked done is open anew, a handled
+  one too.
+- **Anything else is added** with `saveFollowUps` or in Admin: what to check, the address where the
+  answer will be, the day to look next, when it is expected, and the item it belongs to. With no
+  answer yet, the next look moves on; once the page is right, it is marked handled. Every entry of
+  a call is checked before anything is saved, and a check already open is not listed twice, so a
+  call is safe to send again.
+- **`findFollowUps` gives every open one in one call,** the longest waiting first: `due` means look
+  now, `passed` that the date is over while the page still shows it as to come.
+- **Neither tool changes the site.** An update to the item itself still goes through the tools above.
+- **Deleting an item removes its follow-ups.**
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 

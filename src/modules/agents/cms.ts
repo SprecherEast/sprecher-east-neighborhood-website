@@ -3,20 +3,24 @@
 // suggestion contracts (#1872) with the suggest flow bound to them (#1933), and the run log's
 // keeper hooks and retention task (#1698), bound to its upkeep, which reads what is published
 // through the same contracts (#1874, #1931), the reviewer's tools and `setDraftPictures` bound to
-// theirs (#2044), the four tools on the owner's word bound to theirs (#1934, #1935), and the publisher's job bound to its own (#1976), the runs collection to the
-// publisher's report (#1977), for payload.config.ts. It is Payload's composition root, as server.ts
-// is Next.js's (decision 0026 §1.4, the owner's decision of 2026-12-12 on #1809): it binds the
-// tools and hooks to the use cases through the area's adapter, so they know only the flows port
-// (#1930). Nothing it loads may be server-only, because the Payload CLI (migrations, seed) loads it
+// theirs (#2044), the four tools on the owner's word bound to theirs (#1934, #1935), the publisher's
+// job bound to its own (#1976), the runs collection to the publisher's report (#1977), and the
+// follow-ups list (#2284), its tools, its hourly job and the items' delete hooks each bound to
+// their own flows, for payload.config.ts. It is Payload's composition root, as server.ts is
+// Next.js's (decision 0026 §1.4, the owner's decision of 2026-12-12 on #1809): it binds the tools
+// and hooks to the use cases through the area's adapter, so they know only the flows port (#1930).
+// Nothing it loads may be server-only, because the Payload CLI (migrations, seed) loads it
 // outside Next.js.
 import { randomBytes } from 'node:crypto'
 
 import type { PayloadRequest } from 'payload'
 
 import { getServerSideURL } from '@/platform/lib/getURL'
+import type { PublishedTimelines } from '@/platform/lib/publishedTimeline'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { type AccountReader, agentAccountsOf } from './domain/agentAccounts'
+import { followUpFlows, followUpUpkeep } from './application/followUps/followUpFlows'
 import { checkAccessToken } from './application/oauth/checkAccessToken'
 import { ownersWordFlows } from './application/ownersWord/ownersWordFlows'
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
@@ -33,6 +37,7 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
+  type FollowUpFlowsFor,
   type OwnersWordFlowsFor,
   type PublisherFlowsFor,
   type PublisherReportFor,
@@ -40,6 +45,10 @@ import {
   type RunUpkeepFor,
   type SuggestionFlowsFor,
 } from './cms/flows'
+import {
+  createFollowUpSyncTask as followUpSyncOn,
+  withFollowUps as followUpsOn,
+} from './cms/followUpSync'
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import type { FindAgentUser } from './cms/oauth/authenticateBearer'
@@ -58,6 +67,7 @@ import {
 import { agentsAdapter } from './data/adapter'
 
 export { AgentReviews } from './cms/agentReviews'
+export { FollowUps } from './cms/followUps'
 export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
 export { PublishRuleSettings } from './cms/publishRuleSettings'
 
@@ -220,6 +230,33 @@ const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
   }
 }
 
+/** The moment and the site's own day, read at each call. */
+const siteClock = () => ({ now: new Date(), today: startOfToday().slice(0, 10) })
+
+/** The follow-ups list's two tools' flows of one request (#2284), on that request's list alone. */
+const followUpsFor: FollowUpFlowsFor = (req) =>
+  followUpFlows(agentsAdapter.followUpsFor(req), siteClock)
+
+/**
+ * The follow-ups list's upkeep of one request: that request's list and the timelines each area
+ * gives of its own published items, at the site's public address.
+ */
+const followUpUpkeepFor =
+  (timelines: readonly PublishedTimelines<PayloadRequest>[]) => (req: PayloadRequest) =>
+    followUpUpkeep(
+      agentsAdapter.followUpsFor(req),
+      timelines.map((read) => () => read(req)),
+      getServerSideURL(),
+      siteClock,
+    )
+
+/** The hourly job that matches the list to the published timelines: that flow alone. */
+export const createFollowUpSyncTask = (timelines: readonly PublishedTimelines<PayloadRequest>[]) =>
+  followUpSyncOn(flowsOf(followUpUpkeepFor(timelines), ['syncTimelines']))
+
+/** Removes a deleted post's, event's or page's follow-ups (#2284); it reads no timeline. */
+export const withFollowUps = followUpsOn(flowsOf(followUpUpkeepFor([]), ['followUpsOf', 'forget']))
+
 /** What `payload.config.ts` hands the MCP plugin's options from the other areas. */
 type McpParts = Contracts & {
   contentForAgents: ContentForAgents
@@ -247,6 +284,7 @@ export const createMcpOptions = ({
     reviewFor: reviewFor(suggestions),
     draftPicturesFor: draftPicturesFor(suggestions),
     ownersWordFor: ownersWordFor(suggestions),
+    followUpsFor,
   })
 
 /**
@@ -283,7 +321,7 @@ const publisherFor = (
         site: agentsAdapter.siteDocuments(req.payload, getServerSideURL()),
         links: agentsAdapter.linkCheck(),
       },
-      () => ({ now: new Date(), today: startOfToday().slice(0, 10) }),
+      siteClock,
     )
 }
 

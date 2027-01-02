@@ -222,6 +222,8 @@ describe('collections', () => {
       'oauth-tokens',
       // Staff read it, and no API write reaches it, admins included: the server records reviews (#2043)
       'agent-reviews',
+      // Staff-only in every operation: agents reach it through their two tools (#2284)
+      'follow-ups',
       'payload-kv',
     ])
     const unreviewed = config.collections
@@ -280,6 +282,7 @@ describe('jobs', () => {
       'deleteExpiredEmailConfirmations',
       'deleteExpiredPasskeyChallenges',
       'deleteExpiredSocialLinkRequests',
+      'syncTimelineFollowUps',
     ])
     // The every-minute runner only runs what editors scheduled: no task schedules itself there
     const scheduleQueues = (config.jobs.tasks ?? []).flatMap((task) => task.schedule ?? [])

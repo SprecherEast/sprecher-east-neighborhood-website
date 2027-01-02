@@ -33,6 +33,8 @@ describe('narrowAccess', () => {
       submitSuggestion: true,
       reportItem: true,
       setDraftPictures: true,
+      findFollowUps: true,
+      saveFollowUps: true,
     })
     expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
     expect(access.events).toMatchObject({ find: false })
