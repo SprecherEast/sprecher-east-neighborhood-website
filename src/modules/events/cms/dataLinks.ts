@@ -9,4 +9,6 @@ export const DATA_LINKS = [
   { from: 'search', field: 'doc', to: 'events' },
   // A redirect can send an old address to an event (#1951)
   { from: 'redirects', field: 'to.reference', to: 'events' },
+  // A follow-up names the event that needs another look (#2284)
+  { from: 'follow-ups', field: 'item', to: 'events' },
 ] as const

@@ -20,6 +20,7 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
+  type FollowUpFlowsFor,
   type OwnersWordFlowsFor,
   type ReviewFlowsFor,
   type SuggestionFlowsFor,
@@ -29,6 +30,7 @@ import { applyScopes } from './scopes'
 import { publishItemTool, unpublishItemTool } from './tools/publishItem'
 import { setPicturesTool } from './tools/setPictures'
 import { draftRevisionTool } from './tools/draftRevision'
+import { findFollowUpsTool, saveFollowUpsTool } from './tools/followUps'
 import { reportItemTool } from './tools/reportItem'
 import { findReviewQueueTool, recordReviewTool } from './tools/reviews'
 import { setDraftPicturesTool } from './tools/setDraftPictures'
@@ -133,7 +135,8 @@ const checkAgentKeyFor = (access: OAuthAccess, optionsOf: () => MCPPluginConfig)
  * his standing permission (decision 0032), or take it back, with `publishItem` and `unpublishItem`
  * (#1659), and give such an item pictures from the approved library with `setPictures` (#1671), and
  * draft a revision of a live item with `draftRevision` (#1488), which `publishItem` makes live. With `suggest`, an agent also puts
- * library pictures on its own waiting draft (`setDraftPictures`); with `review`, which is never
+ * library pictures on its own waiting draft (`setDraftPictures`) and keeps the follow-ups list
+ * (`findFollowUps`, `saveFollowUps`, #2284), through `followUpsFor`; with `review`, which is never
  * held with `suggest`, `publish` or `runs`, a separate reviewer reads the waiting drafts and records its
  * judgment of one (`findReviewQueue`, `recordReview`, #2044) for the site's publisher.
  * The per-key checkboxes in Admin can only narrow that. Every tool reaches the core through the
@@ -157,6 +160,7 @@ export function createMcpOptions({
   reviewFor,
   draftPicturesFor,
   ownersWordFor,
+  followUpsFor,
 }: {
   contentForAgents: ContentForAgents
   flowsFor: AgentFlowsFor
@@ -164,6 +168,7 @@ export function createMcpOptions({
   reviewFor: ReviewFlowsFor
   draftPicturesFor: DraftPictureFlowsFor
   ownersWordFor: OwnersWordFlowsFor
+  followUpsFor: FollowUpFlowsFor
 } & OAuthAccess): MCPPluginConfig {
   const [events, posts, categories] = contentForAgents
   const views = agentViewsOf(contentForAgents)
@@ -201,6 +206,9 @@ export function createMcpOptions({
         reportItemTool(flowsOf(flowsFor, ['reportItem'])),
         // Its own waiting draft only: the flow checks the run that filed it (#2044)
         setDraftPicturesTool(draftPicturesFor),
+        // The follow-ups list (#2284): each only its own flow, on the list alone
+        findFollowUpsTool(flowsOf(followUpsFor, ['findFollowUps'])),
+        saveFollowUpsTool(flowsOf(followUpsFor, ['saveFollowUps'])),
         // The tools on the owner's word: each only its own flow, on the desk methods it calls
         publishItemTool(flowsOf(ownersWordFor, ['publishItem'])),
         unpublishItemTool(flowsOf(ownersWordFor, ['unpublishItem'])),
@@ -216,7 +224,8 @@ export function createMcpOptions({
           'Sprecher East neighborhood website (Madison, WI). Read published events and posts, and ' +
           'suggest new ones for staff to review. What you suggest is always stored as a draft for ' +
           'review: filing never publishes, and the site publishes a suggestion only after a ' +
-          'separate review. With the publish scope, publishItem publishes a ' +
+          'separate review. findFollowUps lists what on the site needs another look and when, and ' +
+          'saveFollowUps keeps that list. With the publish scope, publishItem publishes a ' +
           'draft only when the site owner names it in their own words, or on the standing ' +
           'permission its description states, for a routine item or one of two small fixes to a ' +
           'live one. draftRevision drafts a revision of a live ' +

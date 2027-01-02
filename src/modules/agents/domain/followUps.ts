@@ -1,0 +1,147 @@
+import type { ItemId } from '@/platform/lib'
+import type {
+  PublishedMilestone,
+  PublishedTimeline,
+  TimelineCollection,
+} from '@/platform/lib/publishedTimeline'
+
+/*
+ * The follow-ups list (#2284): what on the site needs another look, and when. A milestone of a
+ * published timeline is on it by itself; anything else, such as a figure a city publishes once a
+ * year, is added by an agent or by staff. Here are its words and the rules that need no storage:
+ * what is due, which dates passed, and how the list follows the timelines.
+ */
+
+/** The collection's slug, and the table's name with underscores. */
+export const FOLLOW_UPS = 'follow-ups'
+
+/** The content types a follow-up can belong to. */
+export const FOLLOW_UP_COLLECTIONS = ['posts', 'events', 'pages'] as const
+export type FollowUpCollection = (typeof FOLLOW_UP_COLLECTIONS)[number]
+
+/** Whether a follow-up can belong to this content type. */
+export const isFollowUpCollection = (slug: string): slug is FollowUpCollection =>
+  (FOLLOW_UP_COLLECTIONS as readonly string[]).includes(slug)
+
+export const FOLLOW_UP_STATUSES = ['open', 'handled'] as const
+export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number]
+
+/** The longest each text may be. */
+export const FOLLOW_UP_CAPS = { check: 200, lookAt: 500, expected: 120, note: 1000 } as const
+
+/** Whether `value` is an address a follow-up may send its reader to: https, and not too long. */
+export const isLookAt = (value: unknown): boolean =>
+  typeof value === 'string' &&
+  value.length <= FOLLOW_UP_CAPS.lookAt &&
+  /^https:\/\/[^\s]+$/.test(value)
+
+/** How many follow-ups one call may save. */
+export const MAX_SAVED_AT_ONCE = 50
+
+/** The post, event or page a follow-up belongs to. */
+export type FollowUpItem = { collection: FollowUpCollection; id: ItemId }
+
+/** What a follow-up says. Days are `YYYY-MM-DD`. */
+export type NewFollowUp = {
+  check: string
+  lookAt: string
+  nextLook: string
+  expected: string | null
+  item: FollowUpItem | null
+  note: string | null
+}
+
+/** What a timeline's own follow-up also keeps: which milestone it is, and the last day it covers. */
+export type TimelineFollowUp = NewFollowUp & { milestone: string; lastDay: string | null }
+
+/** An open follow-up as the store reads it, with what a visitor sees of its item. */
+export type OpenFollowUp = Omit<NewFollowUp, 'item'> & {
+  id: ItemId
+  /** Title and path are `null` while the item isn't published. */
+  item: (FollowUpItem & { title: string | null; path: string | null }) | null
+  /** Set only on a timeline's own follow-up. */
+  milestone: string | null
+  lastDay: string | null
+  lastLookedAt: string | null
+}
+
+/** An open follow-up as the list gives it on a day. */
+export type ListedFollowUp = Omit<OpenFollowUp, 'milestone' | 'lastDay'> & {
+  /** Its next look is today or earlier. */
+  due: boolean
+  fromTimeline: boolean
+  /** A timeline date that is over while the page still shows it as to come. */
+  passed: boolean
+}
+
+/**
+ * The open follow-ups on `today`, the longest waiting first, so what is due leads. A timeline's date
+ * counts as passed the day after the last day it covers.
+ */
+export const listFollowUps = (open: readonly OpenFollowUp[], today: string): ListedFollowUp[] =>
+  open
+    .map(({ milestone, lastDay, ...followUp }) => ({
+      ...followUp,
+      due: followUp.nextLook <= today,
+      fromTimeline: milestone !== null,
+      passed: lastDay !== null && lastDay < today,
+    }))
+    .sort((a, b) => a.nextLook.localeCompare(b.nextLook))
+
+const plain = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** What makes two open follow-ups the same: the same item and the same words to check. */
+export const sameFollowUpKey = ({ item, check }: Pick<NewFollowUp, 'item' | 'check'>): string =>
+  JSON.stringify([item?.collection ?? null, item?.id ?? null, plain(check)])
+
+/** Names one milestone of one item. Its wording is its identity, since an editor may move it. */
+const milestoneKey = (
+  { collection, id }: { collection: TimelineCollection; id: ItemId },
+  { label, title }: PublishedMilestone,
+): string => [collection, id, plain(label), plain(title)].join('|')
+
+const cut = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
+
+/** The follow-ups the published timelines ask for: one for each milestone not marked done. */
+export function followUpsOfTimelines(
+  timelines: readonly PublishedTimeline[],
+  { today, siteUrl }: { today: string; siteUrl: string },
+): TimelineFollowUp[] {
+  const wanted = new Map<string, TimelineFollowUp>()
+  for (const { collection, id, path, milestones } of timelines) {
+    for (const milestone of milestones.filter(({ done }) => !done)) {
+      const key = milestoneKey({ collection, id }, milestone)
+      const { label, title, link, days } = milestone
+      wanted.set(key, {
+        milestone: key,
+        check: cut(label ? `${label}: ${title}` : title, FOLLOW_UP_CAPS.check),
+        lookAt: link && link.length <= FOLLOW_UP_CAPS.lookAt ? link : `${siteUrl}${path}`,
+        // A date nobody can read is due at once, so someone sets the day to look
+        nextLook: days?.lookOn ?? today,
+        expected: label ? cut(label, FOLLOW_UP_CAPS.expected) : null,
+        item: { collection, id },
+        note: null,
+        lastDay: days?.until ?? null,
+      })
+    }
+  }
+  return [...wanted.values()]
+}
+
+/**
+ * How the list catches up with the timelines: what to add, and which stored rows to let go because
+ * their milestone was changed, marked done, or is no longer on a published item. A row whose
+ * milestone still stands is left alone, so a day someone set, or its being handled, is kept.
+ */
+export function planTimelineSync(
+  wanted: readonly TimelineFollowUp[],
+  stored: readonly { id: ItemId; milestone: string }[],
+): { add: TimelineFollowUp[]; remove: ItemId[] } {
+  const kept = new Set(wanted.map(({ milestone }) => milestone))
+  const have = new Set(stored.map(({ milestone }) => milestone))
+  return {
+    add: wanted.filter(({ milestone }) => !have.has(milestone)),
+    remove: stored.filter(({ milestone }) => !kept.has(milestone)).map(({ id }) => id),
+  }
+}

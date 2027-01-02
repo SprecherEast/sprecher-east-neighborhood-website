@@ -47,6 +47,7 @@ import * as migration_20261215_055932_live_check from './20261215_055932_live_ch
 import * as migration_20261218_120910_publish_switch_on from './20261218_120910_publish_switch_on'
 import * as migration_20261218_130314_current_until from './20261218_130314_current_until'
 import * as migration_20261229_060000_resource_links from './20261229_060000_resource_links'
+import * as migration_20270102_030000_follow_ups from './20270102_030000_follow_ups'
 
 export const migrations = [
   {
@@ -293,5 +294,10 @@ export const migrations = [
     up: migration_20261229_060000_resource_links.up,
     down: migration_20261229_060000_resource_links.down,
     name: '20261229_060000_resource_links',
+  },
+  {
+    up: migration_20270102_030000_follow_ups.up,
+    down: migration_20270102_030000_follow_ups.down,
+    name: '20270102_030000_follow_ups',
   },
 ]

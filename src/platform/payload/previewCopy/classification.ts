@@ -216,6 +216,7 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
   'agent-runs': excluded('Run history of the AI agents.'),
   'agent-review-items': excluded('What agents asked editors to review.'),
   'agent-reviews': excluded('What a separate AI agent judged of a draft, and who it was.'),
+  'follow-ups': excluded('What staff and agents still have to check: their working notes.'),
   'publish-rule-settings': excluded(
     'Whether AI agents may publish directly: a preview must never publish on its own.',
   ),
