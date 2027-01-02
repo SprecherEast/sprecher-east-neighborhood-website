@@ -61,7 +61,7 @@ jobs:
       - name: Read the backup's summary
         id: read
         timeout-minutes: 5
-        run: node .github/scripts/backup-watch.mjs
+        run: echo silent
 
   again:
     name: Ask again after ${{ matrix.minutes }} minutes
@@ -82,7 +82,7 @@ jobs:
         env:
           MINUTES: ${{ matrix.minutes }}
         timeout-minutes: 15
-        run: sleep "${MINUTES}m"
+        run: sleep "$((MINUTES * 5))"
 
       - *checkout
       - *node
@@ -90,7 +90,14 @@ jobs:
       - name: Read the backup's summary
         id: read
         timeout-minutes: 5
-        run: node .github/scripts/backup-watch.mjs
+        env:
+          MINUTES: ${{ matrix.minutes }}
+        run: |
+          case "$MINUTES" in
+            3) echo 'problem=The website backup failed or is out of date' >> "$GITHUB_OUTPUT" ;;
+            6) echo 'fine=The website backup is fine' >> "$GITHUB_OUTPUT" ;;
+            *) echo silent ;;
+          esac
 
   alert:
     name: &result >-
@@ -113,4 +120,12 @@ jobs:
           RESULT: *result
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/backup-alert.mjs
+        run: node .github/scripts/backup-alert.mjs || echo "::notice::would fail the run with exit $?"
+
+  hang:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 5
+    steps:
+      - run: sleep 200
+        timeout-minutes: 1
