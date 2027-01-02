@@ -54,6 +54,9 @@ export type NewFollowUp = {
 /** What a timeline's own follow-up also keeps: which milestone it is, and the last day it covers. */
 export type TimelineFollowUp = NewFollowUp & { milestone: string; lastDay: string | null }
 
+/** One a published milestone asks for, and whether its address is the milestone's own link. */
+export type WantedFollowUp = TimelineFollowUp & { ownLink: boolean }
+
 /** What a timeline's own follow-up takes from its milestone, and follows when that is corrected. */
 export type MilestoneFacts = Pick<TimelineFollowUp, 'lookAt' | 'lastDay'>
 
@@ -113,16 +116,18 @@ const cut = (text: string, max: number) =>
 export function followUpsOfTimelines(
   timelines: readonly PublishedTimeline[],
   { today, siteUrl }: { today: string; siteUrl: string },
-): TimelineFollowUp[] {
-  const wanted = new Map<string, TimelineFollowUp>()
+): WantedFollowUp[] {
+  const wanted = new Map<string, WantedFollowUp>()
   for (const { collection, id, path, milestones } of timelines) {
     for (const milestone of milestones.filter(({ done }) => !done)) {
       const key = milestoneKey({ collection, id }, milestone)
       const { label, title, link, days } = milestone
+      const ownLink = link !== null && isLookAt(link)
       wanted.set(key, {
         milestone: key,
         check: cut(label ? `${label}: ${title}` : title, FOLLOW_UP_CAPS.check),
-        lookAt: link !== null && isLookAt(link) ? link : `${siteUrl}${path}`,
+        lookAt: ownLink ? link : `${siteUrl}${path}`,
+        ownLink,
         // A date nobody can read is due at once, so someone sets the day to look
         nextLook: days?.lookOn ?? today,
         expected: label ? cut(label, FOLLOW_UP_CAPS.expected) : null,
@@ -140,18 +145,15 @@ const isOnSite = (address: string, siteUrl: string) => address.startsWith(`${sit
 
 /**
  * What a stored row takes from its milestone as it reads now. The milestone's own link always wins.
- * With none, the item's page replaces only an older address of the site, so one that someone found
- * elsewhere is kept.
+ * With none, the item's page replaces only an older address of the site: an address elsewhere may be
+ * one that someone found, so it is kept, also when it was a link the editor has since taken out.
  */
 const factsNow = (
-  wanted: MilestoneFacts,
+  wanted: WantedFollowUp,
   stored: MilestoneFacts,
   siteUrl: string,
 ): MilestoneFacts => ({
-  lookAt:
-    isOnSite(wanted.lookAt, siteUrl) && !isOnSite(stored.lookAt, siteUrl)
-      ? stored.lookAt
-      : wanted.lookAt,
+  lookAt: wanted.ownLink || isOnSite(stored.lookAt, siteUrl) ? wanted.lookAt : stored.lookAt,
   lastDay: wanted.lastDay,
 })
 
@@ -168,14 +170,16 @@ export type TimelineSyncPlan = {
  * correct. A row whose milestone still stands keeps its day, its note and its being handled.
  */
 export function planTimelineSync(
-  wanted: readonly TimelineFollowUp[],
+  wanted: readonly WantedFollowUp[],
   stored: readonly StoredTimelineFollowUp[],
   siteUrl: string,
 ): TimelineSyncPlan {
   const asked = new Map(wanted.map((each) => [each.milestone, each]))
   const have = new Set(stored.map(({ milestone }) => milestone))
   const plan: TimelineSyncPlan = {
-    add: wanted.filter(({ milestone }) => !have.has(milestone)),
+    add: wanted
+      .filter(({ milestone }) => !have.has(milestone))
+      .map(({ ownLink: _ownLink, ...followUp }) => followUp),
     correct: [],
     remove: [],
   }

@@ -47,8 +47,10 @@ follow-up, not only a timeline's dates.
   marked done, those in tabs too; its wording is its identity. It removes the follow-up of a date
   that was changed, marked done or is no longer published. On one still there it corrects only the
   last day it covers and where to look: the date's own link always wins, and with no link an address
-  someone found elsewhere is kept. So a day someone set, a note, or its being handled, stays. A date
-  it can't read is due at once, so someone sets the day to look.
+  on another site is kept, since someone may have found it. A day someone set, a note, or its being
+  handled, stays. So when an editor takes a wrong link out of a timeline, the follow-up's address is
+  corrected in Admin or with `saveFollowUps`. A date it can't read is due at once, so someone sets
+  the day to look.
 - **A date without a year** is read from the day the item was published: the first such day from a
   month before. One added to an item more than a year old needs its year.
 - **An item unpublished over the hour loses its timeline's follow-ups,** and a date reworded becomes

@@ -44,7 +44,8 @@ async function refusalOf(
 /**
  * Checks every entry before the first write, so one that can't be kept stops them all. A new one
  * already open on the list, or sent twice, is answered with the one there, so a call that failed
- * halfway can be sent again. One handled in the same call no longer stands in a new one's way.
+ * halfway can be sent again. One handled in the same call, before or after the new one, doesn't
+ * stand in its way.
  */
 async function saveFollowUps(
   store: FollowUpStore,
@@ -53,15 +54,16 @@ async function saveFollowUps(
 ): Promise<{ saved: SavedFollowUp[] } | FollowUpRefusal> {
   const refusal = await refusalOf(store, entries)
   if (refusal) return refusal
-  const listed = new Map((await store.open()).map((open) => [sameFollowUpKey(open), open.id]))
+  const handled = new Set(
+    entries.flatMap((entry) => (entry.id !== null && entry.status === 'handled' ? entry.id : [])),
+  )
+  const staysOpen = (await store.open()).filter(({ id }) => !handled.has(id))
+  const listed = new Map(staysOpen.map((open) => [sameFollowUpKey(open), open.id]))
   const saved: SavedFollowUp[] = []
   for (const entry of entries) {
     if (entry.id !== null) {
       const { id, ...changes } = entry
       await store.look(id, changes, at)
-      if (changes.status === 'handled') {
-        for (const [key, open] of listed) if (open === id) listed.delete(key)
-      }
       saved.push({ status: 'updated', id })
       continue
     }
@@ -96,7 +98,7 @@ async function allOrFail(writes: readonly (() => Promise<unknown>)[]): Promise<v
   const reasons: unknown[] = []
   for (const write of writes) await write().catch((reason: unknown) => reasons.push(reason))
   if (reasons.length > 0) {
-    throw new AggregateError(reasons, `${reasons.length} of ${writes.length} follow-ups not stored`)
+    throw new AggregateError(reasons, `${reasons.length} of ${writes.length} writes failed`)
   }
 }
 
@@ -115,8 +117,8 @@ export const followUpUpkeep = (
     for (const read of timelines) published.push(...(await read()))
     const wanted = followUpsOfTimelines(published, { today: clock().today, siteUrl })
     const { add, correct, remove } = planTimelineSync(wanted, await store.ofTimelines(), siteUrl)
-    await store.remove(remove)
     await allOrFail([
+      () => store.remove(remove),
       ...correct.map(
         ({ id, facts }) =>
           () =>

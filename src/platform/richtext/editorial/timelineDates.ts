@@ -37,7 +37,9 @@ const MONTH_LABEL = new RegExp(
 )
 const SEASON_LABEL = new RegExp(`\\b(spring|summer|fall|autumn|winter)\\s+${YEAR}`, 'i')
 const YEAR_LABEL = new RegExp(`\\b${YEAR}`)
-const OPEN_ENDED = /^(?:after|from|since|starting|beginning|not before|no earlier than)\b/i
+/** Words that give a start and no last day: "After Jan 12", "Week of Jan 11", "Jan 12 – ongoing". */
+const OPEN_ENDED =
+  /^(?:after|from|since|starts?|starting|begins?|beginning|opens|opening|week of|not before|no earlier than)\b|\b(?:onwards?|ongoing|and on|or later)\b/i
 
 /** "6 PM", "10:30", "6–8 p.m.": an hour, never the day right after a month's name ("Jan 4–6 PM"). */
 const MERIDIEM = '\\s*[ap]\\.?m\\b\\.?'
