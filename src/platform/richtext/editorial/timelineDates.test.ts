@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+
+import { daysOfLabel } from './timelineDates'
+
+/*
+ * The day a timeline's date label means (#2284): the forms editors type, read against the day the
+ * post went up, and `null` for a label that names no day, which the follow-ups list then asks
+ * someone to look at rather than guess.
+ */
+
+const PUBLISHED = '2026-12-20'
+
+describe('the day a timeline’s date label means', () => {
+  it.each([
+    // One day
+    ['Jan 12', '2027-01-12', '2027-01-12'],
+    ['Tue, Jan 12', '2027-01-12', '2027-01-12'],
+    ['January 12th', '2027-01-12', '2027-01-12'],
+    ['Sept. 7', '2027-09-07', '2027-09-07'],
+    ['Nov 10, 2026', '2026-11-10', '2026-11-10'],
+    ['Jan 12, 6 PM', '2027-01-12', '2027-01-12'],
+    ['Jan 12 – 6 PM', '2027-01-12', '2027-01-12'],
+    ['Jan 12 at 6:30 PM', '2027-01-12', '2027-01-12'],
+    ['By Jan 12', '2027-01-12', '2027-01-12'],
+    // A range is looked at on its last day
+    ['Jan 4–18', '2027-01-18', '2027-01-18'],
+    ['Jan 4 - 18, 2027', '2027-01-18', '2027-01-18'],
+    ['Jan 4 and 19', '2027-01-19', '2027-01-19'],
+    ['Dec 24 – Jan 2', '2027-01-02', '2027-01-02'],
+    ['Dec 28, 2027 – Jan 3', '2028-01-03', '2028-01-03'],
+    // A month, a season and a year are looked at when they start
+    ['January 2027', '2027-01-01', '2027-01-31'],
+    ['Late January', '2027-01-01', '2027-01-31'],
+    ['February', '2027-02-01', '2027-02-28'],
+    ['November – February', '2026-11-01', '2027-02-28'],
+    ['Spring 2027', '2027-03-01', '2027-05-31'],
+    ['Winter 2027', '2027-12-01', '2028-02-29'],
+    ['2028', '2028-01-01', '2028-12-31'],
+  ])('reads "%s" as %s, over after %s', (label, lookOn, until) => {
+    expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn, until })
+  })
+
+  it('never calls a date with no end over', () => {
+    expect(daysOfLabel('After Jan 12', PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
+    expect(daysOfLabel('From March 2027', PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
+  })
+
+  it('takes a date just before the post went up as that year’s, and an older one as next year’s', () => {
+    expect(daysOfLabel('Dec 8', PUBLISHED)?.lookOn).toBe('2026-12-08')
+    expect(daysOfLabel('Mar 3', PUBLISHED)?.lookOn).toBe('2027-03-03')
+    expect(daysOfLabel('Dec 8', '2027-01-02')?.lookOn).toBe('2026-12-08')
+  })
+
+  it.each(['', 'Not set', 'Next Wednesday', 'Soon', 'Mayor’s decision', 'Feb 30'])(
+    'reads no day in "%s"',
+    (label) => {
+      expect(daysOfLabel(label, PUBLISHED)).toBeNull()
+    },
+  )
+})

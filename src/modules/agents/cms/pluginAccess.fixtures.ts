@@ -3,6 +3,8 @@ export const NO_TOOLS = {
   submitSuggestion: false,
   reportItem: false,
   setDraftPictures: false,
+  findFollowUps: false,
+  saveFollowUps: false,
   publishItem: false,
   unpublishItem: false,
   setPictures: false,

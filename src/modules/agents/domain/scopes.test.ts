@@ -34,7 +34,7 @@ describe('what each scope grants, in the area’s words', () => {
     expect(AREA_TOOLS.filter((tool) => grantsTool(['read'], tool))).toEqual([])
   })
 
-  it('suggest keeps its own run log, never deleting a run, and files with its three tools', () => {
+  it('suggest keeps its own run log, never deleting a run, and files with its tools, the two of the follow-ups list among them', () => {
     expect(OPERATIONS.filter((op) => grantsOperation(['suggest'], 'agent-runs', op))).toEqual([
       'find',
       'create',
@@ -44,6 +44,8 @@ describe('what each scope grants, in the area’s words', () => {
       'submitSuggestion',
       'reportItem',
       'setDraftPictures',
+      'findFollowUps',
+      'saveFollowUps',
     ])
     expect(grantsOperation(['suggest'], 'events', 'find')).toBe(false)
   })
@@ -80,7 +82,7 @@ describe('what each scope grants, in the area’s words', () => {
 
   it('reaches these kinds of item and these tools, and no others', () => {
     expect(ITEM_KINDS).toEqual(['events', 'posts', 'categories', 'agent-runs'])
-    expect(AREA_TOOLS).toHaveLength(9)
+    expect(AREA_TOOLS).toHaveLength(11)
   })
 
   it('grants nothing for no scope or a name that is not a scope (fails closed)', () => {

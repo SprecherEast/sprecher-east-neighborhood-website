@@ -33,7 +33,9 @@ const READ = ['findCategories', 'findEvents', 'findPosts']
 const SUGGEST = [
   'createAgentRuns',
   'findAgentRuns',
+  'findFollowUps',
   'reportItem',
+  'saveFollowUps',
   'setDraftPictures',
   'submitSuggestion',
   'updateAgentRuns',
