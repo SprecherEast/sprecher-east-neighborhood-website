@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CARD_PICTURE_SIZES } from '@/platform/ui/layoutSizes'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import type { PostSummary } from '../domain/types'
@@ -67,5 +68,16 @@ describe('PostCard Cancelled label (#471)', () => {
 
     expect(screen.queryByText('Cancelled')).toBeNull()
     expect(screen.getByRole('link', { name: 'Council recap' })).toBeTruthy()
+  })
+})
+
+describe('PostCard, how large a picture it loads (#2280)', () => {
+  it('asks for a copy as wide as the card, so small text stays sharp on a phone', () => {
+    const image = { id: 2, url: '/api/media/file/news.webp', alt: '', width: 1672, height: 941 }
+    const { container } = render(
+      <PostCard post={{ ...post, image: { ...image, mimeType: 'image/webp' } }} />,
+    )
+
+    expect(container.querySelector('article img')?.getAttribute('sizes')).toBe(CARD_PICTURE_SIZES)
   })
 })
