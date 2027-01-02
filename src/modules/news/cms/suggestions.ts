@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import type { PostChanges, PostDraft, SuggestedPost } from '@/platform/lib'
+import { toStoredDay } from '@/platform/payload/storedDay'
 import { payloadSuggestions } from '@/platform/payload/suggestionStore'
 import {
   objectOf,
@@ -21,8 +22,8 @@ import type { PostSuggestions } from '../domain/ports'
  * current day (#1817) is its "Current until" day.
  */
 
-/** A `YYYY-MM-DD` day as the admin's day-only picker stores it, noon UTC on that day, or none. */
-const toStoredDay = (day: string | null | undefined) => (day ? `${day}T12:00:00.000Z` : null)
+/** The post's last current day as the admin panel stores it, or none. */
+const toActiveUntil = (day: string | null | undefined) => (day ? toStoredDay(day) : null)
 
 export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payloadSuggestions<
   SuggestedPost,
@@ -37,7 +38,7 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
     return {
       ...shared,
       meta: { description: suggestion.summary, image: shared.heroImage },
-      activeUntil: toStoredDay(suggestion.currentUntil),
+      activeUntil: toActiveUntil(suggestion.currentUntil),
     }
   },
 
@@ -58,7 +59,7 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
       data:
         changes.currentUntil === undefined
           ? {}
-          : { activeUntil: toStoredDay(changes.currentUntil) },
+          : { activeUntil: toActiveUntil(changes.currentUntil) },
       meta: description === undefined ? {} : { description },
     })
   },

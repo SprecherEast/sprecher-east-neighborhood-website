@@ -186,8 +186,8 @@ export const saveFollowUpsTool = (reach: FollowUpReach<'saveFollowUps'>) => ({
     'After a look with no answer yet, send its id and the next day to look; once the page is right, ' +
     'mark it handled. A follow-up fromTimeline leaves by itself when its timeline is updated, so ' +
     'mark one handled only when the page still reads true as it is. One already open for the same ' +
-    'item and check is answered already-listed and not added again. Either every entry is saved or ' +
-    'none. Answers {"status":"saved","followUps":[{"status":"added"|"already-listed"|"updated","id"}]}.',
+    'item and check is answered already-listed and not added again. Every entry is checked before ' +
+    'anything is saved, and a call is safe to send again. Answers {"status":"saved","followUps":[{"status":"added"|"already-listed"|"updated","id"}]}.',
   parameters: saveShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await keepFollowUps(req, saveInput.parse(args), reach)),

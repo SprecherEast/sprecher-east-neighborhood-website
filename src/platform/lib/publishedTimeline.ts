@@ -14,7 +14,7 @@ export type PublishedMilestone = {
   label: string
   title: string
   done: boolean
-  /** Its own web address, when it has one; a path on the site has none. */
+  /** Where the editor linked it, as typed: a web address or a path on the site. */
   link: string | null
   /** The day to look at it and the last day it covers (`YYYY-MM-DD`), `null` when unreadable. */
   days: { lookOn: string; until: string | null } | null

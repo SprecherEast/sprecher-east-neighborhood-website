@@ -21,7 +21,7 @@ const toMilestone = (entry: TimelineEntry, published: string): PublishedMileston
   label: entry.date,
   title: entry.title,
   done: entry.status === 'done',
-  link: entry.link && /^https:\/\//i.test(entry.link.href) ? entry.link.href : null,
+  link: entry.link?.href ?? null,
   days: daysOfLabel(entry.date, published),
 })
 

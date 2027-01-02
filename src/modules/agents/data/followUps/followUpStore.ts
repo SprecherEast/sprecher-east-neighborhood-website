@@ -2,6 +2,7 @@ import type { PayloadRequest } from 'payload'
 
 import type { FollowUp } from '@/payload-types'
 import { documentHref } from '@/platform/lib/documentHref'
+import { toStoredDay } from '@/platform/payload/storedDay'
 import { toItemId, toStoredId, toStoredIds } from '@/platform/payload/storedId'
 
 import type { FollowUpStore } from '../../domain/followUpPorts'
@@ -23,8 +24,7 @@ import {
 /** What the list reads of an item: nothing of its text. */
 const ITEM = { title: true, slug: true, _status: true } as const
 
-/** A day as Payload keeps it, and back. */
-const toStoredDay = (day: string) => `${day}T00:00:00.000Z`
+/** The day of a stored one. */
 const toDay = (stored: string) => stored.slice(0, 10)
 
 /** The stored id of an item or follow-up; an id the store never gave is refused. */
@@ -130,12 +130,16 @@ export const payloadFollowUps = (req: PayloadRequest): FollowUpStore => {
       const { docs } = await req.payload.find({
         ...asServer,
         where: { milestone: { exists: true } },
-        select: { milestone: true },
+        select: { milestone: true, lookAt: true, lastDay: true },
         pagination: false,
       })
-      return docs.flatMap(({ id, milestone }) =>
-        milestone ? [{ id: toItemId(id), milestone }] : [],
+      return docs.flatMap(({ id, milestone, lookAt, lastDay }) =>
+        milestone ? [{ id: toItemId(id), milestone, lookAt, lastDay: lastDay ?? null }] : [],
       )
+    },
+
+    async correct(id, { lookAt, lastDay }) {
+      await req.payload.update({ ...asServer, id: stored(id), data: { lookAt, lastDay } })
     },
 
     async ofItem({ collection, id }) {
@@ -156,7 +160,10 @@ export const payloadFollowUps = (req: PayloadRequest): FollowUpStore => {
     },
 
     async remove(ids) {
-      for (const id of toStoredIds(ids)) await req.payload.delete({ ...asServer, id })
+      const named = toStoredIds(ids)
+      if (named.length === 0) return
+      const { errors } = await req.payload.delete({ ...asServer, where: { id: { in: named } } })
+      if (errors.length > 0) throw new Error(`${errors.length} follow-ups not removed`)
     },
   }
 }

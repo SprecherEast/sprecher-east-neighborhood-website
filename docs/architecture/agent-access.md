@@ -45,12 +45,20 @@ follow-up, not only a timeline's dates.
 - **A timeline's dates come by themselves.** Editors type a timeline where they always did. An
   hourly job reads every published post and event, and keeps one open follow-up for each date not
   marked done, those in tabs too; its wording is its identity. It removes the follow-up of a date
-  that was changed, marked done or is no longer published, and never changes one still there, so a
-  day someone set, or its being handled, is kept. A date it can't read is due at once, so someone
-  sets the day to look.
+  that was changed, marked done or is no longer published. On one still there it corrects only the
+  last day it covers and where to look: the date's own link always wins, and with no link an address
+  someone found elsewhere is kept. So a day someone set, a note, or its being handled, stays. A date
+  it can't read is due at once, so someone sets the day to look.
+- **A date without a year** is read from the day the item was published: the first such day from a
+  month before. One added to an item more than a year old needs its year.
+- **An item unpublished over the hour loses its timeline's follow-ups,** and a date reworded becomes
+  a new one. Published again, or after the change, each date not marked done is open anew, a handled
+  one too.
 - **Anything else is added** with `saveFollowUps` or in Admin: what to check, the address where the
   answer will be, the day to look next, when it is expected, and the item it belongs to. With no
-  answer yet, the next look moves on; once the page is right, it is marked handled.
+  answer yet, the next look moves on; once the page is right, it is marked handled. Every entry of
+  a call is checked before anything is saved, and a check already open is not listed twice, so a
+  call is safe to send again.
 - **`findFollowUps` gives every open one in one call,** the longest waiting first: `due` means look
   now, `passed` that the date is over while the page still shows it as to come.
 - **Neither tool changes the site.** An update to the item itself still goes through the tools above.

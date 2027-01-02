@@ -9,7 +9,7 @@ import type {
 import { RETENTION_SCHEDULE, withoutPersonalData } from '@/platform/payload/retentionJobs'
 import { toItemId } from '@/platform/payload/storedId'
 
-import type { FollowUpUpkeep } from '../domain/followUpPorts'
+import type { FollowUpUpkeep, SyncedFollowUps } from '../domain/followUpPorts'
 import { isFollowUpCollection } from '../domain/followUps'
 
 /*
@@ -26,18 +26,21 @@ export const FOLLOW_UP_SYNC_TASK = 'syncTimelineFollowUps'
 
 /**
  * Every hour, beside the retention tasks: adds the dates of new and edited timelines and lets go
- * of those no longer there. A failure changes nothing more and fails the job, which Payload logs;
+ * of those no longer there. A failure fails the job, which Payload logs;
  * the next hour tries again.
  */
 export const createFollowUpSyncTask = (
   reach: Reach<'syncTimelines'>,
-): TaskConfig<{ input: object; output: { added: number; removed: number } }> => ({
+): TaskConfig<{ input: object; output: SyncedFollowUps }> => ({
   slug: FOLLOW_UP_SYNC_TASK,
   label: 'Match the follow-ups list to the timelines',
   schedule: RETENTION_SCHEDULE,
   handler: async ({ req }) => {
     const output = await withoutPersonalData(FOLLOW_UP_SYNC_TASK, () => reach(req).syncTimelines())
-    req.payload.logger.info(`Follow-ups: ${output.added} added, ${output.removed} removed`)
+    const { added, corrected, removed } = output
+    req.payload.logger.info(
+      `Follow-ups: ${added} added, ${corrected} corrected, ${removed} removed`,
+    )
     return { output }
   },
 })
@@ -49,29 +52,24 @@ const contextKey = (slug: string, id: number | string) => `followUps:${slug}:${i
  * For `payload.config.ts` (decision 0008), through `cms.ts`: adds to posts, events and pages,
  * which this area doesn't own, the removal of a deleted item's follow-ups. They are looked up
  * before the delete, since the database drops their link to the item with it, and removed after,
- * so a delete that fails loses none. A failure here is logged, never thrown, so it can't block the
- * delete.
+ * so a delete that fails loses none. The ids are kept on `req.context` as it is after the lookup,
+ * because Payload puts a new object there on each of its own reads. A failure here is logged, never
+ * thrown, so it can't block the delete.
  */
 export const withFollowUps =
   (reach: Reach<'followUpsOf' | 'forget'>) =>
   (collection: CollectionConfig): CollectionConfig => {
-    const find: CollectionBeforeDeleteHook = async ({ collection: { slug }, context, id, req }) => {
+    const find: CollectionBeforeDeleteHook = async ({ collection: { slug }, id, req }) => {
       if (!isFollowUpCollection(slug)) return
       try {
-        const item = { collection: slug, id: toItemId(id) }
-        context[contextKey(slug, id)] = await reach(req).followUpsOf(item)
+        const found = await reach(req).followUpsOf({ collection: slug, id: toItemId(id) })
+        req.context[contextKey(slug, id)] = found
       } catch (error) {
         req.payload.logger.warn({ err: error }, `Follow-ups not read before ${slug} ${id}`)
       }
     }
-    const forget: CollectionAfterDeleteHook = async ({
-      collection: { slug },
-      context,
-      doc,
-      id,
-      req,
-    }) => {
-      const found = context[contextKey(slug, id)]
+    const forget: CollectionAfterDeleteHook = async ({ collection: { slug }, doc, id, req }) => {
+      const found = req.context[contextKey(slug, id)]
       try {
         if (Array.isArray(found)) await reach(req).forget(found)
       } catch (error) {

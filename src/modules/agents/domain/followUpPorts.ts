@@ -5,8 +5,10 @@ import type {
   FollowUpItem,
   FollowUpStatus,
   ListedFollowUp,
+  MilestoneFacts,
   NewFollowUp,
   OpenFollowUp,
+  StoredTimelineFollowUp,
   TimelineFollowUp,
 } from './followUps'
 
@@ -43,9 +45,12 @@ export type FollowUpStore = {
   /** Keeps a look: the changes, and `at` as when it was last looked at. */
   look(id: ItemId, changes: FollowUpChanges, at: string): Promise<void>
   /** Every timeline's own follow-up, handled ones too. */
-  ofTimelines(): Promise<{ id: ItemId; milestone: string }[]>
+  ofTimelines(): Promise<StoredTimelineFollowUp[]>
+  /** Corrects what a timeline's own follow-up takes from its milestone; it isn't a look. */
+  correct(id: ItemId, facts: MilestoneFacts): Promise<void>
   /** Every follow-up of an item, handled ones too. */
   ofItem(item: FollowUpItem): Promise<ItemId[]>
+  /** Removes those still there; one already gone is no failure. */
   remove(ids: readonly ItemId[]): Promise<void>
 }
 
@@ -59,10 +64,13 @@ export type FollowUpFlows = {
   ): Promise<{ saved: SavedFollowUp[] } | FollowUpRefusal>
 }
 
+/** What one pass of the hourly job changed. */
+export type SyncedFollowUps = { added: number; corrected: number; removed: number }
+
 /** What the site itself does to the list: its hourly job and the items' delete hooks. */
 export type FollowUpUpkeep = {
   /** Brings the list in line with every published timeline. */
-  syncTimelines(): Promise<{ added: number; removed: number }>
+  syncTimelines(): Promise<SyncedFollowUps>
   /** An item's follow-ups, asked just before it is deleted, and letting go of them just after. */
   followUpsOf(item: FollowUpItem): Promise<ItemId[]>
   forget(ids: readonly ItemId[]): Promise<void>

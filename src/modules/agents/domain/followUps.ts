@@ -33,7 +33,7 @@ export const FOLLOW_UP_CAPS = { check: 200, lookAt: 500, expected: 120, note: 10
 export const isLookAt = (value: unknown): boolean =>
   typeof value === 'string' &&
   value.length <= FOLLOW_UP_CAPS.lookAt &&
-  /^https:\/\/[^\s]+$/.test(value)
+  /^https:\/\/[^\s]+$/i.test(value)
 
 /** How many follow-ups one call may save. */
 export const MAX_SAVED_AT_ONCE = 50
@@ -53,6 +53,12 @@ export type NewFollowUp = {
 
 /** What a timeline's own follow-up also keeps: which milestone it is, and the last day it covers. */
 export type TimelineFollowUp = NewFollowUp & { milestone: string; lastDay: string | null }
+
+/** What a timeline's own follow-up takes from its milestone, and follows when that is corrected. */
+export type MilestoneFacts = Pick<TimelineFollowUp, 'lookAt' | 'lastDay'>
+
+/** A timeline's own follow-up as the list keeps it. */
+export type StoredTimelineFollowUp = MilestoneFacts & { id: ItemId; milestone: string }
 
 /** An open follow-up as the store reads it, with what a visitor sees of its item. */
 export type OpenFollowUp = Omit<NewFollowUp, 'item'> & {
@@ -116,7 +122,7 @@ export function followUpsOfTimelines(
       wanted.set(key, {
         milestone: key,
         check: cut(label ? `${label}: ${title}` : title, FOLLOW_UP_CAPS.check),
-        lookAt: link && link.length <= FOLLOW_UP_CAPS.lookAt ? link : `${siteUrl}${path}`,
+        lookAt: link !== null && isLookAt(link) ? link : `${siteUrl}${path}`,
         // A date nobody can read is due at once, so someone sets the day to look
         nextLook: days?.lookOn ?? today,
         expected: label ? cut(label, FOLLOW_UP_CAPS.expected) : null,
@@ -129,19 +135,60 @@ export function followUpsOfTimelines(
   return [...wanted.values()]
 }
 
+/** Whether an address is a page of the site at `siteUrl`. */
+const isOnSite = (address: string, siteUrl: string) => address.startsWith(`${siteUrl}/`)
+
 /**
- * How the list catches up with the timelines: what to add, and which stored rows to let go because
- * their milestone was changed, marked done, or is no longer on a published item. A row whose
- * milestone still stands is left alone, so a day someone set, or its being handled, is kept.
+ * What a stored row takes from its milestone as it reads now. The milestone's own link always wins.
+ * With none, the item's page replaces only an older address of the site, so one that someone found
+ * elsewhere is kept.
+ */
+const factsNow = (
+  wanted: MilestoneFacts,
+  stored: MilestoneFacts,
+  siteUrl: string,
+): MilestoneFacts => ({
+  lookAt:
+    isOnSite(wanted.lookAt, siteUrl) && !isOnSite(stored.lookAt, siteUrl)
+      ? stored.lookAt
+      : wanted.lookAt,
+  lastDay: wanted.lastDay,
+})
+
+/** What one pass has to change on the list. */
+export type TimelineSyncPlan = {
+  add: TimelineFollowUp[]
+  correct: { id: ItemId; facts: MilestoneFacts }[]
+  remove: ItemId[]
+}
+
+/**
+ * How the list catches up with the timelines: what to add, which stored rows to let go because
+ * their milestone was changed, marked done, or is no longer on a published item, and which to
+ * correct. A row whose milestone still stands keeps its day, its note and its being handled.
  */
 export function planTimelineSync(
   wanted: readonly TimelineFollowUp[],
-  stored: readonly { id: ItemId; milestone: string }[],
-): { add: TimelineFollowUp[]; remove: ItemId[] } {
-  const kept = new Set(wanted.map(({ milestone }) => milestone))
+  stored: readonly StoredTimelineFollowUp[],
+  siteUrl: string,
+): TimelineSyncPlan {
+  const asked = new Map(wanted.map((each) => [each.milestone, each]))
   const have = new Set(stored.map(({ milestone }) => milestone))
-  return {
+  const plan: TimelineSyncPlan = {
     add: wanted.filter(({ milestone }) => !have.has(milestone)),
-    remove: stored.filter(({ milestone }) => !kept.has(milestone)).map(({ id }) => id),
+    correct: [],
+    remove: [],
   }
+  for (const row of stored) {
+    const milestone = asked.get(row.milestone)
+    if (!milestone) {
+      plan.remove.push(row.id)
+      continue
+    }
+    const facts = factsNow(milestone, row, siteUrl)
+    if (facts.lookAt !== row.lookAt || facts.lastDay !== row.lastDay) {
+      plan.correct.push({ id: row.id, facts })
+    }
+  }
+  return plan
 }
