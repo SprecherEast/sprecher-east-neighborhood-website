@@ -141,11 +141,7 @@ describe('the section tabs block in an article (#1333)', () => {
       },
     })
     const { container } = render(
-      <RichText
-        data={withTimeline}
-        published="2026-12-20T18:00:00.000Z"
-        blocks={richTextBlocks}
-      />,
+      <RichText data={withTimeline} published="2026-12-20T18:00:00.000Z" blocks={richTextBlocks} />,
     )
     vi.useRealTimers()
     const [closed, again] = [...container.querySelectorAll('ol li')]

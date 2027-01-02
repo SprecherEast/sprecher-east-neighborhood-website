@@ -196,6 +196,7 @@ export const COMPONENT_GROUPS = [
       'CopyButton',
       'Steps',
       'Timeline',
+      'TimelineList',
       'OutcomeFork',
       'DiagramKey',
       'FigureBlock',
