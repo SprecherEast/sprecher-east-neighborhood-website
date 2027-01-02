@@ -44,11 +44,12 @@ const SEASON_LABEL = new RegExp(`\\b(spring|summer|fall|autumn|winter)\\s+${YEAR
 const YEAR_LABEL = new RegExp(`\\b${YEAR}`)
 /** Words that leave a date without an end: "After Jan 12", "Jan 12 at the earliest", "Jan 12+". */
 const NO_END =
-  /^(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)\b|\b(?:onwards?|ongoing|earliest)\b|(?:\band|\bor|&)\s+(?:on|later|after|beyond)\b|\+$/i
+  /^(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)\b|\b(?:onwards?|ongoing|earliest|further notice)\b|(?:\band|\bor|&)\s+(?:on|later|after|beyond)\b|\+$/i
 /** Where a date stood, in a label whose dates are taken out. */
 const TAKEN = '§'
-/** What may stand between such a word and its date: "after the", "from mid-". */
-const ITS_DATE = `\\s+(?:(?:the|on|early|mid|late)[\\s-]+)*${TAKEN}`
+const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\\b\\.?'
+/** What may stand between such a word and its date: "after the", "from mid-", "since Monday,". */
+const ITS_DATE = `\\s+(?:(?:the|on|early|mid|late)[\\s-]+)*(?:${WEEKDAY}[\\s,]*)?${TAKEN}`
 /** The same words further on, right before the date: "Expected after Jan 12". */
 const NO_END_BEFORE = new RegExp(
   `\\b(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)${ITS_DATE}`,
@@ -58,8 +59,8 @@ const NO_END_BEFORE = new RegExp(
 const AFTER = new RegExp(`^after\\b|\\bafter${ITS_DATE}`, 'i')
 /** An end that names no day: "Jan 12 until repaired", "Dec 31 – TBD"; not "Dec 24 until noon". */
 const END_UNKNOWN = new RegExp(
-  `${TAKEN}[\\s,]*(?:[–—-]\\s*(?:tb[acd]\\b|to be\\b|unknown\\b|present\\b|further notice\\b|not (?:set|known)\\b|when(?:ever)?\\b|(?:the )?(?:end|rest) of\\b|\\?)|` +
-    `\\b(?:to|until|till|through|thru)\\s+(?!.*${TAKEN})(?!(?:noon|midnight|clos(?:e|ing)|dusk|sunset)\\b)\\S)`,
+  `${TAKEN}[\\s,]*(?:[–—-]\\s*(?:tb[acd]\\b|to be\\b|unknown\\b|present\\b|not (?:set|known)\\b|when(?:ever)?\\b|(?:the )?(?:end|rest) of\\b|\\?)|` +
+    `(?:[–—-]\\s*)?\\b(?:to|until|till|through|thru)\\s+(?!.*${TAKEN})(?!(?:noon|midnight|clos(?:e|ing)|dusk|sunset)\\b)\\S)`,
   'i',
 )
 /** Words that name a start, so its end is unknown unless the label names a second day too. */
@@ -87,7 +88,6 @@ const SEASON_AS_DATE = new RegExp(
   'i',
 )
 
-const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\\b\\.?'
 /** Two dates that are one range ("Mon, Jan 4 – Fri, Jan 8"), not two things ("Feb 9 (was Jan 5)"). */
 const ONE_RANGE = new RegExp(
   `${TAKEN}[\\s,]*(?:${OR_TO}[\\s,]*)?` +

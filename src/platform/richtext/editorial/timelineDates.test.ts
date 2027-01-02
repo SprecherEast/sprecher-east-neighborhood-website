@@ -66,7 +66,10 @@ describe('the day a timeline’s date label means', () => {
   })
 
   it('never calls a date with no end over', () => {
-    expect(daysOfLabel('After Jan 12', PUBLISHED)).toMatchObject({ lookOn: '2027-01-12', until: null })
+    expect(daysOfLabel('After Jan 12', PUBLISHED)).toMatchObject({
+      lookOn: '2027-01-12',
+      until: null,
+    })
     for (const label of [
       'Starts Jan 12',
       'The week of Jan 12',
@@ -96,6 +99,11 @@ describe('the day a timeline’s date label means', () => {
       'Jan 12–end of month',
       'Jan 12 to Easter',
       'Jan 12 – when done',
+      'Closed from Tue., Jan. 12',
+      'Closed since Tuesday, Jan 12',
+      'Expected after Tuesday, Jan 12',
+      'Jan 12 – until further notice',
+      'Jan 12, closed until further notice',
     ]) {
       expect(daysOfLabel(label, PUBLISHED)).toMatchObject({ lookOn: '2027-01-12', until: null })
     }
