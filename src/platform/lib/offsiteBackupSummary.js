@@ -1,6 +1,6 @@
 // The off-site backup's public health summary (#1577, ops/offsite-backup.md, "The alert"): its
 // format, defined here once. The server writes it (ops/offsite-health.sh), the site answers it at
-// /api/status/backup, and the hourly watch (.github/scripts/backup-watch.mjs) judges it. Plain
+// /api/status/backup, and the watch on GitHub (.github/scripts/backup-watch.mjs) judges it. Plain
 // JavaScript, so the watch runs it with Node alone, without the app's build.
 
 /** @typedef {'ok' | 'failed' | 'not-set-up'} BackupState */

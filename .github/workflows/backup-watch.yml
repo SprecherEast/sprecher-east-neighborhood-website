@@ -1,10 +1,18 @@
-name: Off-site backup watch
+name: Website backup check
 
-# Every hour, reads the off-site backup's public summary at https://sprechereast.com/api/status/backup (#1577; the
-# design is in ops/offsite-backup.md, "The alert") and fails when the backup is not ok, its last check is more than 8
-# hours old (the server's jobs stopped), its check time is far ahead of now (the server's clock is wrong), or the
-# site doesn't answer. GitHub emails the owner about a failed scheduled run, so the failed run is the alert, and it
-# repeats every hour until the backup is ok again. Not a required check.
+# Reads the off-site backup's public summary at https://sprechereast.com/api/status/backup (#1577, #2287; the design
+# is in ops/offsite-backup.md, "The alert"). GitHub emails the owner about a failed scheduled run, so a failed run
+# is the alert, and the email lists the failed job by name, so the alert job's name says what is wrong.
+#
+#   ask    one runner reads the summary. A backup that is not ok goes straight to the alert.
+#   again  only when the site did not answer: some GitHub runners get no answer from the server at all (#1993), and
+#          a runner keeps its address, so new ones ask, minutes apart. One that gets through is enough; if
+#          they differ, a problem wins.
+#   alert  only when the backup isn't known to be fine. Fails the run, unless the owner was told the same less than
+#          a day ago.
+#
+# A crash in `ask` or `alert` fails the run too. Every step has its own limit, well within its job's, because a step
+# that runs out of time fails, while a job that does is cancelled, which sends no email. Not a required check.
 #
 # It holds no secret and uses no deployment environment, because the summary is public (two values, the state
 # and when it was checked); the read token cannot write anything. Only Node's own modules are used. GitHub turns
@@ -12,7 +20,7 @@ name: Off-site backup watch
 
 on:
   schedule:
-    - cron: '23 * * * *' # every hour, off the hour to avoid the queue's busiest minute
+    - cron: '23 * * * *' # asks for every hour; GitHub skips many of them and starts a run every few hours
   workflow_dispatch:
 
 permissions:
@@ -23,24 +31,86 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  watch:
-    name: Check the off-site backup
+  ask:
+    name: Ask the website
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
+    outputs: # one of the two holds what was found, in the words of TITLES; both are empty when the site did not answer
+      problem: ${{ steps.read.outputs.problem }}
+      fine: ${{ steps.read.outputs.fine }}
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
         with:
-          # only what the script runs: itself, the summary's format it imports, and package.json (ES modules)
+          # only what the scripts run: themselves, the summary's format, and package.json (ES modules)
           sparse-checkout: |
             /package.json
+            /.github/scripts/backup-alert.mjs
             /.github/scripts/backup-watch.mjs
             /src/platform/lib/offsiteBackupSummary.js
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - &node
+        uses: actions/setup-node@v7
+        timeout-minutes: 3
         with:
           node-version: 22
 
       - name: Read the backup's summary
+        id: read
+        timeout-minutes: 5
         run: node .github/scripts/backup-watch.mjs
+
+  again:
+    name: Ask again after ${{ matrix.minutes }} minutes
+    needs: ask
+    if: needs.ask.outputs.problem == '' && needs.ask.outputs.fine == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true # a runner that breaks counts as one that got no answer
+    strategy:
+      fail-fast: false
+      matrix:
+        minutes: [3, 6, 9, 12]
+    outputs: # shared by the four runners: one that got no answer leaves what another found
+      problem: ${{ steps.read.outputs.problem }}
+      fine: ${{ steps.read.outputs.fine }}
+    steps:
+      - name: Wait
+        env:
+          MINUTES: ${{ matrix.minutes }}
+        timeout-minutes: 15
+        run: sleep "${MINUTES}m"
+
+      - *checkout
+      - *node
+
+      - name: Read the backup's summary
+        id: read
+        timeout-minutes: 5
+        run: node .github/scripts/backup-watch.mjs
+
+  alert:
+    name: &result >-
+      ${{ needs.ask.outputs.problem || needs.again.outputs.problem || needs.again.outputs.fine
+      || 'The website did not answer, so its backup was not checked' }}
+    needs: [ask, again]
+    if: ${{ !cancelled() && needs.ask.result == 'success' && needs.ask.outputs.fine == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # the earlier runs, to tell a new problem from one the owner knows
+    steps:
+      - *checkout
+      - *node
+
+      - name: Alert, unless the owner was already told
+        timeout-minutes: 3
+        env:
+          RESULT: *result
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/backup-alert.mjs
