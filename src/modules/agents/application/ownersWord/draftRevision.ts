@@ -1,6 +1,7 @@
 import type { EventChanges, PostChanges, RichTextValue } from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 
+import { setBillRatesIn } from '../../domain/billRates'
 import { type Caller, isOwnersConnection } from '../../domain/caller'
 import type {
   BodyReaders,
@@ -65,12 +66,14 @@ async function toBody(
 }
 
 /**
- * The current text with only the named words and links changed; refused when one of them can't be
- * told apart in it. The words go first, and never touch a link's.
+ * The current text with only the named words, links and tax-bill rates changed; refused when one of
+ * them can't be told apart in it. The words go first, and never touch a link's; the bill goes last,
+ * so its new sources are never taken for links to change.
  */
 function toCorrectedBody(
-  { replaceText = [], replaceLinks = [] }: RevisionChanges,
+  { replaceText = [], replaceLinks = [], billRates }: RevisionChanges,
   old: RichTextValue,
+  newId: () => string,
 ): Step<RichTextValue> {
   const refuse = (problem: string) => ({ refusal: { refused: 'changes' as const, problem } })
   const worded = replaceTextIn(old, replaceText)
@@ -78,7 +81,9 @@ function toCorrectedBody(
   const { content, unmatched, repeated } = replaceLinksIn(worded.content, replaceLinks)
   if (unmatched.length > 0) return refuse(linksNotFound(unmatched))
   if (repeated.length > 0) return refuse(linksRepeated(repeated))
-  return { ok: asBody(content) }
+  if (!billRates) return { ok: asBody(content) }
+  const billed = setBillRatesIn(content, billRates, newId)
+  return 'problem' in billed ? refuse(billed.problem) : { ok: asBody(billed.content) }
 }
 
 /**
@@ -110,8 +115,9 @@ async function toText(
     const body = await toBody(readBody, changes.bodyMarkdown, old, newId)
     return 'refusal' in body ? body : { ok: { body: body.ok } }
   }
-  if (changes.replaceLinks !== undefined || changes.replaceText !== undefined) {
-    const body = toCorrectedBody(changes, old)
+  const { replaceLinks, replaceText, billRates } = changes
+  if (replaceLinks !== undefined || replaceText !== undefined || billRates !== undefined) {
+    const body = toCorrectedBody(changes, old, newId)
     return 'refusal' in body ? body : { ok: { body: body.ok } }
   }
   return { ok: {} }
@@ -173,7 +179,7 @@ const toPostChanges = ({ activeUntil }: RevisionChanges): PostChanges =>
  * (`canRevise`), and that one only when the call asks to add to it (`addToPending`, #2208); the
  * changes, built only from the fields a revision may change: the words, with
  * the search and link-preview texts that follow them (`followsOld`), then the new text (read by the
- * area that owns the item, its library pictures kept, nothing it held lost) or its links and exact words corrected,
+ * area that owns the item, its library pictures kept, nothing it held lost) or its links, exact words and tax-bill rates corrected,
  * then on an event its day, times, registration link and how people take part, or on a post its last current day; then
  * the one save, over the version read only (`stale` when another came since), a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
  * post's to the posts desk, which takes no event field. The item is

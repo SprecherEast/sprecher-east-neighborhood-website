@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-11
 - **Status:** Proposed; amended by [0032](0032-standing-permission-daily-run.md), point 8: two small fixes to a live item need no word in chat. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488, #1943, #1848, #2189, #2208, #2256; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Issues and PRs:** #1488, #1943, #1848, #2189, #2208, #2256, #2285; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -55,7 +55,8 @@ calls, so a key-run job never edits live content.
    description), the body as Markdown through the same converter and tag checks as
    `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
    event's `registrationUrl` (an `http(s)` address, or null to take it off) and `locationType`
-   (#2256, below), and a post's last current day, `activeUntil` (#2189, below). The schema is strict,
+   (#2256, below), and a post's last current day, `activeUntil` (#2189, below), and the rates of its
+   tax bill, `billRates` (#2285, below). The schema is strict,
    so `_status`, review fields, slugs, categories, authors and every other field are refused; only
    `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
    dropped by the MCP server before the handler, as for every tool.
@@ -91,6 +92,15 @@ calls, so a key-run job never edits live content.
    staff changed it in Admin. It needs the owner's word, always: it is not one of the two small fixes
    of 0032. A virtual event's page header and card say Online whatever place is stored. The place is
    left as it is, and the page's Location panel still shows a stored one (#2260).
+   **A tax bill's rates (#2285):** `billRates` sets the rates of one budget year in the tax bill of a
+   post's text, the sources listed for that year, and, with a null `note`, takes off the word that marks the year's
+   rates as not final. The bodies set their rates at different times. A new body was no way to add
+   them: the `<FactTabs>` tag carries a bill's years and rates but not its row titles, notes and
+   notices, so those would be lost. Only what is named in that one row changes; every other node is saved as it was. The rates
+   keep the block's own limits (above zero, at most 100), and a source's address follows the one rule
+   for link addresses. It adds no year and no bill: those stay with staff in Admin. A text with no bill
+   or several, a year that isn't there once, and a call that would change nothing are refused. It needs
+   the owner's word, always: it is not one of the two small fixes of 0032.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
