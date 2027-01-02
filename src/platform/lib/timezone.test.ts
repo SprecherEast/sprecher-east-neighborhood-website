@@ -24,6 +24,19 @@ describe('SITE_TIMEZONE', () => {
   })
 })
 
+describe('siteDay', () => {
+  it('is the day in Madison, whatever day it is in UTC', async () => {
+    const { siteDay } = await loadTimezone()
+    expect(siteDay(new Date('2027-01-02T05:59:00.000Z'))).toBe('2027-01-01')
+    expect(siteDay(new Date('2027-01-02T06:00:00.000Z'))).toBe('2027-01-02')
+  })
+
+  it('takes a time zone, for the browser, which does not know the site’s', async () => {
+    const { siteDay } = await loadTimezone()
+    expect(siteDay(new Date('2027-01-01T16:00:00.000Z'), 'Asia/Tokyo')).toBe('2027-01-02')
+  })
+})
+
 describe('startOfToday', () => {
   it('is still yesterday in Madison when it is already tomorrow in UTC', async () => {
     const { startOfToday } = await loadTimezone()

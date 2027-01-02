@@ -99,6 +99,7 @@ const run = (args) => {
 if (!dev) run(['payload', 'migrate'])
 run(['payload', 'run', 'e2e/seed.ts'])
 run(['payload', 'run', 'e2e/pastNewsSeed.ts'])
+run(['payload', 'run', 'e2e/timelineMarksSeed.ts'])
 if (!dev) run(['next', 'build'])
 
 const server = spawn('npx', ['next', dev ? 'dev' : 'start', '-p', String(target.port)], {

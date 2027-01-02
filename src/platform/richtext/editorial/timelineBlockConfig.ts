@@ -54,7 +54,8 @@ export const TimelineBlockConfig: Block = {
               maxLength: TIMELINE_LIMITS.date,
               admin: {
                 width: '50%',
-                description: 'As readers should see it: "Dec 5, 2024", "Spring 2027", "Not set".',
+                description:
+                  'As readers should see it: "Dec 5, 2024", "Spring 2027", "Not set". Name a day, a month or a season and the page moves to "Past" and "Next up" by itself.',
               },
             },
             {

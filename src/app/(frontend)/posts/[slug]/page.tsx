@@ -64,6 +64,8 @@ export default async function Post({ params: paramsPromise }: Args) {
     getForumUrl(),
   ])
 
+  // The day its timelines' dates are read from, as the follow-ups list reads them (#2284)
+  const published = post.publishedAt ?? post.createdAt
   const textClassName = articleColumnClass(post.content)
   // A picture floats beside text, so an article that opens with a row of cards shows them first and
   // the picture starts beside the text after them (#1023)
@@ -85,6 +87,7 @@ export default async function Post({ params: paramsPromise }: Args) {
             className={textClassName}
             data={lead}
             anchorSource={post.content}
+            published={published}
             blocks={richTextBlocks}
             enableGutter={false}
           />
@@ -118,6 +121,7 @@ export default async function Post({ params: paramsPromise }: Args) {
         className={textClassName}
         data={rest ?? post.content}
         anchorSource={post.content}
+        published={published}
         blocks={richTextBlocks}
         enableGutter={false}
         besideFloat={Boolean(post.heroImage)}

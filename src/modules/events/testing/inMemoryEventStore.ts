@@ -22,6 +22,7 @@ export function fakeEvent(
 ): StoredFakeEvent {
   const base = {
     title: fields.slug,
+    createdAt: fields.date,
     timeStart: null,
     timeEnd: null,
     cancelled: false,

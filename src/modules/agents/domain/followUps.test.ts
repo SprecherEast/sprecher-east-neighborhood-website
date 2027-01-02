@@ -26,7 +26,7 @@ const AT = { today: TODAY, siteUrl: 'https://example.test' }
 const milestone = (extra: Partial<PublishedMilestone> = {}): PublishedMilestone => ({
   label: 'Jan 12',
   title: 'The Council votes',
-  done: false,
+  settled: false,
   link: null,
   days: { lookOn: '2027-01-12', until: '2027-01-12' },
   ...extra,
@@ -54,9 +54,9 @@ const open = (extra: Partial<OpenFollowUp> = {}): OpenFollowUp => ({
 })
 
 describe('the follow-ups a timeline asks for', () => {
-  it('is one for each date not marked done, looked at on its day and on its own page', () => {
+  it('is one for each date nobody has settled, looked at on its day and on its own page', () => {
     const wanted = followUpsOfTimelines(
-      [timeline(milestone({ title: 'The hearing', done: true }), milestone())],
+      [timeline(milestone({ title: 'The hearing', settled: true }), milestone())],
       AT,
     )
     expect(wanted).toEqual([

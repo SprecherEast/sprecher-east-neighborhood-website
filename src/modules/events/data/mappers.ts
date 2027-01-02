@@ -83,6 +83,7 @@ export function toEventDetail(doc: Event): EventDetail {
     // one stored before the field was checked, is dropped rather than shown
     agendaUrl: summary.officialBody && isAgendaUrl(doc.agendaUrl) ? doc.agendaUrl : null,
     content: toRichTextValue(doc.content),
+    createdAt: doc.createdAt,
     backdrop: toBandBackdrop(doc.backdrop),
     meta: {
       title: doc.meta?.title ?? null,

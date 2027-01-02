@@ -31,6 +31,7 @@ describe('toTimelineProps', () => {
             external: true,
             appearance: 'default',
           },
+          days: null,
         },
         {
           date: 'Not set',
@@ -38,6 +39,7 @@ describe('toTimelineProps', () => {
           title: 'Cost deal',
           description: null,
           link: null,
+          days: null,
         },
       ],
     })
@@ -52,6 +54,22 @@ describe('toTimelineProps', () => {
     })
     expect(entries).toHaveLength(1)
     expect(entries[0]).toMatchObject({ title: 'Construction', status: 'later' })
+  })
+
+  it('reads the days a date covers by the day its page was published (#2291)', () => {
+    const { entries } = toTimelineProps(
+      {
+        entries: [
+          { date: 'Jan 4–18', status: 'later', title: 'Closed' },
+          { date: 'Show day', status: 'later', title: 'Doors open' },
+        ],
+      },
+      '2026-12-20T18:00:00.000Z',
+    )
+    expect(entries.map(({ days }) => days)).toEqual([
+      { lookOn: '2027-01-18', until: '2027-01-18' },
+      null,
+    ])
   })
 
   it('handles a block with no milestones', () => {

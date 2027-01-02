@@ -13,7 +13,8 @@ export type PublishedMilestone = {
   /** The date as the editor typed it: "Jan 12", "Spring 2027". */
   label: string
   title: string
-  done: boolean
+  /** Whether the editor has said how it ended: done, cancelled or moved. Nothing is left to look at. */
+  settled: boolean
   /** Where the editor linked it, as typed: a web address or a path on the site. */
   link: string | null
   /** The day to look at it and the last day it covers (`YYYY-MM-DD`), `null` when unreadable. */

@@ -33,17 +33,19 @@ const PANEL_FIGURE_ROW = `md:grid md:grid-flow-dense ${PICTURE_ROW_COLUMNS} md:g
  * The editor's "Section tabs" block (#1333): each tab's content is rich text of its own, drawn by
  * `RichText` with the same block renderers as the article (passed in, so this imports no block,
  * #135) and the article's heading ids (`anchorSource`), so the page menu's links reach a heading in
- * any tab.
+ * any tab. `published` is the article's own day, so a timeline in a tab keeps its labels up to date.
  */
 export function SectionTabsBlock({
   className,
   blocks,
   anchorSource,
+  published,
   ...stored
 }: Partial<StoredSectionTabs> & {
   className?: string
   blocks: RichTextBlocks
   anchorSource?: RichTextValue
+  published?: string
 }) {
   const { tabs } = toSectionTabsProps(stored)
   return (
@@ -56,6 +58,7 @@ export function SectionTabsBlock({
             data={panel}
             blocks={blocks}
             anchorSource={anchorSource ?? panel}
+            published={published}
             enableGutter={false}
             className={cn(PANEL_CONTENT, pairsFigureWithBlock(panel) && PANEL_FIGURE_ROW)}
           />

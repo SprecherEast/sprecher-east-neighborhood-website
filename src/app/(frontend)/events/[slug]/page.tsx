@@ -126,6 +126,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
           blocks={richTextBlocks}
           className={textClassName}
           data={event.content}
+          published={event.createdAt}
           enableGutter={false}
           besideFloat={hasImage}
         />

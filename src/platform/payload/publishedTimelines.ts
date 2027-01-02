@@ -8,7 +8,7 @@ import type {
   TimelineCollection,
 } from '@/platform/lib/publishedTimeline'
 import type { TimelineEntry } from '@/platform/richtext/editorial/timeline'
-import { daysOfLabel } from '@/platform/richtext/editorial/timelineDates'
+import { isSettled } from '@/platform/richtext/editorial/timelineStatus'
 import { timelineEntriesIn } from '@/platform/richtext/editorial/timelinesIn'
 
 import { toRichTextValue } from './richTextValue'
@@ -17,12 +17,12 @@ import { toItemId } from './storedId'
 /** How many items one query reads, so the whole site's text is never held at once. */
 const BATCH = 50
 
-const toMilestone = (entry: TimelineEntry, published: string): PublishedMilestone => ({
+const toMilestone = (entry: TimelineEntry): PublishedMilestone => ({
   label: entry.date,
   title: entry.title,
-  done: entry.status === 'done',
+  settled: isSettled(entry.status),
   link: entry.link?.href ?? null,
-  days: daysOfLabel(entry.date, published),
+  days: entry.days,
 })
 
 /** The published items stored after `after`, oldest first. */
@@ -53,13 +53,13 @@ export const publishedTimelinesOf =
       const { docs } = await nextBatch(req, collection, after)
       for (const doc of docs) {
         const published = (doc.publishedAt ?? doc.createdAt).slice(0, 10)
-        const entries = timelineEntriesIn(toRichTextValue(doc.content))
+        const entries = timelineEntriesIn(toRichTextValue(doc.content), published)
         if (entries.length > 0) {
           timelines.push({
             collection,
             id: toItemId(doc.id),
             path: documentHref(collection, doc.slug),
-            milestones: entries.map((entry) => toMilestone(entry, published)),
+            milestones: entries.map(toMilestone),
           })
         }
         after = doc.id

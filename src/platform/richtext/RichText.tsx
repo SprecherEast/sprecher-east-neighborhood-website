@@ -67,9 +67,10 @@ type BlockConverters = NonNullable<JSXConverters<NodeTypes>['blocks']>
  * What a block renderer is given besides Payload's arguments: the whole article this text belongs
  * to (`RichText`'s `anchorSource`), so a block that holds rich text of its own, such as section
  * tabs (#1333), draws its headings with the ids of the article's menu. Left out when a renderer is
- * called outside `RichText`.
+ * called outside `RichText`. `published` is the day the article went up, which a timeline's dates are
+ * read from (#2291).
  */
-export type BlockExtras = { anchorSource?: RichTextValue }
+export type BlockExtras = { anchorSource?: RichTextValue; published?: string }
 
 type BlockArgs = JSXConverterArgs<SerializedBlockNode>
 
@@ -118,18 +119,18 @@ const linkConverters: {
 }
 
 const withBlocks =
-  (blocks: RichTextBlocks, anchorSource: RichTextValue): JSXConvertersFunction<NodeTypes> =>
+  (blocks: RichTextBlocks, extras: BlockExtras): JSXConvertersFunction<NodeTypes> =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
     ...linkConverters,
     blocks: Object.fromEntries(
       (
         Object.entries(blocks) as [string, (args: BlockArgs & BlockExtras) => React.ReactNode][]
-      ).map(([slug, render]) => [slug, (args: BlockArgs) => render({ ...args, anchorSource })]),
+      ).map(([slug, render]) => [slug, (args: BlockArgs) => render({ ...args, ...extras })]),
     ),
   })
 
-const NO_BLOCKS = withBlocks({}, {} as RichTextValue)
+const NO_BLOCKS = withBlocks({}, {})
 
 const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
 
@@ -182,6 +183,11 @@ type Props = {
    * the same objects as the whole's (`splitLeadingWideBlocks`).
    */
   anchorSource?: RichTextValue
+  /**
+   * The day the article went up, as an ISO date: a timeline in it reads its dates from that day and
+   * keeps its labels up to date (#2291). Without it each label stays as the editor set it.
+   */
+  published?: string
 } & React.HTMLAttributes<HTMLDivElement>
 
 /** Rich text as the editor saved it, with links to pages and posts resolved to site addresses. */
@@ -194,6 +200,7 @@ export function RichText(props: Props) {
     enableGutter = true,
     besideFloat = false,
     anchorSource,
+    published,
     ...rest
   } = props
   // The stored document and the opaque value are the same object (see `data`)
@@ -201,7 +208,7 @@ export function RichText(props: Props) {
   return (
     <ConvertRichText
       converters={withHeadingIds(
-        blocks ? withBlocks(blocks, anchorSource ?? data) : NO_BLOCKS,
+        blocks ? withBlocks(blocks, { anchorSource: anchorSource ?? data, published }) : NO_BLOCKS,
         anchorsByNode(anchorSource ?? data),
       )}
       className={cn(

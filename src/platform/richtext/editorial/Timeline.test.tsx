@@ -1,20 +1,32 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { Timeline } from './Timeline'
 import type { TimelineEntry } from './timeline'
+import { daysOfLabel } from './timelineDates'
 
-afterEach(cleanup)
+/** Only the clock is fake: 6 AM in Madison on Oct 20, 2026, between the first two milestones */
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-10-20T11:00:00.000Z'))
+})
 
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+/** A milestone in a page published on Oct 1, 2026 */
 const entry = (overrides: Partial<TimelineEntry>): TimelineEntry => ({
-  date: '2026',
+  date: 'Not set',
   title: 'A milestone',
   description: null,
   status: 'later',
   link: null,
+  days: daysOfLabel(overrides.date ?? 'Not set', '2026-10-01'),
   ...overrides,
 })
 
@@ -102,6 +114,60 @@ describe('Timeline', () => {
     expect(lines).toHaveLength(2)
     expect(lines[0].className).not.toContain('border-dashed')
     expect(lines[1].className).toContain('border-dashed')
+  })
+
+  it('moves past a day that is over, in words and not as done, and on to the next (#2291)', async () => {
+    vi.setSystemTime(new Date('2026-11-11T18:00:00.000Z'))
+    const { container } = render(
+      <Timeline
+        entries={[
+          entry({ date: 'Nov 10', title: 'Public meeting', status: 'next' }),
+          entry({ date: 'Nov 20', title: 'Vote', status: 'later' }),
+        ]}
+      />,
+    )
+    const [meeting, vote] = screen.getAllByRole('listitem')
+    expect(within(meeting).getByText('Past')).toBeTruthy()
+    expect(within(meeting).queryByText('Done')).toBeNull()
+    expect(meeting.getAttribute('aria-current')).toBeNull()
+    expect(within(vote).getByText('Next up')).toBeTruthy()
+    expect(vote.getAttribute('aria-current')).toBe('step')
+    await expectAccessible(container)
+  })
+
+  it('says what an editor marked cancelled or moved, whatever the day', async () => {
+    const { container } = render(
+      <Timeline
+        entries={[
+          entry({ date: 'Nov 10', title: 'Public meeting', status: 'cancelled' }),
+          entry({ date: 'Nov 20', title: 'Vote', status: 'moved' }),
+          entry({ date: 'Dec 4', title: 'New vote', status: 'later' }),
+        ]}
+      />,
+    )
+    const [meeting, vote, newVote] = screen.getAllByRole('listitem')
+    expect(within(meeting).getByText('Cancelled')).toBeTruthy()
+    expect(within(vote).getByText('Moved')).toBeTruthy()
+    expect(within(newVote).getByText('Next up')).toBeTruthy()
+    await expectAccessible(container)
+  })
+
+  it('gives something under way with no end no badge, and a solid line to it', () => {
+    const { container } = render(
+      <Timeline
+        entries={[
+          entry({ status: 'done' }),
+          entry({ date: 'After Oct 12', title: 'Lane closed', status: 'next' }),
+        ]}
+      />,
+    )
+    const closed = screen.getAllByRole('listitem')[1]
+    for (const word of ['Next up', 'Past', 'Later']) {
+      expect(within(closed).queryByText(word)).toBeNull()
+    }
+    expect(container.querySelector('li > span.border-l-2')?.className).not.toContain(
+      'border-dashed',
+    )
   })
 
   it('renders nothing without milestones', () => {

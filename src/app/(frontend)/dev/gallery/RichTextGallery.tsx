@@ -5,6 +5,8 @@ import { toBillShareProps } from '@/platform/richtext/editorial/billShare'
 import { FactTabs } from '@/platform/richtext/editorial/FactTabs'
 import { toFactTabsProps } from '@/platform/richtext/editorial/factTabs'
 import { FACT_TABS_FIXTURE } from '@/platform/richtext/editorial/factTabsFixtures'
+import { toTimelineProps } from '@/platform/richtext/editorial/timeline'
+import { Timeline } from '@/platform/richtext/editorial/Timeline'
 import { KeyFacts } from '@/platform/richtext/editorial/KeyFacts'
 import { RichText } from '@/platform/richtext/RichText'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
@@ -109,6 +111,23 @@ const BILL_TAB = {
   ],
 }
 
+// Days long gone and days far off, so each milestone keeps its mark whatever day the gallery is opened
+const EVERY_MARK = toTimelineProps(
+  {
+    entries: [
+      { date: 'Dec 5, 2019', status: 'done', title: 'Plan presented' },
+      { date: 'Jan 12, 2020', status: 'later', title: 'Comments closed' },
+      { date: 'Feb 3, 2020', status: 'cancelled', title: 'Open house' },
+      { date: 'Feb 20, 2020', status: 'moved', title: 'Committee meeting' },
+      { date: 'After Mar 5, 2020', status: 'later', title: 'Work under way' },
+      { date: 'Nov 10, 2099', status: 'later', title: 'Council vote' },
+      { date: 'Not set', status: 'conditional', title: 'A second phase' },
+      { date: 'Dec 2099', status: 'later', title: 'Everything open' },
+    ],
+  },
+  '2020-01-01',
+)
+
 /** The rich-text renderer and the code block inside it */
 export function RichTextGallery() {
   return (
@@ -136,6 +155,9 @@ export function RichTextGallery() {
             blocks={richTextBlocks}
             enableGutter={false}
           />
+        </GalleryVariant>
+        <GalleryVariant label="a timeline with every mark it can have (#2291)" className="block">
+          <Timeline {...EVERY_MARK} className={READING_WIDTH} />
         </GalleryVariant>
       </GalleryEntry>
 

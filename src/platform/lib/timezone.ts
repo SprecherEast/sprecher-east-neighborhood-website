@@ -26,6 +26,13 @@ export function siteTimeZoneLabel(): string {
 }
 
 /**
+ * The calendar day (`YYYY-MM-DD`) it is at `now` in the site's time zone. The browser has no access to
+ * the site's setting, so a client component passes the zone the server gave it.
+ */
+export const siteDay = (now: Date = new Date(), timeZone: string = SITE_TIMEZONE): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(now)
+
+/**
  * Returns an ISO string representing the start of today in the site timezone.
  *
  * Event dates are stored as day-only (midnight UTC, e.g. "2026-03-03T00:00:00.000Z").
@@ -34,6 +41,5 @@ export function siteTimeZoneLabel(): string {
  * (matching how Payload stores day-only dates).
  */
 export function startOfToday(): string {
-  const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TIMEZONE }).format(new Date())
-  return `${localDate}T00:00:00.000Z`
+  return `${siteDay()}T00:00:00.000Z`
 }

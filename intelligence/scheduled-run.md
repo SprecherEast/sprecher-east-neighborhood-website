@@ -355,7 +355,9 @@ out yet. Reading it replaces searching the whole site for dates that have gone s
     is likely, and a `note` in one line of what was found and where. It stays open.
   - **The page is right, or nothing more will come of it:** `status` `handled`, with a `note` of why.
 - An item that needs its update goes under Updates and cancellations in the report, with the
-  official record and the words to change. The scout changes no published item itself.
+  official record and the words to change. The scout changes no published item itself. A timeline
+  moves on to "Past" and "Next up" by itself (#2291), so the change to name is what a calendar can't
+  know: a milestone to mark cancelled or moved, a new date as a row of its own, or what came of it.
 - A new item it drafts that waits for something without a date in a timeline needs a follow-up too.
   The list takes only published items, so name it in the report, and the first run that finds the
   item live adds it.
@@ -435,8 +437,8 @@ is the report of a disabled pipeline, which is the run header alone.
    missing. A safety or police item goes here, marked for the owner's review only, with no draft
    copy.
 6. **Updates and cancellations:** changes to items already on the site, each with the official
-   record. First, those the [follow-ups list](#the-follow-ups-list) brought up, a passed date the page
-   still shows as to come before any other. End with one line: how many follow-ups were due, and
+   record. First, those the [follow-ups list](#the-follow-ups-list) brought up, a date that moved or was
+   cancelled before any other. End with one line: how many follow-ups were due, and
    how many were handled or moved on.
 7. **Rejected or duplicate:** the counts, with a one-line reason for each notable one.
 8. **Watch items:** one line each, or "nothing new".
