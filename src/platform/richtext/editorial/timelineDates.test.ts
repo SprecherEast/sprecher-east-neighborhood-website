@@ -33,6 +33,21 @@ describe('the day a timeline’s date label means', () => {
     ['Dec 28, 2027 – Jan 3', '2028-01-03', '2028-01-03'],
     ['From Jan 4 to Jan 18', '2027-01-18', '2027-01-18'],
     ['Starts Jan 12, ends Jan 20', '2027-01-20', '2027-01-20'],
+    // Words beside a date, or between two, don't take its end away
+    ['Mon., Jan. 4 – Fri., Jan. 8', '2027-01-08', '2027-01-08'],
+    ['Jan 4 to Sunday, Jan 5', '2027-01-05', '2027-01-05'],
+    ['Jan 4 until Sunday, Jan 5', '2027-01-05', '2027-01-05'],
+    ['Opens Jan 12 – closes Jan 30', '2027-01-30', '2027-01-30'],
+    ['Jan 12 to early February', '2027-01-12', '2027-02-28'],
+    ['Jan 12 – Opening day', '2027-01-12', '2027-01-12'],
+    ['Jan 4–18 – closed', '2027-01-18', '2027-01-18'],
+    ['Jan 12, 9 AM to noon', '2027-01-12', '2027-01-12'],
+    ['Jan 12 until 3 PM', '2027-01-12', '2027-01-12'],
+    ['Dec 24 until noon', '2026-12-24', '2026-12-24'],
+    ['Until Jan 12', '2027-01-12', '2027-01-12'],
+    ['Winter market, Jan 9', '2027-01-09', '2027-01-09'],
+    ['Jan 9 – Winter market', '2027-01-09', '2027-01-09'],
+    ['May 3 (spring hours)', '2027-05-03', '2027-05-03'],
     ['Opening weekend Jan 12–13', '2027-01-13', '2027-01-13'],
     // A month, a season and a year are looked at when they start
     ['January 2027', '2027-01-01', '2027-01-31'],
@@ -65,6 +80,8 @@ describe('the day a timeline’s date label means', () => {
       'Jan 12 until repaired',
       'Jan 12 to TBD',
       'Jan 12 – TBD',
+      'Jan 12 – present',
+      'As of Jan 12',
     ]) {
       expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
     }
@@ -106,6 +123,9 @@ describe('the day a timeline’s date label means', () => {
     'Spring 2027 – Fall 2027',
     'Spring or summer 2027',
     'Dec 2026 – Spring',
+    'Dec 2026 to early spring',
+    'Dec 2026 – spring of next year',
+    'Winter – March 2027',
     '2027–2028',
   ])('reads no day in "%s"', (label) => {
     expect(daysOfLabel(label, PUBLISHED)).toBeNull()

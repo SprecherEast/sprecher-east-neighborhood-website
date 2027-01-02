@@ -9,7 +9,7 @@
 export type LabelDays = {
   /**
    * The day to look: the last day of a range, the first day of a month, a season or a year. "After
-   * January" is looked at once January is over.
+   * January" is looked at on its last day.
    */
   lookOn: string
   /** The last day the label covers; `null` when it has no end ("After Jan 12"). */
@@ -42,14 +42,15 @@ const SEASON_LABEL = new RegExp(`\\b(spring|summer|fall|autumn|winter)\\s+${YEAR
 const YEAR_LABEL = new RegExp(`\\b${YEAR}`)
 /** Words that leave a date without an end: "After Jan 12", "Jan 12 at the earliest", "Jan 12+". */
 const NO_END =
-  /^(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as)\b|\b(?:onwards?|ongoing|earliest)\b|(?:\band|\bor|&)\s+(?:on|later|after|beyond)\b|\+$/i
+  /^(?:after|since|not (?:before|until)|no (?:earlier|sooner) than|as early as|as of)\b|\b(?:onwards?|ongoing|earliest)\b|(?:\band|\bor|&)\s+(?:on|later|after|beyond)\b|\+$/i
 /** What the label names is over before its milestone begins. */
 const AFTER = /^after\b/i
 /** Where a date stood, in a label whose dates are taken out. */
 const TAKEN = '§'
-/** An end that names no day: "Jan 12 until repaired", "Dec 31 – TBD". */
+/** An end that names no day: "Jan 12 until repaired", "Dec 31 – TBD"; not "Dec 24 until noon". */
 const END_UNKNOWN = new RegExp(
-  `${TAKEN}[\\s,]*(?:[–—-]|\\b(?:to|through|thru|until|till)\\b)\\s*(?!${TAKEN})\\S`,
+  `${TAKEN}[\\s,]*(?:(?:[–—-]|\\bto\\b)\\s*(?:tb[acd]\\b|to be\\b|unknown\\b|present\\b|further notice\\b|not (?:set|known)\\b|\\?)|` +
+    `\\b(?:until|till|through|thru)\\s+(?!.*${TAKEN})(?!(?:noon|midnight|clos(?:e|ing)|dusk|sunset)\\b)\\S)`,
   'i',
 )
 /** Words that name a start, so its end is unknown unless the label names a second day too. */
@@ -62,8 +63,16 @@ const HOURS = new RegExp(
     `\\d{1,2}(?::\\d{2}(?:${MERIDIEM})?|${MERIDIEM})`,
   'gi',
 )
-/** What a label can't hold once its date is taken out of it: a number, or another season. */
-const ANOTHER_DATE = /\d|\b(?:spring|summer|fall|autumn|winter)\b/i
+const SEASON = '\\b(?:spring|summer|fall|autumn|winter)\\b'
+/** What a label can't hold beside its season or its year: a number, or another season. */
+const ANOTHER_DATE = new RegExp(`\\d|${SEASON}`, 'i')
+const OR_TO = '(?:[–—-]|&|\\b(?:to|through|thru|until|till|or|and)\\b)'
+/** A season with no year that a date runs to or from ("Dec 2026 – Spring"), not "Winter market, Dec 6". */
+const SEASON_AS_DATE = new RegExp(
+  `${TAKEN}[\\s,]*${OR_TO}\\s*(?:(?:the|next|early|mid|late)[\\s-]+)*${SEASON}(?!\\s+(?!of\\b)[a-z])|` +
+    `${SEASON}\\s*${OR_TO}\\s*${TAKEN}`,
+  'i',
+)
 
 /** A day, from a month counted from zero; `null` for one the calendar doesn't have. */
 function toDay(year: number, month: number, day: number): string | null {
@@ -101,10 +110,7 @@ function firstYearFrom({ month, from, to }: MonthPart, start: string): number {
 }
 
 /** The days of a label that names a month: one part ("Jan 4–18") or two ("Dec 28 – Jan 3"). */
-function daysOfMonths(
-  [first, last = first, ...more]: MonthPart[],
-  start: string,
-): Named | null {
+function daysOfMonths([first, last = first, ...more]: MonthPart[], start: string): Named | null {
   if (!first || !last || more.length > 0) return null
   const lastYear =
     last.year ??
@@ -137,7 +143,8 @@ function daysOfYear(text: string): Named | null {
 /** The days of the dates a label holds; `null` when what is left beside them is another date. */
 function daysNamed(text: string, parts: MonthPart[], published: string): Named | null {
   if (parts.length === 0) return daysOfYear(text)
-  if (ANOTHER_DATE.test(text.replace(MONTH_LABEL, ''))) return null
+  const words = text.replace(MONTH_LABEL, TAKEN)
+  if (/\d/.test(words) || SEASON_AS_DATE.test(words)) return null
   const start = new Date(Date.parse(published) - LOOK_BACK_DAYS * DAY_MS)
   return daysOfMonths(parts, start.toISOString().slice(0, 10))
 }

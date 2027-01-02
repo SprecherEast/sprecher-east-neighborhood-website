@@ -2,8 +2,9 @@ import { Card, CardTitle } from '@/platform/ui/Card'
 import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import { Text } from '@/platform/ui/Text'
 
+import { type ChangeGroup, NOT_LISTED } from './offList'
 import { Pieces } from './Pieces'
-import { type ChangeGroup, countPieces, MAIN_COMPONENTS, NOT_LISTED } from './shortList'
+import { countPieces, MAIN_COMPONENTS } from './shortList'
 
 const INSIDE = countPieces(MAIN_COMPONENTS)
 const OTHERS = countPieces(NOT_LISTED.flatMap(({ changes }) => [...changes]))

@@ -3649,7 +3649,7 @@ export interface TimelineBlock {
    */
   entries: {
     /**
-     * As readers should see it: "Dec 5, 2024", "Spring 2027", "Not set".
+     * As readers should see it: "Dec 5, 2024", "Spring 2027", "Not set". Name a day, a month or a season and the page moves to "Past" and "Next up" by itself. Add the year when the page is more than a few months old.
      */
     date: string
     status: 'done' | 'next' | 'conditional' | 'later' | 'cancelled' | 'moved'
