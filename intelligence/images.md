@@ -23,8 +23,9 @@ in the review notes. A missing photo is better than a wrong one.
 
 - It signals what the story is about at a glance: the bus for a fare change, the road for a road
   project, the building or room for a zoning rule.
-- Prefer, in order: the exact place (Sprecher East, the street or interchange named); elsewhere in
-  Madison; Wisconsin; anywhere else.
+- A story about a named place shows that place, or no photo
+  ([Choosing it](../docs/guidelines/images.md#2-choosing-it)). For a subject that isn't tied to one
+  place, prefer, in order: Sprecher East; elsewhere in Madison; Wisconsin; anywhere else.
 - It must not suggest something the story doesn't say: no company logo or named site when the story
   isn't about that company or site.
 - Prefer a recent photo. Buses, signs and buildings change; an old one can look wrong to neighbors.
@@ -46,4 +47,9 @@ Fill in `alt` (what the photo shows, for screen readers), `credit` (the author's
 license asks for it, for example "Jane Doe"), `license`, `licenseUrl` (the license itself, for
 example `https://creativecommons.org/licenses/by-sa/4.0/`) and `sourceUrl` (the file's page, for
 example on Wikimedia Commons) unless it's our own photo. Event and post pages show the credit under
-the photo, linked to the source and the license, as CC BY and CC BY-SA require (#405).
+the main picture, linked to the source and the license, as CC BY and CC BY-SA require (#405).
+
+A photo **inside** an article shows only its caption, not these fields. So when its license asks for
+credit, an editor writes the credit, with both links, in the caption before it is published. A
+picture an agent places from the approved library has no caption, so the library takes only photos
+that need no credit, such as our own, for use inside an article.

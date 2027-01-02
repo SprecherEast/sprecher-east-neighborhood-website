@@ -54,6 +54,8 @@ the page, hides nothing: anyone can open the file itself.
 
 - **It shows what the page is about.** The same place and the same season: a page on a park shows
   that park, a page on winter shows winter. A photo that only looks nice is not a reason to use it.
+  For a subject that isn't tied to one place,
+  [the closest to home wins](../../intelligence/images.md#it-must-show-the-topic-as-close-to-home-as-possible).
 - **It looks good:** level, sharp, well lit, one clear subject
   ([how to judge it](../../intelligence/images.md#it-must-look-good)).
 - **No duplicates.** Compare it with the other photos in hand, the media library and the pictures
@@ -72,8 +74,9 @@ the page, hides nothing: anyone can open the file itself.
 - **A new look is agreed first.** The owner sees one finished sample of a new way to show photos
   before it is used on other pages.
 - **Words for people who can't see it.** A photo in an article has alt text that says what it shows;
-  a backdrop is decoration and has an empty one. [Credit](../../intelligence/images.md#credit-it)
-  the photographer.
+  a backdrop is decoration and has an empty one.
+- **Credit the photographer.** Inside an article only the caption shows, so a credit the license asks
+  for goes [in the caption](../../intelligence/images.md#credit-it).
 - **Check it where it is shown,** on a phone and a desktop, in light and dark, before and after it
   is published.
 
