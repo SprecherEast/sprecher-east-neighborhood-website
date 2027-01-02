@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import NotFound from './not-found'
 import Home from './page'
+import ShowcaseGroup from './showcase/[group]/page'
+import { GROUPS } from './showcase/groups'
 import Showcase from './showcase/page'
 
 // The test runner gives a picture's address; the build gives its size too
@@ -16,12 +18,19 @@ vi.mock('./showcase/pictures/sprecher-east-map.jpg', () => ({
 afterEach(cleanup)
 
 describe.each([
-  ['the home page', Home],
-  ['the showcase page', Showcase],
-  ['the 404 page', NotFound],
-])('%s', (_name, Page) => {
-  it('speaks as we, names no model, and never abbreviates the name', () => {
-    const { container } = render(<Page />)
+  ['the home page', () => <Home />],
+  ['the showcase page', () => <Showcase />],
+  ...GROUPS.map(
+    ({ id, title }) =>
+      [
+        `the showcase page of ${title}`,
+        () => ShowcaseGroup({ params: Promise.resolve({ group: id }) }),
+      ] as const,
+  ),
+  ['the 404 page', () => <NotFound />],
+] as const)('%s', (_name, page) => {
+  it('speaks as we, names no model, and never abbreviates the name', async () => {
+    const { container } = render(await page())
     const text = container.textContent ?? ''
     expect(text).not.toMatch(/\b(I|me|my)\b/)
     expect(text).not.toMatch(/Claude|Gemini|Grok|GPT|SENA/)

@@ -61,7 +61,7 @@ export function LiveCard() {
             </CardMedia>
           )}
           <CardBody>
-            <CardTitle as="h3" className="mb-2">
+            <CardTitle as="h2" className="mb-2">
               Groove &amp; Glide at Door Creek Park, Jan 22
             </CardTitle>
             {details && (
