@@ -10,13 +10,12 @@ import { Text } from '@/platform/ui/Text'
 
 import { ComponentCards } from './ComponentCards'
 import { GROUPS, groupPath } from './groups'
-import { FIRST_SHOWN, MAIN_GROUPS } from './shortList'
+import { FIRST_SHOWN, MAIN_COMPONENTS } from './shortList'
 import { ShowcaseFrame } from './ShowcaseFrame'
 
 export const metadata: Metadata = { title: 'Component showcase' }
 
-const MAINS = MAIN_GROUPS.flatMap(({ components }) => [...components])
-const FIRST = FIRST_SHOWN.flatMap((shown) => MAINS.filter(({ name }) => name === shown))
+const FIRST = FIRST_SHOWN.flatMap((shown) => MAIN_COMPONENTS.filter(({ name }) => name === shown))
 
 /**
  * The component showcase (epic #1528): a few main components with settings to try, then a link to

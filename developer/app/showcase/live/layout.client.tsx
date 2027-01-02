@@ -14,10 +14,10 @@ import { Section } from '@/platform/ui/Section'
 import { Text } from '@/platform/ui/Text'
 
 import grooveAndGlide from '../pictures/groove-and-glide.jpg'
-import { groupId } from '../shortList'
+import { idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
-const HERE = `#${groupId('Page layout')}`
+const HERE = `#${idOf('Page header')}`
 
 export function LiveCard() {
   return (

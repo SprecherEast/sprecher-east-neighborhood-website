@@ -10,7 +10,7 @@ import { Media } from '@/platform/ui/Media'
 import { Toast, type ToastProps } from '@/platform/ui/Toast.client'
 
 import map from '../pictures/sprecher-east-map.jpg'
-import { groupId } from '../shortList'
+import { idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
 const TONES = {
@@ -146,7 +146,7 @@ export function LiveEmptyState() {
           description={hint && 'Try different words, or check the spelling.'}
           action={
             button && (
-              <Button href={`#${groupId('Messages')}`} size="sm">
+              <Button href={`#${idOf('Empty state')}`} size="sm">
                 See all news
               </Button>
             )

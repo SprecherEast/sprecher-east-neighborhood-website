@@ -267,8 +267,11 @@ export const NOT_LISTED: readonly ChangeGroup[] = [
   },
 ]
 
-/** The address of a group: its page under `/showcase/`, and its link on the first page */
-export const groupId = (title: string): string => title.toLowerCase().replaceAll(/[^a-z]+/g, '-')
+/** Every main component, whichever group it is in */
+export const MAIN_COMPONENTS = MAIN_GROUPS.flatMap(({ components }) => [...components])
+
+/** The id of a group (its page under `/showcase/` and its link on the first page) or of a component's card */
+export const idOf = (title: string): string => title.toLowerCase().replaceAll(/[^a-z]+/g, '-')
 
 /** How many pieces a list of entries holds */
 export const countPieces = (entries: readonly { pieces: readonly string[] }[]): number =>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,7 +14,7 @@ import ShowcaseGroupPage, {
 import { GROUPS } from './groups'
 import ShowcasePage from './page'
 import { HEADERS } from './samples'
-import { FIRST_SHOWN, groupId, MAIN_GROUPS, NOT_LISTED } from './shortList'
+import { FIRST_SHOWN, idOf, MAIN_COMPONENTS, MAIN_GROUPS, NOT_LISTED } from './shortList'
 import { USED_ON } from './usedOn'
 
 // The test runner gives a picture's address; the build gives its size too
@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 const show = (page: ReactNode = <ShowcasePage />) => render(<ThemeProvider>{page}</ThemeProvider>)
-const paramsOf = (group: string) => ({ params: Promise.resolve({ group: groupId(group) }) })
+const paramsOf = (group: string) => ({ params: Promise.resolve({ group: idOf(group) }) })
 const showGroup = async (group: string) => show(await ShowcaseGroupPage(paramsOf(group)))
 
 const cardOf = (name: string) =>
@@ -46,6 +46,18 @@ const shown = (container: HTMLElement) =>
     (heading) => heading.textContent,
   )
 const pathOf = (link: HTMLElement) => link.getAttribute('href')?.replace(/\/$/, '')
+
+/** Links to a place on the same page, with every optional part switched on, that lead nowhere */
+const deadLinks = (container: HTMLElement) => {
+  for (const off of container.querySelectorAll('[role="switch"][aria-checked="false"]')) {
+    fireEvent.click(off)
+  }
+  const links = [...container.querySelectorAll('a[href^="#"]')]
+  return links.filter((link) => {
+    const id = link.getAttribute('href')?.slice(1) ?? ''
+    return container.querySelectorAll(`[id="${id}"]`).length !== 1
+  })
+}
 
 describe('the first page of the component showcase', () => {
   it('shows only the short set, each with something to try', () => {
@@ -68,14 +80,18 @@ describe('the first page of the component showcase', () => {
       'Not on the list',
     ])
     for (const link of links) {
-      const id = groupId(link.textContent as string)
+      const id = idOf(link.textContent as string)
       expect(pathOf(link)).toBe(`/showcase/${id}`)
       // The group's address on the page before it had its own, which someone may have kept
       expect(document.getElementById(id)?.contains(link)).toBe(true)
     }
-    for (const { name } of MAIN_GROUPS.flatMap(({ components }) => [...components])) {
+    for (const { name } of MAIN_COMPONENTS) {
       expect(more.textContent).toContain(name)
     }
+  })
+
+  it('has no link to a missing part of the page', () => {
+    expect(deadLinks(show().container)).toEqual([])
   })
 
   it('has one h1, and passes axe', async () => {
@@ -132,9 +148,7 @@ describe('a group’s own page', () => {
 
   it('shows what is not on the list, with the true counts, and says nothing has changed', async () => {
     const { container } = await showGroup('Not on the list')
-    const inside = MAIN_GROUPS.flatMap(({ components }) =>
-      components.flatMap(({ pieces }) => [...pieces]),
-    ).length
+    const inside = MAIN_COMPONENTS.flatMap(({ pieces }) => [...pieces]).length
     const others = NOT_LISTED.flatMap(({ changes }) =>
       changes.flatMap(({ pieces }) => [...pieces]),
     ).length
@@ -161,6 +175,13 @@ describe('a group’s own page', () => {
       within(nav).getByRole('link', { name: 'Headers' }),
     ])
   })
+
+  it.each(GROUPS.map(({ title }) => title))(
+    '%s has no link to a missing part of its page',
+    async (title) => {
+      expect(deadLinks((await showGroup(title)).container)).toEqual([])
+    },
+  )
 
   it.each(GROUPS.map(({ title }) => title))(
     '%s has its own title, one h1, and passes axe',

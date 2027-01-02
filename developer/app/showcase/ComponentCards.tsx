@@ -4,11 +4,12 @@ import { Card, CardTitle } from '@/platform/ui/Card'
 import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import { cn } from '@/platform/ui/cn'
 import { Link } from '@/platform/ui/Link'
+import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
 import { Text } from '@/platform/ui/Text'
 
 import { Pieces } from './Pieces'
 import { type HeaderName, SAMPLES } from './samples'
-import type { MainComponent, MainName } from './shortList'
+import { idOf, type MainComponent, type MainName } from './shortList'
 import { USED_ON } from './usedOn'
 
 /** The ones that need the whole row on a computer */
@@ -28,7 +29,11 @@ export function ShowcaseCard({
 }) {
   const { label, href } = USED_ON[name]
   return (
-    <Card padding="none" className="@container flex h-full flex-col">
+    <Card
+      id={idOf(name)}
+      padding="none"
+      className={cn('@container flex h-full flex-col', HEADER_SCROLL_MARGIN)}
+    >
       {sample}
       <div className={cn('px-3 pt-3', !pieces && 'pb-3')}>
         <CardTitle as="h2">{name}</CardTitle>

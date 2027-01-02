@@ -13,7 +13,7 @@ import { Text } from '@/platform/ui/Text'
 
 import neighborhood from '../pictures/neighborhood.jpg'
 import prairiePath from '../pictures/prairie-path.jpg'
-import { groupId } from '../shortList'
+import { idOf } from '../shortList'
 import { Playground } from './Playground.client'
 
 const photo = (id: number, { src, width, height }: typeof neighborhood, alt: string): ImageRef => ({
@@ -122,7 +122,7 @@ export function BackdropHeader() {
               description={
                 description && 'A friendly corner of Madison’s far east side, made of neighbors.'
               }
-              backLink={back ? { href: `#${groupId('Headers')}`, label: 'Home' } : undefined}
+              backLink={back ? { href: `#${idOf('Faded backdrop')}`, label: 'Home' } : undefined}
               className="mb-0 py-16 md:mb-0 md:py-20"
             />
           </PageBackdrop>

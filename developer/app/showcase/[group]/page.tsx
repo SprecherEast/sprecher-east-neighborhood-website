@@ -5,10 +5,10 @@ import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import { Link } from '@/platform/ui/Link'
 
 import { ComponentCards, ShowcaseCard } from '../ComponentCards'
-import { GROUPS, groupPath } from '../groups'
+import { GROUPS, groupPath, HEADERS_ID } from '../groups'
 import { NotListed } from '../NotListed'
 import { HEADERS } from '../samples'
-import { groupId, MAIN_GROUPS } from '../shortList'
+import { idOf, MAIN_GROUPS } from '../shortList'
 import { ShowcaseFrame } from '../ShowcaseFrame'
 
 type Props = { params: Promise<{ group: string }> }
@@ -23,9 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function GroupContents({ id }: { id: string }) {
-  const main = MAIN_GROUPS.find(({ title }) => groupId(title) === id)
+  const main = MAIN_GROUPS.find(({ title }) => idOf(title) === id)
   if (main) return <ComponentCards components={main.components} />
-  if (id === groupId('Headers')) {
+  if (id === HEADERS_ID) {
     return (
       <CardGrid columns="none" gap="sm" className="grid-cols-1">
         {HEADERS.map((header) => (

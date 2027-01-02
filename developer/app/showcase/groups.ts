@@ -1,5 +1,5 @@
 import { HEADERS } from './samples'
-import { groupId, MAIN_GROUPS } from './shortList'
+import { idOf, MAIN_GROUPS } from './shortList'
 
 export type ShowcaseGroup = {
   id: string
@@ -10,10 +10,14 @@ export type ShowcaseGroup = {
   description: string
 }
 
+const HEADERS_TITLE = 'Headers'
 const TRY_IT = 'Change the settings under each one and watch it change.'
 const NOT_LISTED_LINE = 'Smaller pieces that could merge or move.'
 
 const namesOf = (entries: readonly { name: string }[]) => entries.map(({ name }) => name).join(', ')
+
+/** The id of the group of headers, which are not main components */
+export const HEADERS_ID = idOf(HEADERS_TITLE)
 
 /** Every group that has a page of its own, in the order the first page links to them */
 export const GROUPS: readonly ShowcaseGroup[] = [
@@ -23,11 +27,11 @@ export const GROUPS: readonly ShowcaseGroup[] = [
     description: TRY_IT,
   })),
   {
-    title: 'Headers',
+    title: HEADERS_TITLE,
     holds: namesOf(HEADERS),
     description: 'Put together from the main components.',
   },
   { title: 'Not on the list', holds: NOT_LISTED_LINE, description: NOT_LISTED_LINE },
-].map((group) => ({ id: groupId(group.title), ...group }))
+].map((group) => ({ id: idOf(group.title), ...group }))
 
 export const groupPath = (id: string): string => `/showcase/${id}/`
