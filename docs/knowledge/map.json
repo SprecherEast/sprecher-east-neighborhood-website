@@ -208,7 +208,8 @@
       "src/platform/ui/NavigationProgress.*",
       "src/platform/ui/navigationPending.*",
       "src/platform/ui/LinkPending.*",
-      "src/platform/ui/RouteLink.*"
+      "src/platform/ui/RouteLink.*",
+      "src/platform/ui/siteDay.client.*"
     ]
   },
   {
