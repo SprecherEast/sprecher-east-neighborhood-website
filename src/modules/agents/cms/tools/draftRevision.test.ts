@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { LINK_ADDRESS_HINT } from '@/platform/lib/linkAddress'
+
 import type { Caller } from '../../domain/caller'
 import type { OwnersWordFlows } from '../../domain/ownersWordPorts'
 import { NOT_REVISABLE } from '../../domain/revision'
@@ -183,6 +185,36 @@ describe('the tool’s schema, before the flow', () => {
       'exact words with a whole new text',
       { ...ITEM, changes: { replaceText: [{ from: '$5', to: '$6' }], bodyMarkdown: 'New.' } },
       'send it or bodyMarkdown, not both',
+    ],
+    [
+      'a tax bill on an event',
+      { ...ITEM, collection: 'events', changes: { billRates: { year: 2027, county: 2.3 } } },
+      'Only a post has a tax bill',
+    ],
+    [
+      'the rates of a bill with a whole new text',
+      { ...ITEM, changes: { billRates: { year: 2027, county: 2.3 }, bodyMarkdown: 'New.' } },
+      'send it or bodyMarkdown, not both',
+    ],
+    [
+      'a bill’s year with no rate and no source',
+      { ...ITEM, changes: { billRates: { year: 2027 } } },
+      'Name a rate or the sources',
+    ],
+    [
+      'a rate that is not above zero',
+      { ...ITEM, changes: { billRates: { year: 2027, county: 0 } } },
+      'expected number to be >0',
+    ],
+    [
+      'a rate’s source that is no link',
+      {
+        ...ITEM,
+        changes: {
+          billRates: { year: 2027, sources: [{ label: 'County', url: 'javascript:alert(1)' }] },
+        },
+      },
+      LINK_ADDRESS_HINT,
     ],
     ['no change at all', { ...ITEM, changes: {} }, 'Name at least one change'],
     [

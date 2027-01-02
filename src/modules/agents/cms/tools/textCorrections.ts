@@ -2,15 +2,16 @@ import { z } from 'zod'
 
 import { CHART_LIMITS } from '@/platform/lib/chart/spec'
 import { isLinkAddress, LINK_ADDRESS_HINT } from '@/platform/lib/linkAddress'
-import { LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
+import { BILL_SHARE_LIMITS, LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
 
 import { SUGGESTION_CAPS as CAPS } from '../../domain/suggestion'
 import { text } from './schemas'
 
 /**
- * The two changes `draftRevision` makes to the current text without sending it again: its links
- * (#1943) and a few exact words (#2208). What each finds and refuses in the text is decided in
- * `domain/replaceLinks.ts` and `domain/replaceText.ts`.
+ * The changes `draftRevision` makes to the current text without sending it again: its links
+ * (#1943), a few exact words (#2208) and the rates of its tax bill (#2285). What each finds and
+ * refuses in the text is decided in `domain/replaceLinks.ts`, `domain/replaceText.ts` and
+ * `domain/billRates.ts`.
  */
 
 /** The most links one call may change: a link fix names a handful, never the whole text. */
@@ -46,6 +47,12 @@ const textReplacement = z
 /** The tightest limit a link address is stored under (a chart source's), so a draft never holds one a publish would refuse. */
 const LINK_TO_MAX = CHART_LIMITS.sourceHref
 
+/** An address a link of the site may open, refused when it isn't one. */
+const linkAddress = z
+  .string()
+  .max(LINK_TO_MAX)
+  .refine((address) => address === address.trim() && isLinkAddress(address), LINK_ADDRESS_HINT)
+
 const linkReplacement = z
   .object({
     from: z.string().min(1).max(CAPS.sourceUrl).describe('The address the link has now, exactly.'),
@@ -58,11 +65,7 @@ const linkReplacement = z
         'The words the link has now, exactly, to change only the one link with this address and ' +
           'these words. They say which link and are not changed.',
       ),
-    to: z
-      .string()
-      .max(LINK_TO_MAX)
-      .refine((address) => address === address.trim() && isLinkAddress(address), LINK_ADDRESS_HINT)
-      .describe('The address it gets: a full http(s) address or a site path.'),
+    to: linkAddress.describe('The address it gets: a full http(s) address or a site path.'),
     text: text(LINK_LABEL_MAX).optional().describe('New words for the link, if they change.'),
   })
   .strict()
@@ -102,4 +105,38 @@ export const replaceText = z
       'blocks included; formatting, links and pictures stay. Words the text doesn’t have ' +
       'exactly once, or that run across formatting or sit in a link, refuse the call. Not ' +
       'with bodyMarkdown. The title and card text have fields of their own.',
+  )
+
+/** A rate in dollars per $1,000 of assessed value, within what the block's own fields take. */
+const rate = z.number().positive().max(100).optional()
+
+const billSource = z
+  .object({
+    label: text(LINK_LABEL_MAX).describe('The words of the link.'),
+    url: linkAddress.describe('The page or document that shows the rate.'),
+  })
+  .strict()
+
+export const billRates = z
+  .object({
+    year: z.number().int().min(2000).max(2100).describe('The budget year of the row: 2027.'),
+    schools: rate,
+    city: rate,
+    county: rate,
+    matc: rate,
+    sources: z
+      .array(billSource)
+      .min(1)
+      .max(BILL_SHARE_LIMITS.sources)
+      .optional()
+      .describe('Where the rates are from; the list replaces the one the year has.'),
+  })
+  .strict()
+  .refine(({ year: _year, ...set }) => Object.keys(set).length > 0, 'Name a rate or the sources')
+  .optional()
+  .describe(
+    'Posts: set the rates of one year of the tax bill in the current text, each the net rate in ' +
+      'dollars per $1,000 of assessed value, and the sources listed for that year. A rate left ' +
+      'out stays as it is, and so does everything else in the text. A text without exactly one ' +
+      'bill, or a year it doesn’t have, refuses the call. Not with bodyMarkdown.',
   )

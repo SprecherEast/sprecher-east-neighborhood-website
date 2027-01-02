@@ -43,6 +43,31 @@ describe('BillShare, the order of the tab and its three rows (#1111, #1121)', ()
     ).toHaveLength(1)
   })
 
+  it('lists the shown year’s further sources in the sources row, each address once (#2285)', () => {
+    const link = (label: string, href: string) => ({
+      label,
+      href,
+      external: true,
+      appearance: 'default' as const,
+    })
+    const county = link('County budget', 'https://example.org/county')
+    const years = PROPS.years.map((year) =>
+      year.year === 2027
+        ? { ...year, source: county, sources: [county, link('College', 'https://example.org/c')] }
+        : year,
+    )
+    render(
+      <BillShare {...PROPS} years={years}>
+        x
+      </BillShare>,
+    )
+    const sources = screen.getByText('Sources').closest('details') as HTMLElement
+    const shown = within(sources)
+      .getAllByRole('link')
+      .map((element) => element.getAttribute('href'))
+    expect(shown).toEqual(['https://example.org/county', 'https://example.org/c'])
+  })
+
   it('names what can make a real bill differ, and where to tell us when it does', () => {
     render(<BillShare {...PROPS}>x</BillShare>)
     const row = screen

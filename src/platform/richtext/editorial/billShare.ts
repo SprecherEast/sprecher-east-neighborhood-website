@@ -32,6 +32,8 @@ export type BillShareYear = {
   /** Net rates per $1,000 of value; a body that has not set its rate is missing */
   rates: MillRates
   source: ResolvedLink | null
+  /** Where the other rates are from, listed after `source`; none for a year stored before the field */
+  sources?: ResolvedLink[]
 }
 
 /** The titles of the three rows under the bill, as the page draws them */
@@ -104,6 +106,9 @@ export function toBillShareProps(stored: StoredBillShare): BillShareProps {
         averageHome: row.averageHome,
         rates,
         source: toEditorialLink(row.linkUrl, row.linkLabel),
+        sources: (row.sources ?? []).flatMap(
+          (source) => toEditorialLink(source.linkUrl, source.linkLabel) ?? [],
+        ),
       },
     ]
   })

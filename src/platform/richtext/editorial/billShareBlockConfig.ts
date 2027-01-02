@@ -156,6 +156,16 @@ export const BillShareBlockConfig: Block = {
           fields: BILL_BODIES.map(rateField),
         },
         editorialLinkFields({ labelExample: 'City tax detail' }),
+        {
+          name: 'sources',
+          type: 'array',
+          label: 'More sources',
+          labels: { singular: 'Source', plural: 'Sources' },
+          maxRows: BILL_SHARE_LIMITS.sources,
+          validate: rowsBetween(0, BILL_SHARE_LIMITS.sources, 'sources'),
+          admin: { description: 'Where the other rates are from, listed after the link above.' },
+          fields: [editorialLinkFields({ labelExample: 'Dane County budget' })],
+        },
       ],
     },
     {
