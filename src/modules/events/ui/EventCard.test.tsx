@@ -201,16 +201,28 @@ describe('EventCard, compact, in a row of cards (#741)', () => {
   })
 })
 
+const picture = {
+  id: 1,
+  url: '/api/media/file/drawing.webp',
+  alt: 'A drawing of the event',
+  width: 1600,
+  height: 900,
+  mimeType: 'image/webp',
+}
+
+describe('EventCard, how large a picture it loads (#2278)', () => {
+  // The widths of `CardGrid`'s columns: one on phones, two from `sm`, three from `lg`
+  it('asks for a copy as wide as the card, not as wide as the screen', () => {
+    const { container } = render(<EventCard event={{ ...event, image: picture }} />)
+
+    expect(container.querySelector('article img')?.getAttribute('sizes')).toBe(
+      '(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw',
+    )
+  })
+})
+
 describe('EventCard, its picture under the date badge (#1842)', () => {
   it('zooms the picture on hover from its top-left corner, so the drawing moves away from the badge', () => {
-    const picture = {
-      id: 1,
-      url: '/api/media/file/drawing.webp',
-      alt: 'A drawing of the event',
-      width: 1600,
-      height: 900,
-      mimeType: 'image/webp',
-    }
     const { container } = render(<EventCard event={{ ...event, image: picture }} />)
     const img = container.querySelector('article img') as HTMLElement
 
