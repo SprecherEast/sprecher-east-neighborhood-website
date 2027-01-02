@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
+import { BUDGET_MS } from './backup-alert.mjs'
 import {
   CLOCK_SLACK_MINUTES,
   judge,
@@ -128,6 +129,16 @@ describe('watch', () => {
     expect(verdict.message).toContain('no readable off-site backup summary')
   })
 
+  it('takes an answer that stops halfway for no answer', async () => {
+    const fetchImpl = async () => ({
+      status: 200,
+      json: async () => {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      },
+    })
+    expect((await watch(options(fetchImpl))).title).toBe(TITLES.noAnswer)
+  })
+
   it(`tries ${TRIES} times before it gives up, so a restart for a deploy is no finding`, async () => {
     const { calls, fetchImpl } = site(['down'])
     const verdict = await watch(options(fetchImpl))
@@ -196,6 +207,10 @@ describe('backup-watch.yml', () => {
     expect(alert['continue-on-error']).toBeUndefined()
     expect(alert.steps.at(-1).env.RESULT).toBe(alert.name)
     expect(alert.steps.at(-1).run).toBe('node .github/scripts/backup-alert.mjs')
+  })
+
+  it("gives up on a slow GitHub well before the alert job's limit, where the job is cancelled, not failed", () => {
+    expect(BUDGET_MS).toBeLessThanOrEqual((alert['timeout-minutes'] * 60_000) / 2)
   })
 
   it("has titles that fit a job's name and a workflow expression", () => {

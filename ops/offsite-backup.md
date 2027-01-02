@@ -11,7 +11,7 @@ file: see [the credential](#what-the-deploy-does). Part of [the server operation
 | Script                      | Where            | What it does                                                                                                                                       |
 | --------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `offsite-backup.sh`         | VPS              | `run` (weekly), `test` (a small made-up file), `check` (read-only)                                                                                 |
-| `offsite-health.sh`         | VPS              | Runs the check and writes its public summary (state and time only) for the hourly watch (#1577)                                                    |
+| `offsite-health.sh`         | VPS              | Runs the check and writes its public summary (state and time only) for the watch on GitHub (#1577)                                                 |
 | `install-offsite-backup.sh` | VPS              | Production deploy only: the credential, the pinned rclone, the weekly job, the first try, the check. Never fails the deploy                        |
 | `offsite-lib.sh`            | both             | The shared settings (remote folder, copies kept, age limit, rclone version and checksums), the sealing and opening, the credential check           |
 | `public-key-lib.sh`         | both             | The one rule for a public key to seal to: PEM, RSA, 3072 to 8192 bits, never a private key (also used by `.github/scripts/preview-credentials.sh`) |
@@ -134,7 +134,7 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
 - **On the site**, `/api/status/backup` answers that summary, rebuilt from its two values, or `{"state":"unknown"}`
   when there is none (`src/app/(frontend)/api/status/backup/`).
 - **On GitHub**, `.github/workflows/backup-watch.yml` reads that address. Its schedule asks for every hour, but GitHub
-  skips many of those, so expect a run every 3 to 8 hours. It works in three steps (#2287):
+  skips many of those: runs are usually 3 to 8 hours apart, and now and then up to a day. It works in three steps (#2287):
   1. One runner asks, three tries 30 seconds apart. A state that is not `ok`, a last check more than 8 hours old (one
      interval and two hours of slack: the server's jobs stopped), a check time ahead of now (the server's clock is
      wrong) or an unreadable summary goes straight to the alert.
@@ -145,7 +145,7 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
   3. The alert job fails the run, and its name says what is wrong ("The website backup failed or is out of date"),
      because GitHub's email lists the failed job by name. It stays quiet (the run passes, with a warning) when a run
      already failed for the same problem in the last 24 hours and none was healthy since. It reads that from the
-     earlier runs, and alerts when it can't.
+     earlier runs, and alerts when it can't within a minute and a half.
 
   GitHub emails a failed scheduled run to the person who last changed its schedule (the owner, who merges it), as long
   as his GitHub notification settings send Actions failures by email, the default. The run's summary says what was

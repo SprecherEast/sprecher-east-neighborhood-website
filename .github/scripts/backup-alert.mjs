@@ -14,6 +14,10 @@ import { TITLES } from './backup-watch.mjs'
 /** An unchanged problem fails a run again after this long, as a reminder. */
 export const REMIND_HOURS = 24
 
+/** One call to GitHub, and all of them together. Well under the job's limit, where GitHub cancels it with no email. */
+export const CALL_MS = 20_000
+export const BUDGET_MS = 90_000
+
 const PROBLEMS = Object.values(TITLES).filter((title) => title !== TITLES.fine)
 
 /**
@@ -34,6 +38,20 @@ export function alreadyTold(title, runs, jobsOf, now = new Date()) {
   return false
 }
 
+/**
+ * Reads GitHub's Actions API for `repo`, and throws once a call or the whole budget runs out, so a GitHub that
+ * hangs leads to the alert instead of a cancelled job.
+ */
+export function reader(repo, { run = execFileSync, clock = Date.now } = {}) {
+  const end = clock() + BUDGET_MS
+  return (path) => {
+    const timeout = Math.min(CALL_MS, end - clock())
+    if (timeout <= 0) throw new Error('GitHub took too long')
+    const options = { encoding: 'utf8', maxBuffer: 1 << 28, timeout, killSignal: 'SIGKILL' }
+    return JSON.parse(run('gh', ['api', `repos/${repo}/actions/${path}`], options))
+  }
+}
+
 /** `{ alert, line }` for a result: whether the run fails, and what it prints. `told` is asked only for a problem. */
 export function decide(result, told) {
   if (result === TITLES.fine) return { alert: false, line: `${result}.` }
@@ -52,13 +70,11 @@ export function decide(result, told) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const runsPath = `repos/${process.env.REPO}/actions`
-  const api = (path) =>
-    JSON.parse(execFileSync('gh', ['api', `${runsPath}/${path}`], { encoding: 'utf8' }))
+  const api = reader(process.env.REPO)
   const told = (title) =>
     alreadyTold(
       title,
-      api('workflows/backup-watch.yml/runs?branch=main&status=completed&per_page=50').workflow_runs,
+      api('workflows/backup-watch.yml/runs?branch=main&status=completed&per_page=30').workflow_runs,
       (run) => api(`runs/${run.id}/jobs?per_page=50`).jobs,
     )
   const { alert, line } = decide(process.env.RESULT, told)

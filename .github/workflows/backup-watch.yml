@@ -10,7 +10,8 @@ name: Website backup check
 #   alert  only when the backup isn't known to be fine. Fails the run, unless the owner was told the same less than
 #          a day ago.
 #
-# A crash in `ask` or `alert` fails the run too, so the watch never goes quiet by breaking. Not a required check.
+# A crash in `ask` or `alert` fails the run too, and the alert gives up on a slow GitHub long before its job's limit
+# and alerts, because a job stopped at its limit is cancelled, not failed. Not a required check.
 #
 # It holds no secret and uses no deployment environment, because the summary is public (two values, the state
 # and when it was checked); the read token cannot write anything. Only Node's own modules are used. GitHub turns

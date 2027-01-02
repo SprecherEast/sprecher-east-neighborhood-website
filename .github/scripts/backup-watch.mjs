@@ -99,7 +99,10 @@ async function ask(fetchImpl) {
       headers: { 'Cache-Control': 'no-cache' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    const body = await response.json().catch(() => null)
+    const body = await response.json().catch((error) => {
+      if (error instanceof SyntaxError) return null // an answer, but not a summary
+      throw error // it stopped halfway, which is no answer
+    })
     return { status: response.status, body }
   } catch {
     return { error: true }
