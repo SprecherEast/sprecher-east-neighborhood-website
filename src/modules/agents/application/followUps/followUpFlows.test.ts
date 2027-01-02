@@ -229,10 +229,7 @@ describe('the hourly match with the timelines', () => {
     vi.spyOn(store, 'remove').mockRejectedValueOnce(new Error('refused'))
     const after = reading(timelines(day('Jan 26', 'The vote')))
     await expect(upkeep(after).syncTimelines()).rejects.toThrow('1 of 2 writes failed')
-    expect(store.rows.map(({ check }) => check)).toEqual([
-      'Jan 12: The vote',
-      'Jan 26: The vote',
-    ])
+    expect(store.rows.map(({ check }) => check)).toEqual(['Jan 12: The vote', 'Jan 26: The vote'])
   })
 
   it('writes nothing when one area’s timelines can’t be read', async () => {
