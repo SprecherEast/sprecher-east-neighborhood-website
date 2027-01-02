@@ -28,6 +28,11 @@ export function inMemoryFollowUps(
   let last = 0
   const published = (item: FollowUpItem) =>
     items.find((known) => known.published && same(known, item))
+  const rowOf = (id: ItemId) => {
+    const row = rows.find((each) => each.id === id)
+    if (!row) throw new Error(`No follow-up ${id}`)
+    return row
+  }
 
   return {
     rows,
@@ -49,12 +54,15 @@ export function inMemoryFollowUps(
       return id
     },
     async look(id, changes, at) {
-      const row = rows.find((each) => each.id === id)
-      if (!row) throw new Error(`No follow-up ${id}`)
-      Object.assign(row, changes, { lastLookedAt: at })
+      Object.assign(rowOf(id), changes, { lastLookedAt: at })
     },
     ofTimelines: async () =>
-      rows.flatMap(({ id, milestone }) => (milestone ? [{ id, milestone }] : [])),
+      rows.flatMap(({ id, milestone, lookAt, lastDay }) =>
+        milestone ? [{ id, milestone, lookAt, lastDay }] : [],
+      ),
+    async correct(id, { lookAt, lastDay }) {
+      Object.assign(rowOf(id), { lookAt, lastDay })
+    },
     ofItem: async (item) => rows.filter((row) => same(row.item, item)).map(({ id }) => id),
     async remove(ids) {
       const kept = rows.filter(({ id }) => !ids.includes(id))

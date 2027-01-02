@@ -21,7 +21,10 @@ describe('the day a timeline’s date label means', () => {
     ['Jan 12, 6 PM', '2027-01-12', '2027-01-12'],
     ['Jan 12 – 6 PM', '2027-01-12', '2027-01-12'],
     ['Jan 12 at 6:30 PM', '2027-01-12', '2027-01-12'],
+    ['Jan 12 – 6–8 PM', '2027-01-12', '2027-01-12'],
+    ['Jan 12, 2027, 5:30 to 7 p.m.', '2027-01-12', '2027-01-12'],
     ['By Jan 12', '2027-01-12', '2027-01-12'],
+    ['may 12', '2027-05-12', '2027-05-12'],
     // A range is looked at on its last day
     ['Jan 4–18', '2027-01-18', '2027-01-18'],
     ['Jan 4 - 18, 2027', '2027-01-18', '2027-01-18'],
@@ -33,6 +36,7 @@ describe('the day a timeline’s date label means', () => {
     ['Late January', '2027-01-01', '2027-01-31'],
     ['February', '2027-02-01', '2027-02-28'],
     ['November – February', '2026-11-01', '2027-02-28'],
+    ['Jan 12 – March', '2027-01-12', '2027-03-31'],
     ['Spring 2027', '2027-03-01', '2027-05-31'],
     ['Winter 2027', '2027-12-01', '2028-02-29'],
     ['2028', '2028-01-01', '2028-12-31'],
@@ -42,7 +46,9 @@ describe('the day a timeline’s date label means', () => {
 
   it('never calls a date with no end over', () => {
     expect(daysOfLabel('After Jan 12', PUBLISHED)).toEqual({ lookOn: '2027-01-12', until: null })
-    expect(daysOfLabel('From March 2027', PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
+    for (const label of ['From March 2027', 'Not before March 2027']) {
+      expect(daysOfLabel(label, PUBLISHED)).toEqual({ lookOn: '2027-03-01', until: null })
+    }
   })
 
   it('takes a date just before the post went up as that year’s, and an older one as next year’s', () => {
@@ -51,10 +57,27 @@ describe('the day a timeline’s date label means', () => {
     expect(daysOfLabel('Dec 8', '2027-01-02')?.lookOn).toBe('2026-12-08')
   })
 
-  it.each(['', 'Not set', 'Next Wednesday', 'Soon', 'Mayor’s decision', 'Feb 30'])(
-    'reads no day in "%s"',
-    (label) => {
-      expect(daysOfLabel(label, PUBLISHED)).toBeNull()
-    },
-  )
+  it.each([
+    '',
+    'Not set',
+    'Next Wednesday',
+    'Soon',
+    'Mayor’s decision',
+    'A decision may come',
+    'Feb 30',
+    // A number it can't place, a list, another way to write a date, or a range that runs backwards
+    'Jan 4, 11 and 18',
+    'Jan 4, Feb 8 and Mar 8',
+    'Jan 12/13',
+    'Jan 18–4',
+    'March 2027 – January 2027',
+    '12 January 2027',
+    '2027-01-12',
+    '1/12/2027',
+    'Spring 2027 – Fall 2027',
+    'Spring or summer 2027',
+    '2027–2028',
+  ])('reads no day in "%s"', (label) => {
+    expect(daysOfLabel(label, PUBLISHED)).toBeNull()
+  })
 })

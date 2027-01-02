@@ -9,9 +9,9 @@ import { inMemoryFollowUps } from '../../testing/inMemoryFollowUps'
 import { followUpFlows, followUpUpkeep } from './followUpFlows'
 
 /*
- * The follow-ups list's use cases (#2284): who may read and save it, a save that keeps every entry
- * or none and never the same one twice, and the hourly match with the timelines, which keeps what
- * someone handled and lets nothing go when a read fails.
+ * The follow-ups list's use cases (#2284): who may read and save it, a save that checks every
+ * entry first and never keeps the same one twice, and the hourly match with the timelines, which
+ * keeps what someone handled, lets nothing go when a read fails, and lets one bad row stop no other.
  */
 
 const NOW = new Date('2027-01-12T15:00:00.000Z')
@@ -108,6 +108,21 @@ describe('a save', () => {
     })
   })
 
+  it('handles this year’s and adds next year’s in one call', async () => {
+    await flows().saveFollowUps(SCOUT, [rates()])
+    expect(
+      await flows().saveFollowUps(SCOUT, [
+        { id: '1', status: 'handled' },
+        rates({ nextLook: '2028-12-01' }),
+      ]),
+    ).toEqual({
+      saved: [
+        { status: 'updated', id: '1' },
+        { status: 'added', id: '2' },
+      ],
+    })
+  })
+
   it.each([
     ['an item no visitor can read', rates({ item: DRAFT }), 'no-item'],
     ['a follow-up not on the list', { id: '99', status: 'handled' as const }, 'no-follow-up'],
@@ -138,8 +153,16 @@ describe('the hourly match with the timelines', () => {
     const events = reading([
       { collection: 'events', id: '3', path: '/events/fair', milestones: [day('May 1', 'Fair')] },
     ])
-    expect(await upkeep(news, events).syncTimelines()).toEqual({ added: 3, removed: 0 })
-    expect(await upkeep(news, events).syncTimelines()).toEqual({ added: 0, removed: 0 })
+    expect(await upkeep(news, events).syncTimelines()).toEqual({
+      added: 3,
+      corrected: 0,
+      removed: 0,
+    })
+    expect(await upkeep(news, events).syncTimelines()).toEqual({
+      added: 0,
+      corrected: 0,
+      removed: 0,
+    })
   })
 
   it('lets go of a date changed or marked done, and never of one that was added', async () => {
@@ -149,7 +172,7 @@ describe('the hourly match with the timelines', () => {
     const after = reading(
       timelines(day('Jan 26', 'The vote'), day('Mar 1', 'Work starts', { done: true })),
     )
-    expect(await upkeep(after).syncTimelines()).toEqual({ added: 1, removed: 2 })
+    expect(await upkeep(after).syncTimelines()).toEqual({ added: 1, corrected: 0, removed: 2 })
     expect(store.rows.map(({ check }) => check)).toEqual([
       'Are the 2028 rates out?',
       'Jan 26: The vote',
@@ -165,6 +188,24 @@ describe('the hourly match with the timelines', () => {
     ])
     await upkeep(same).syncTimelines()
     expect(store.rows).toMatchObject([{ status: 'handled' }, { nextLook: '2027-04-01' }])
+  })
+
+  it('follows a corrected link, and leaves what someone wrote on the row', async () => {
+    const link = 'https://city.example/meeting'
+    await upkeep(reading(timelines(day('Jan 12', 'The vote')))).syncTimelines()
+    await flows().saveFollowUps(SCOUT, [{ id: '1', nextLook: '2027-01-14', note: 'Put off.' }])
+    const now = reading(timelines(day('Jan 12', 'The vote', { link })))
+    expect(await upkeep(now).syncTimelines()).toEqual({ added: 0, corrected: 1, removed: 0 })
+    expect(store.rows).toMatchObject([
+      { lookAt: link, nextLook: '2027-01-14', note: 'Put off.', lastLookedAt: NOW.toISOString() },
+    ])
+  })
+
+  it('adds the others when the store refuses one, and still fails', async () => {
+    const both = reading(timelines(day('Jan 12', 'The vote'), day('Mar 1', 'Work starts')))
+    vi.spyOn(store, 'add').mockRejectedValueOnce(new Error('refused'))
+    await expect(upkeep(both).syncTimelines()).rejects.toThrow('1 of 2 follow-ups not stored')
+    expect(store.rows.map(({ check }) => check)).toEqual(['Mar 1: Work starts'])
   })
 
   it('writes nothing when one area’s timelines can’t be read', async () => {

@@ -1,6 +1,8 @@
 import type { CollectionConfig, PayloadRequest } from 'payload'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { FollowUpUpkeep } from '../domain/followUpPorts'
+import type { FollowUpItem } from '../domain/followUps'
 import { createFollowUpSyncTask, FOLLOW_UP_SYNC_TASK, withFollowUps } from './followUpSync'
 
 /*
@@ -11,11 +13,11 @@ import { createFollowUpSyncTask, FOLLOW_UP_SYNC_TASK, withFollowUps } from './fo
 
 const requestOf = () => {
   const logger = { info: vi.fn(), warn: vi.fn() }
-  return { logger, req: { payload: { logger } } as unknown as PayloadRequest }
+  return { logger, req: { payload: { logger }, context: {} } as unknown as PayloadRequest }
 }
 
 describe('the hourly job', () => {
-  const run = (syncTimelines: () => Promise<{ added: number; removed: number }>) => {
+  const run = (syncTimelines: FollowUpUpkeep['syncTimelines']) => {
     const { logger, req } = requestOf()
     const task = createFollowUpSyncTask(() => ({ syncTimelines }))
     const handler = task.handler as unknown as (args: { req: PayloadRequest }) => Promise<unknown>
@@ -23,9 +25,9 @@ describe('the hourly job', () => {
   }
 
   it('matches the list to the timelines and logs how many changed', async () => {
-    const { logger, answer } = run(async () => ({ added: 2, removed: 1 }))
-    expect(await answer).toEqual({ output: { added: 2, removed: 1 } })
-    expect(logger.info).toHaveBeenCalledWith('Follow-ups: 2 added, 1 removed')
+    const { logger, answer } = run(async () => ({ added: 2, corrected: 3, removed: 1 }))
+    expect(await answer).toEqual({ output: { added: 2, corrected: 3, removed: 1 } })
+    expect(logger.info).toHaveBeenCalledWith('Follow-ups: 2 added, 3 corrected, 1 removed')
   })
 
   it('fails, naming nothing it read, when the timelines can’t be read', async () => {
@@ -38,15 +40,30 @@ describe('the hourly job', () => {
 })
 
 describe('deleting an item', () => {
-  const upkeep = { followUpsOf: vi.fn(async () => ['4', '5']), forget: vi.fn(async () => {}) }
+  const upkeep = {
+    followUpsOf: vi.fn(async (_item: FollowUpItem) => ['4', '5']),
+    forget: vi.fn(async () => {}),
+  }
+  beforeEach(() => vi.clearAllMocks())
 
-  /** Runs the hooks a collection gets, as Payload does around a delete. */
+  /**
+   * Runs the hooks a collection gets, as Payload does around a delete: each is handed the context
+   * of its moment, and every read Payload makes for the same request puts a new one on it.
+   */
   async function deleteFrom(slug: string, flows = upkeep) {
     const { logger, req } = requestOf()
-    const { hooks } = withFollowUps(() => flows)({ slug, fields: [] } as CollectionConfig)
-    const args = { collection: { slug }, context: {}, doc: { id: 7 }, id: 7, req } as never
-    for (const hook of hooks?.beforeDelete ?? []) await hook(args)
-    for (const hook of hooks?.afterDelete ?? []) await hook(args)
+    const reading = {
+      forget: flows.forget,
+      followUpsOf: async (item: FollowUpItem) => {
+        req.context = { ...req.context }
+        return flows.followUpsOf(item)
+      },
+    }
+    const { hooks } = withFollowUps(() => reading)({ slug, fields: [] } as CollectionConfig)
+    const args = () =>
+      ({ collection: { slug }, context: req.context, doc: { id: 7 }, id: 7, req }) as never
+    for (const hook of hooks?.beforeDelete ?? []) await hook(args())
+    for (const hook of hooks?.afterDelete ?? []) await hook(args())
     return logger
   }
 

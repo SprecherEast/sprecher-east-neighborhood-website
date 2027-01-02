@@ -95,7 +95,7 @@ describe('the follow-ups list', () => {
     expect(others).toEqual([])
     expect(row).toMatchObject({
       check: 'Feb 15, 2027: Work starts',
-      nextLook: '2027-02-15T00:00:00.000Z',
+      nextLook: '2027-02-15T12:00:00.000Z',
       status: 'open',
       item: { relationTo: 'posts', value: road.id },
     })

@@ -10,6 +10,8 @@ import {
   type OpenFollowUp,
   planTimelineSync,
   sameFollowUpKey,
+  type StoredTimelineFollowUp,
+  type TimelineFollowUp,
 } from './followUps'
 
 /*
@@ -76,6 +78,14 @@ describe('the follow-ups a timeline asks for', () => {
     expect(followUpsOfTimelines([timeline(milestone({ link }))], AT)[0]?.lookAt).toBe(link)
   })
 
+  it.each(['/posts/other', 'http://city.example/a', 'https://city.example/a b'])(
+    'looks at its own page when the date’s link is no address the list keeps: %s',
+    (link) => {
+      const [wanted] = followUpsOfTimelines([timeline(milestone({ link }))], AT)
+      expect(wanted?.lookAt).toBe('https://example.test/posts/data-center-rules')
+    },
+  )
+
   it('is due at once, and never called passed, when nobody can read its date', () => {
     const [wanted] = followUpsOfTimelines([timeline(milestone({ label: 'Soon', days: null }))], AT)
     expect(wanted).toMatchObject({ nextLook: TODAY, expected: 'Soon', lastDay: null })
@@ -137,14 +147,44 @@ describe('how the list follows the timelines', () => {
   const [wanted] = followUpsOfTimelines([timeline(milestone())], AT)
   if (!wanted) throw new Error('The timeline gave no follow-up')
 
+  const PAGE = wanted.lookAt
+  const LINK = 'https://city.example/meeting'
+  const row = (extra: Partial<StoredTimelineFollowUp> = {}): StoredTimelineFollowUp => ({
+    id: '9',
+    milestone: wanted.milestone,
+    lookAt: PAGE,
+    lastDay: wanted.lastDay,
+    ...extra,
+  })
+  const plan = (now: TimelineFollowUp, stored: StoredTimelineFollowUp) =>
+    planTimelineSync([now], [stored], AT.siteUrl)
+
   it('adds a date that is new and lets go of one no longer there', () => {
-    const plan = planTimelineSync([wanted], [{ id: '9', milestone: 'posts|7|jan 5|the hearing' }])
-    expect(plan).toEqual({ add: [wanted], remove: ['9'] })
+    const gone = row({ milestone: 'posts|7|jan 5|the hearing' })
+    expect(plan(wanted, gone)).toEqual({ add: [wanted], correct: [], remove: ['9'] })
   })
 
   it('leaves one that still stands alone, so what someone set on it is kept', () => {
-    const plan = planTimelineSync([wanted], [{ id: '9', milestone: wanted.milestone }])
-    expect(plan).toEqual({ add: [], remove: [] })
+    expect(plan(wanted, row())).toEqual({ add: [], correct: [], remove: [] })
+  })
+
+  it.each([
+    ['the milestone’s new link', { lookAt: LINK }, PAGE, LINK],
+    ['its item’s new address', { lookAt: `${PAGE}-2027` }, PAGE, `${PAGE}-2027`],
+  ])('corrects where to look to %s', (_what, now, stored, lookAt) => {
+    expect(plan({ ...wanted, ...now }, row({ lookAt: stored })).correct).toEqual([
+      { id: '9', facts: { lookAt, lastDay: wanted.lastDay } },
+    ])
+  })
+
+  it('keeps an address someone found elsewhere for a milestone with no link', () => {
+    expect(plan(wanted, row({ lookAt: LINK })).correct).toEqual([])
+  })
+
+  it('corrects the last day it covers', () => {
+    expect(plan(wanted, row({ lastDay: null })).correct).toEqual([
+      { id: '9', facts: { lookAt: PAGE, lastDay: '2027-01-12' } },
+    ])
   })
 })
 
@@ -167,7 +207,11 @@ describe('two follow-ups are the same', () => {
 })
 
 describe('where a follow-up may send its reader', () => {
-  it.each(['https://city.example/rates', 'https://city.example/a?b=c#d'])('takes %s', (address) => {
+  it.each([
+    'https://city.example/rates',
+    'https://city.example/a?b=c#d',
+    'Https://city.example/rates',
+  ])('takes %s', (address) => {
     expect(isLookAt(address)).toBe(true)
   })
 

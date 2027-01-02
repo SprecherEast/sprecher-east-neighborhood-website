@@ -84,7 +84,14 @@ export function describeFollowUpsContract(name: string, setup: () => Promise<Fol
       const id = await f.store.add(own)
       await f.store.add(rates())
       await f.store.look(id, { status: 'handled' }, LOOKED)
-      expect(await f.store.ofTimelines()).toEqual([{ id, milestone: 'posts|1|dec|rates' }])
+      const facts = { lookAt: own.lookAt, lastDay: null }
+      expect(await f.store.ofTimelines()).toEqual([{ id, milestone: own.milestone, ...facts }])
+
+      // Corrected from its milestone, which is no look at it
+      const corrected = { lookAt: 'https://city.example/rates-2028', lastDay: '2027-12-31' }
+      await f.store.look(id, { status: 'open' }, LOOKED)
+      await f.store.correct(id, corrected)
+      expect(await openOne(id)).toMatchObject({ ...corrected, lastLookedAt: LOOKED })
     })
 
     it('finds every follow-up of an item, handled ones too, and no other item’s', async () => {
@@ -103,6 +110,8 @@ export function describeFollowUpsContract(name: string, setup: () => Promise<Fol
     it('removes those named and no other', async () => {
       const [gone, kept] = [await f.store.add(rates()), await f.store.add(rates())]
       await f.store.remove([gone])
+      // One already gone stops nothing
+      await f.store.remove([gone, await f.store.add(rates({ check: 'Three' }))])
       expect(await f.store.exists(gone)).toBe(false)
       expect(await f.store.exists(kept)).toBe(true)
     })
