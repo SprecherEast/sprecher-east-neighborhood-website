@@ -99,6 +99,8 @@ const nextConfig = {
   images: {
     // Uploads are served by Payload under this path; getMediaUrl keeps them relative (local)
     localPatterns: [{ pathname: '/api/media/file/**' }],
+    // Next's own widths without 2048 and 3840: a 1920 x 1080 screen is the widest we serve pictures for
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     // Next 16 allows only 75 unless listed: the qualities the UI kit asks for (src/imageQualities.js)
     qualities: Object.values(IMAGE_QUALITIES),
     remotePatterns: [

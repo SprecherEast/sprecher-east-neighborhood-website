@@ -141,3 +141,9 @@ export const HEADER_BAR =
  * closes its menu where its links stand in the bar. In rem, like the breakpoint, so it follows the reader's font size.
  */
 export const WIDE_QUERY = '(min-width: 60rem)'
+
+/**
+ * How wide a picture that fills a card in a `CardGrid` of three columns shows, for `next/image`'s `sizes`: the whole
+ * screen on phones, half from `sm`, a third from `lg`. Without it a card loads a copy made for the whole screen.
+ */
+export const CARD_PICTURE_SIZES = `${WIDE_QUERY} 33vw, (min-width: 40rem) 50vw, 100vw`
