@@ -57,6 +57,20 @@ const changedIn = (...args: Parameters<typeof set>) => {
 }
 
 describe('setBillRatesIn', () => {
+  it('takes off the note that marks the year as not final, and keeps it when not asked', () => {
+    const content = post(bill(row(2026), row(2027, { note: 'proposed' })))
+    const kept = post(bill(row(2026), row(2027, { note: 'proposed', schools: 9 })))
+    expect(changedIn(content, { year: 2027, schools: 9 })).toEqual(kept)
+    const cleared = post(bill(row(2026), row(2027, { note: null })))
+    expect(changedIn(content, { year: 2027, note: null })).toEqual(cleared)
+  })
+
+  it('refuses a call that only takes off a note the year does not have', () => {
+    expect(set(post(bill(row(2027))), { year: 2027, note: null })).toEqual({
+      problem: 'Nothing was changed: the tax bill already has these rates and sources for 2027.',
+    })
+  })
+
   it('sets the named rates and sources of that year, and nothing else', () => {
     const content = post(bill(row(2026, { county: 2.4 }), row(2027)))
     const before = structuredClone(content)

@@ -199,7 +199,7 @@ describe('the tool’s schema, before the flow', () => {
     [
       'a bill’s year with no rate and no source',
       { ...ITEM, changes: { billRates: { year: 2027 } } },
-      'Name a rate or the sources',
+      'Name a rate, the sources or the note',
     ],
     [
       'a rate that is not above zero',

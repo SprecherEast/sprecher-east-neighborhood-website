@@ -1,7 +1,7 @@
 /**
  * Setting the rates of one year of the tax bill in a live post's text without rewriting it (#2285,
  * decision 0027): a pure walk over the stored rich text that changes only that year's row of the one
- * bill, and there only the rates and sources named, and returns every other node as the same object,
+ * bill, and there only the rates, sources and note named, and returns every other node as the same object,
  * so a save writes it back as it was. A text with no bill or several, or a year the bill doesn't
  * have once, is refused, so a call never changes a figure nobody meant.
  */
@@ -16,9 +16,14 @@ export type BillSource = { label: string; url: string }
 
 /**
  * The rates to set for one budget year, in dollars per $1,000 of assessed value, and where they are
- * from: a rate left out stays as it is, and so do the sources, which are otherwise replaced whole.
+ * from: a rate left out stays as it is, and so do the sources, which are otherwise replaced whole. A
+ * null note takes off the word that marks the year's rates as not final.
  */
-export type BillRatesChange = MillRates & { year: number; sources?: readonly BillSource[] }
+export type BillRatesChange = MillRates & {
+  year: number
+  sources?: readonly BillSource[]
+  note?: null
+}
 
 const isBill = (node: Node): boolean => node.blockType === 'billShare'
 const rowsOf = (value: unknown): Node[] => (Array.isArray(value) ? value.filter(isNode) : [])
@@ -49,7 +54,7 @@ function hasSources(row: Node, sources: readonly BillSource[]): boolean {
 /** The text with that year's rates and sources set, or why nothing is. */
 export function setBillRatesIn(
   content: unknown,
-  { year, sources, ...rates }: BillRatesChange,
+  { year, sources, note, ...rates }: BillRatesChange,
   newId: () => string,
 ): { content: unknown } | { problem: string } {
   const [bill, another] = billsIn(content)
@@ -61,12 +66,14 @@ export function setBillRatesIn(
 
   const set = BILL_BODIES.filter((body) => rates[body] !== undefined && rates[body] !== row[body])
   const newSources = sources !== undefined && !hasSources(row, sources) ? sources : undefined
-  if (set.length === 0 && !newSources) {
+  const clearsNote = note === null && Boolean(row.note)
+  if (set.length === 0 && !newSources && !clearsNote) {
     return refused(`the tax bill already has these rates and sources for ${year}.`)
   }
   const changed: Node = {
     ...row,
     ...Object.fromEntries(set.map((body) => [body, rates[body]])),
+    ...(clearsNote ? { note: null } : {}),
     ...(newSources
       ? {
           sources: newSources.map(({ label, url }) => ({

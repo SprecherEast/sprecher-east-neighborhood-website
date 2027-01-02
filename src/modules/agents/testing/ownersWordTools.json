@@ -291,7 +291,7 @@
                   "maximum": 100
                 },
                 "sources": {
-                  "description": "Where the rates are from; the list replaces the one the year has.",
+                  "description": "Where the rates are from; the list replaces the one the year has. An address the Sources row already shows is not shown twice.",
                   "minItems": 1,
                   "maxItems": 6,
                   "type": "array",
@@ -313,6 +313,10 @@
                     "required": ["label", "url"],
                     "additionalProperties": false
                   }
+                },
+                "note": {
+                  "description": "null takes off the word that marks the year’s rates as not final, such as \"proposed\", once they all are.",
+                  "type": "null"
                 }
               },
               "required": ["year"],

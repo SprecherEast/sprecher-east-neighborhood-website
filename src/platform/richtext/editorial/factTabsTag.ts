@@ -43,9 +43,9 @@ const timelinePicture = z.strictObject({
   block: z.literal('timeline'),
   entries: z.array(entry).min(TIMELINE_LIMITS.minEntries).max(TIMELINE_LIMITS.maxEntries),
 })
-const rate = z.number().positive().max(100)
+const rate = z.number().positive().max(BILL_SHARE_LIMITS.rate)
 const billYear = z.strictObject({
-  year: z.number().int().min(2000).max(2100),
+  year: z.number().int().min(BILL_SHARE_LIMITS.earliestYear).max(BILL_SHARE_LIMITS.latestYear),
   label: text(BILL_SHARE_LIMITS.label),
   note: text(BILL_SHARE_LIMITS.note).optional(),
   averageHome: z.number().positive(),

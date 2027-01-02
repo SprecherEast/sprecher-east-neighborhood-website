@@ -108,7 +108,7 @@ export const replaceText = z
   )
 
 /** A rate in dollars per $1,000 of assessed value, within what the block's own fields take. */
-const rate = z.number().positive().max(100).optional()
+const rate = z.number().positive().max(BILL_SHARE_LIMITS.rate).optional()
 
 const billSource = z
   .object({
@@ -119,7 +119,12 @@ const billSource = z
 
 export const billRates = z
   .object({
-    year: z.number().int().min(2000).max(2100).describe('The budget year of the row: 2027.'),
+    year: z
+      .number()
+      .int()
+      .min(BILL_SHARE_LIMITS.earliestYear)
+      .max(BILL_SHARE_LIMITS.latestYear)
+      .describe('The budget year of the row: 2027.'),
     schools: rate,
     city: rate,
     county: rate,
@@ -129,10 +134,23 @@ export const billRates = z
       .min(1)
       .max(BILL_SHARE_LIMITS.sources)
       .optional()
-      .describe('Where the rates are from; the list replaces the one the year has.'),
+      .describe(
+        'Where the rates are from; the list replaces the one the year has. An address the ' +
+          'Sources row already shows is not shown twice.',
+      ),
+    note: z
+      .null()
+      .optional()
+      .describe(
+        'null takes off the word that marks the year’s rates as not final, such as "proposed", ' +
+          'once they all are.',
+      ),
   })
   .strict()
-  .refine(({ year: _year, ...set }) => Object.keys(set).length > 0, 'Name a rate or the sources')
+  .refine(
+    ({ year: _year, ...set }) => Object.keys(set).length > 0,
+    'Name a rate, the sources or the note',
+  )
   .optional()
   .describe(
     'Posts: set the rates of one year of the tax bill in the current text, each the net rate in ' +

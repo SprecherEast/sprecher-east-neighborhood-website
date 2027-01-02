@@ -57,6 +57,11 @@ export const SECTION_TABS_LIMITS = {
 export const BILL_SHARE_LIMITS = {
   minYears: 1,
   maxYears: 2,
+  /** The budget years a row may name */
+  earliestYear: 2000,
+  latestYear: 2100,
+  /** The highest rate, in dollars per $1,000 of assessed value */
+  rate: 100,
   intro: 160,
   label: 40,
   note: 20,

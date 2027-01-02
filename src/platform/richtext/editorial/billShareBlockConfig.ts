@@ -27,7 +27,7 @@ const rateField = (key: BillBody): NumberField => ({
   type: 'number',
   label: BILL_BODY_NAMES[key],
   min: 0,
-  max: 100,
+  max: BILL_SHARE_LIMITS.rate,
   admin: { width: '25%', step: 0.0001 },
 })
 
@@ -112,8 +112,8 @@ export const BillShareBlockConfig: Block = {
               name: 'year',
               type: 'number',
               required: true,
-              min: 2000,
-              max: 2100,
+              min: BILL_SHARE_LIMITS.earliestYear,
+              max: BILL_SHARE_LIMITS.latestYear,
               admin: { width: '20%', description: 'The budget year: 2027.' },
             },
             {
