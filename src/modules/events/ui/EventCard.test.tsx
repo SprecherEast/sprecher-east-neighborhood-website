@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { CARD_PICTURE_SIZES } from '@/platform/ui/layoutSizes'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import type { EventSummary } from '../domain/types'
@@ -211,13 +212,10 @@ const picture = {
 }
 
 describe('EventCard, how large a picture it loads (#2278)', () => {
-  // The widths of `CardGrid`'s columns: one on phones, two from `sm`, three from `lg`
   it('asks for a copy as wide as the card, not as wide as the screen', () => {
     const { container } = render(<EventCard event={{ ...event, image: picture }} />)
 
-    expect(container.querySelector('article img')?.getAttribute('sizes')).toBe(
-      '(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw',
-    )
+    expect(container.querySelector('article img')?.getAttribute('sizes')).toBe(CARD_PICTURE_SIZES)
   })
 })
 
