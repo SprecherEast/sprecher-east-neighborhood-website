@@ -45,7 +45,8 @@ the page, hides nothing: anyone can open the file itself.
   place looks like ([editorial integrity](editorial-integrity.md)).
 - **Upload the copy as a full-quality JPEG.** Don't shrink or compress it to save space: the site
   makes the copies for each screen itself. Payload stores a JPEG exactly as it is, but compresses a
-  WebP again on the way in, so a photo isn't uploaded as WebP.
+  WebP again on the way in, so a photo isn't uploaded as WebP. Cropping in the site's editor saves
+  the file again too, so crop before the upload.
 - **What a visitor gets looks crisp on a 1920 x 1080 screen.** That is the goal for the site's
   settings; detail beyond it can be compressed away.
 
